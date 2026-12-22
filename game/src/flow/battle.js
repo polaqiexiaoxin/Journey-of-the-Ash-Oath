@@ -379,7 +379,7 @@ function newBattle(opts) {
     packName: enc && enc.packName ? enc.packName : null,
     trial: run && run.trial ? Object.assign({}, run.trial) : null,
     intentCfg: def.intent,
-    stats: { turns: 1, dmgDealt: 0, maxHit: 0, maxScorchDetonate: 0, maxEmberShield: (base.player.emberShield || 0) },
+    stats: { turns: 1, dmgDealt: 0, maxHit: 0, maxScorchDetonate: 0, maxEmberShield: (base.player.emberShield || 0), fatalHit: 0, fatalTarget: '' },
     tideDetonateDrawUsed: false,
     bossPhaseBannerShown: 0,
     dailyMods: dailyMods.slice(),
@@ -849,6 +849,7 @@ async function resolveCard(card) {
         const r = applyDamage(foe, dmg, eEl);
         if (card.slayGuard && wasGuard && hpBefore > 0 && foe.hp <= 0) slayKilled = true;
         S.stats.dmgDealt += r.hpLoss;                  // v0.8 OPT-10：结算统计
+        if (foe.hp <= 0 && hpBefore > 0) { S.stats.fatalHit = r.hpLoss; S.stats.fatalTarget = foe.name || ''; } // v3.2：致命一击记录
         if (window.V24) window.V24.damageDealt(kind, r.hpLoss, { source: card.name, target: foe.name });
         if (r.hpLoss > S.stats.maxHit) S.stats.maxHit = r.hpLoss;
         UI.renderPanels();
@@ -908,7 +909,7 @@ async function resolveCard(card) {
             window.V24.damageDealt('fire', dr.damage, { source: '灼痕引爆', target: foe.name });
             window.V24.statusApplied(eEl, 'burn', `${foe.name} 被引爆 ${dr.stacks} 层灼痕`, `${foe.name} detonates ${dr.stacks} Scorch`);
           }
-          if (foe.hp <= 0) handleEnemyKilled(foe, eEl);
+          if (foe.hp <= 0) { S.stats.fatalHit = dr.damage; S.stats.fatalTarget = foe.name || ''; handleEnemyKilled(foe, eEl); }
           else { tryBossPhase(foe); tryPhase2(foe); }
         }
         if (dr.shieldGained > 0) {
@@ -1644,6 +1645,7 @@ function endBattle(result) {
     Run.stats.turns += S.stats.turns;
     Run.stats.dmgDealt += S.stats.dmgDealt;
     if (S.stats.maxHit > Run.stats.maxHit) Run.stats.maxHit = S.stats.maxHit;
+    if (S.stats.fatalHit > 0) { Run.stats.fatalHit = S.stats.fatalHit; Run.stats.fatalTarget = S.stats.fatalTarget || ''; }
     if (S.stats.kills > 0) Run.stats.kills = (Run.stats.kills || 0) + S.stats.kills;
     if (S.stats.maxBattleKills > 0) Run.stats.maxBattleKills = Math.max(Run.stats.maxBattleKills || 0, S.stats.maxBattleKills);
     if (S.stats.guardKills > 0) Run.stats.guardKills = (Run.stats.guardKills || 0) + S.stats.guardKills;
@@ -1854,6 +1856,10 @@ function buyShopCard(idx) {
   if (!r.ok) { if (r.reason === 'gold') flashGold(); return; }
   if (Run && r.id) { if (!Array.isArray(Run.picks)) Run.picks = []; if (Run.picks.length < 120) Run.picks.push(r.id); }
   Sound.coin();
+  if (window.V27 && window.V27.showToast) {
+    const cdef = (r.id && RULES.CARDS && RULES.CARDS[r.id]) || null;
+    window.V27.showToast('已购入：' + (cdef ? cdef.name : '卡牌') + '（余额 ' + (Run.gold || 0) + ' 金）');
+  }
   UI.renderShop(shop, Run);
   UI.renderRunHud();
 }
@@ -1862,6 +1868,10 @@ function buyShopRelic() {
   const r = RULES.shopBuyRelic(Run, shop);
   if (!r.ok) { if (r.reason === 'gold') flashGold(); UI.renderShop(shop, Run); return; }
   Sound.coin();
+  if (window.V27 && window.V27.showToast && shop.relic) {
+    const relicDef = shop.relic.id ? RULES.getRelic(shop.relic.id) : null;
+    window.V27.showToast('已购入：' + (relicDef && relicDef.name ? relicDef.name : '遗物') + '（余额 ' + (Run.gold || 0) + ' 金）');
+  }
   ringFX($('shopRelic'), 'gold', 1.0);
   UI.renderShop(shop, Run);
   UI.renderRunHud();
@@ -2122,6 +2132,16 @@ function showResult(result) {
   }
   if (Run) Run.diedTo = (result === 'lose') ? (S.enemyId || '') : '';
   $('resultStats').innerHTML = UI.resultStatsHTML(st);
+  /* v3.2 P1-08：致命一击条 —— 仅当最后一击即最高单次伤害时单列一条，替代重复统计项 */
+  const oldFatal = document.getElementById('v32Fatal');
+  if (oldFatal) oldFatal.remove();
+  if (result === 'win' && st && st.fatalHit > 0 && st.fatalHit >= (st.maxHit || 0)) {
+    const fatalBar = document.createElement('div');
+    fatalBar.id = 'v32Fatal';
+    fatalBar.className = 'v32-fatal';
+    fatalBar.innerHTML = `致命一击：<b>${st.fatalHit}</b>${st.fatalTarget ? ` · ${st.fatalTarget}` : ''}`;
+    $('resultStats').insertAdjacentElement('beforebegin', fatalBar);
+  }
   if (window.V24) window.V24.onResult(Run, S, result);
   // v2.5：试炼结算早退——跳过标准 Records / Daily / Achievements / History / 云提交 / clearSave
   if (Run && Run.trial && window.V25 && window.V25.onResult(Run, result, st)) {

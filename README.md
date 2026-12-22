@@ -19,6 +19,12 @@
 | --- | --- |
 | ![第三幕地图](预览图/v3.0预览图/09_map-act3-1600.png) | ![灰烬行者战斗](预览图/v3.0预览图/20_battle-ash-hud-1600.png) |
 
+**v3.2 界面精修预览**（四档视口 13 张，见 `预览图/v3.2界面精修预览/`）：
+
+| v3.2 战斗（1600） | v3.2 奖励两步确认（1600） | v3.2 竖屏战斗（500） |
+| --- | --- | --- |
+| ![v3.2 战斗](预览图/v3.2界面精修预览/03_battle-1600.png) | ![v3.2 奖励](预览图/v3.2界面精修预览/05_reward-1600.png) | ![v3.2 竖屏战斗](预览图/v3.2界面精修预览/08_battle-portrait-500.png) |
+
 ## 快速开始
 
 ### 直接游玩（网页单机）
@@ -61,6 +67,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 │  └─ 历史归档/            04 历史归档（只用于追溯）
 ├─ 发布物/                 PWA 离线包、历史预览图压缩包
 ├─ 预览图/v3.0预览图/       v3.0 预览截图（含 英文通读/ 20 张英文截图）
+├─ 预览图/v3.2界面精修预览/  v3.2 界面精修预览 13 张（四档视口 · 含英文商店）
 ├─ .github/workflows/     CI 配置
 ├─ LICENSE                 MIT（代码）
 └─ LICENSE-ASSETS.md       美术与截图 CC BY-NC-SA 4.0
@@ -79,6 +86,8 @@ npm run test:e2e:v31ui           # 四档视口 UI 专项 108 条
 npm run test:e2e:v31en           # 英文通读专项 39 条
 npm run test:e2e:v31fix          # 续修补齐专项 15 条
 npm run test:e2e:v31narrator     # Windows Narrator 走查修复回归 14 条
+npm run test:ui:v32              # v3.2 界面精修四档视口审计 127 条
+npm run test:preview:v32         # 输出 v3.2 本版预览 13 张到 ../预览图/v3.2界面精修预览/
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release-check.ps1
 ```
 
@@ -97,6 +106,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release-check.ps1
 **方案与评测**
 
 - [06_v3.0版本更新方案_卡牌战斗.md](文档/方案与评测/06_v3.0版本更新方案_卡牌战斗.md)：v3.0 更新方案与实装收口记录
+- [烬誓之旅-v3.0_UI优化与样式更新方案.md](文档/方案与评测/烬誓之旅-v3.0_UI优化与样式更新方案.md)：UI/UX 评审、样式规范与 §14 v3.2 精修落地记录
 - [烬誓之旅_v3.0_试玩评测与优化方案.md](文档/方案与评测/烬誓之旅_v3.0_试玩评测与优化方案.md)：试玩评测与优化输入
 
 **历史归档**
@@ -105,7 +115,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release-check.ps1
 
 ## 未完成 / 待补事项（如实标注）
 
-以下事项**不是代码缺陷或自动化测试失败**，而是当前开发环境无法完成的真实环境验收；截至 v3.0.0 里程碑仍有 **5 项【未完成】**，没有伪造结果。Windows Narrator 全量走查已于 2026-12-21 实测完成并修复相关焦点 / 读屏缺陷（见 `03_全面测试报告_卡牌战斗.md` §0.10 与 `e2e-v31narrator` 14/14）。
+以下事项**不是代码缺陷或自动化测试失败**，而是当前开发环境无法完成的真实环境验收；截至 v3.0.0 里程碑仍有 **5 项【未完成】**，没有伪造结果。v3.2 界面精修增量（2026-12-22）已完成自动化四档审计 127/127 与本版预览 13 张；方案中的 **Android Chrome + iOS Safari 真机全流程录屏、低端真机 / 核显帧率、真实手机安全区与地址栏收放、5–10 人可用性小测** 仍【未完成】，Q3 / Q4 / Q6 / Q8 / Q9 / Q10 等待确认项亦未逐项关闭（详见方案 §14.2 与 `03_全面测试报告_卡牌战斗.md` §9.3）。Windows Narrator 全量走查已于 2026-12-21 实测完成并修复相关焦点 / 读屏缺陷（见 `03_全面测试报告_卡牌战斗.md` §0.10 与 `e2e-v31narrator` 14/14）。
 
 | 状态 | 事项 | 说明 |
 | --- | --- | --- |
@@ -113,11 +123,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release-check.ps1
 | **【未完成】** | 英语母语审校 | 自动化只验证英文界面无中文残留（CJK）、无截断 / 溢出；仍需英语母语者通读卡牌文案、剧情与界面，确认表达自然、无翻译腔或歧义。 |
 | **【未完成】** | 真实手机 / 平板与低端真机帧率 | 目前只在桌面 Chrome 用 500×900 粗指针模拟与四档视口做自动化检查；**没在真实手机、平板或低端电脑上实测帧率（FPS）、卡顿、发热、触控延迟与安全区遮挡**。 |
 | **【未完成】** | 真实 Tomcat 9 + MySQL 8 联调 | `game/server/` 只是可选实验后端骨架，默认关闭；未实际部署 Tomcat / MySQL 跑通上传、排行榜与云同步接口。 |
-| **【未完成】** | GitHub Actions 远端实际触发 | 已编写 CI 配置并在本地跑通等价命令；本地没有 `.git` 仓库与远端，尚未在 GitHub 上实际触发工作流。 |
+| **【未完成】** | GitHub Actions 远端实际触发 | 已编写 CI 配置并在本地跑通等价命令；尚未在 GitHub 上实际触发工作流。 |
 
 ## 许可证与使用边界
 
 - **代码**（`game/src/`、`game/tests/`、`desktop/`、脚本等）：[MIT](LICENSE)
-- **美术与截图素材**（`game/assets/`、`预览图/v3.0预览图/` 等）：[CC BY-NC-SA 4.0](LICENSE-ASSETS.md)
+- **美术与截图素材**（`game/assets/`、`预览图/v3.0预览图/`、`预览图/v3.2界面精修预览/` 等）：[CC BY-NC-SA 4.0](LICENSE-ASSETS.md)
 - 本项目仅供学习与个人非商业使用，**不打算盈利、不上架游戏平台**；v3.0 新增 37 张美术由 Seedream 5.0 Flash 生成并人工整理，更早素材来源说明见 `LICENSE-ASSETS.md`。
 - 可选后端 `game/server/` 为实验性骨架，默认关闭；不部署不影响单机游玩。

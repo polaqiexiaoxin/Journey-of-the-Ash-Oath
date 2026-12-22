@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="烬誓之旅">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="src/ui/fonts/EmberOathSerif-700-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <title>卡牌战斗 · 烬誓骑士的征程</title>
@@ -761,6 +762,7 @@ body[data-anim="off"] .map-node.avail{box-shadow:0 0 0 2px #ffe9a8}
 button:focus:not(:focus-visible){outline:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
+<link rel="stylesheet" href="src/ui/tokens.css">
 <link rel="stylesheet" href="src/ui/theme.css">
 <link rel="stylesheet" href="src/ui/theme-v21.css">
 <link rel="stylesheet" href="src/ui/theme-v22.css">
@@ -770,6 +772,7 @@ button:focus:not(:focus-visible){outline:none}
 <link rel="stylesheet" href="src/ui/theme-v26.css">
 <link rel="stylesheet" href="src/ui/theme-v27.css">
 <link rel="stylesheet" href="src/ui/theme-v30.css">
+<link rel="stylesheet" href="src/ui/components.css">
 </head>
 <body class="landscape">
 <svg class="icon-defs" aria-hidden="true"><defs>
@@ -927,7 +930,10 @@ button:focus:not(:focus-visible){outline:none}
 <p class="reward-sub" id="rewardSub"></p>
 <div class="reward-extra" id="rewardExtra"></div>
 <div class="reward-cards" id="rewardCards"></div>
-<button id="rewardSkip">跳过奖励</button>
+<div class="reward-actions">
+<button id="rewardConfirm" type="button" hidden disabled>确认加入牌组</button>
+<button id="rewardSkip" type="button">跳过奖励</button>
+</div>
 </div>
 </div>
 <div class="overlay boss-relic-view" id="bossRelic" role="dialog" aria-modal="true" aria-label="首领遗物三选一">
@@ -1311,6 +1317,7 @@ button:focus:not(:focus-visible){outline:none}
 <script src="src/ui/v30-story.js"></script>
 <script src="src/ui/v31-story.js"></script>
 <script src="src/ui/v30.js"></script>
+<script src="src/ui/v32-ui.js"></script>
 <script>
 window.addEventListener('resize', () => {
 clearTimeout(window.__rt);

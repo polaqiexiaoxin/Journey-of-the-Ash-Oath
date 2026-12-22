@@ -112,6 +112,12 @@ const HARNESS = `
         /选择此奖励/.test(rCard.getAttribute('aria-label') || ''),
         'shown=' + rewardShown + ' active=' + (document.activeElement && document.activeElement.className) + ' role=' + (rCard && rCard.getAttribute('role')));
       if (rCard) { rCard.focus(); press(rCard, 'Enter'); }
+      await sleep(160);
+      var rewardArmed = !!document.querySelector('#rewardCards .reward-pick.v32-selected') && !!$('rewardConfirm') && !$('rewardConfirm').disabled && $('reward').classList.contains('show');
+      ok('奖励（v3.2 两步确认）：首次 Enter 只选中卡牌并激活「确认加入」按钮，不立即入组',
+        rewardArmed && b.getRun().deck.length === deckBeforeReward,
+        'armed=' + rewardArmed + ' deck=' + b.getRun().deck.length + '/' + deckBeforeReward + ' confirmDisabled=' + ($('rewardConfirm') ? $('rewardConfirm').disabled : 'missing'));
+      if (rCard) press(rCard, 'Enter');
       await sleep(260);
       ok('奖励：键盘 Enter 可选择卡牌并回到地图',
         b.getRun().deck.length === deckBeforeReward + 1 && !$('reward').classList.contains('show'),

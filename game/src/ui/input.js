@@ -685,7 +685,10 @@ window.addEventListener('resize', () => {
     else { el.setAttribute('tabindex', '-1'); try { el.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ } }
   }
   let lastTrigger = null;
-  function noteTrigger() {
+  function noteTrigger(e) {
+    // v3.2：优先记录本次点击命中的可聚焦元素（含程序化 click），避免焦点归还到打开弹层前的旧控件
+    const t = e && e.target && e.target.closest ? e.target.closest(FOCUSABLE) : null;
+    if (t && !(t.closest && t.closest('[inert]'))) { lastTrigger = t; return; }
     const a = document.activeElement;
     if (a && a !== document.body) lastTrigger = a;
   }

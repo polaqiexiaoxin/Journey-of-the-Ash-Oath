@@ -483,6 +483,12 @@ const HARNESS = `
       var pickId = opts[0];
       document.querySelector('#rewardCards .card.reward-pick').click();
       await sleep(40);
+      ok('奖励 v3.2：首次点击仅选中卡牌（高亮 + 已选标记），不立即入组；确认按钮随之激活',
+        $('reward').classList.contains('show') && document.querySelector('#rewardCards .card.reward-pick.v32-selected') === document.querySelector('#rewardCards .card.reward-pick') &&
+        $('rewardConfirm') && !$('rewardConfirm').disabled && b.getRun().deck.length === 24 && b.getRewards() !== null,
+        'deck=' + b.getRun().deck.length + ' selected=' + (document.querySelector('#rewardCards .card.reward-pick.v32-selected') ? 'yes' : 'no') + ' confirm=' + ($('rewardConfirm') ? $('rewardConfirm').textContent : 'missing'));
+      document.querySelector('#rewardConfirm').click();
+      await sleep(40);
       s = b.getState();
       var run1 = b.getRun();
       ok('选牌后：奖励关闭、牌组 24->25 且含所选卡，打开分支地图而非直接开战',

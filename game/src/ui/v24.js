@@ -192,7 +192,7 @@
       void el.offsetWidth;
       el.classList.add('show');
       clearTimeout(presetToastTimer);
-      presetToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      presetToastTimer = setTimeout(() => el.classList.remove('show'), 2000);
     }
     return text;
   }

@@ -1,0 +1,122 @@
+/* ==========================================================================
+   烬誓之旅 · 设计令牌（v3.2 界面精修 · 方案 §4）
+   加载顺序：tokens.css → theme.css → theme-v21…v30.css → components.css
+   说明：旧主题文件保持冻结；新精修层只读取这里的变量，不再散落魔法数。
+   ========================================================================== */
+
+/* ---------- 标题衬线（EmberOath Serif） ----------
+   Noto Serif SC 700 子集，SIL OFL 1.1；字符集见 fonts/SUBSET.md */
+@font-face {
+  font-family: "EmberOath Serif";
+  src: url("fonts/EmberOathSerif-700-subset.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---- §4.1 色彩 ---- */
+  --eo-bg-0: #080614;
+  --eo-bg-1: #110d24;
+  --eo-bg-2: #1a1433;
+  --eo-ink: #f3ead8;
+  --eo-surface: rgba(22, 16, 46, .86);
+  --eo-surface-2: rgba(34, 26, 66, .92);
+  --eo-surface-solid: #17122e;
+  --eo-line: rgba(231, 188, 104, .28);
+  --eo-line-soft: rgba(231, 188, 104, .14);
+
+  --eo-gold-1: #f6dc9a;
+  --eo-gold-2: #e3b45c;
+  --eo-gold-3: #b8853d;
+  --eo-gold-deep: #6e4b1f;
+  --eo-gold-glow: rgba(240, 207, 122, .55);
+
+  --eo-accent: #ff8a3c;
+  --eo-accent-hot: #ffd28a;
+
+  --eo-text-1: #f3ead8;
+  --eo-text-2: #cfc3de;
+  --eo-text-3: #a79bc0;
+
+  --eo-danger: #ff6b55;
+  --eo-heal: #7fe0a8;
+  --eo-info: #67d4e6;
+  --eo-warning: #ffd166;
+
+  --eo-focus: #ffe9a8;
+
+  /* 意图类型色 */
+  --eo-intent-attack: #d2554a;
+  --eo-intent-defend: #4f8ec9;
+  --eo-intent-buff: #d6a243;
+  --eo-intent-debuff: #8a63c9;
+  --eo-intent-summon: #5fa88a;
+
+  /* 稀有度 */
+  --eo-rarity-common: #c9a45c;
+  --eo-rarity-uncommon: #63b9e8;
+  --eo-rarity-rare: #d592f5;
+
+  /* ---- §4.2 字体 ---- */
+  --eo-font-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  --eo-font-number: var(--font-display, "Cinzel", Georgia, serif);
+  --eo-font-display: "EmberOath Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+
+  --eo-fs-display: clamp(24px, 3vw, 44px);
+  --eo-fs-h1: clamp(22px, 2.4vw, 36px);
+  --eo-fs-h2: 22px;
+  --eo-fs-h3: 18px;
+  --eo-fs-lead: 16px;
+  --eo-fs-body: 15px;
+  --eo-fs-sm: 14px;
+  --eo-fs-xs: 13px;
+  --eo-fs-micro: 12px; /* 全站字号下限，不得再低 */
+
+  /* ---- §4.3 间距 / 圆角 ---- */
+  --eo-sp-1: 4px;
+  --eo-sp-2: 8px;
+  --eo-sp-3: 12px;
+  --eo-sp-4: 16px;
+  --eo-sp-5: 20px;
+  --eo-sp-6: 24px;
+  --eo-sp-7: 32px;
+  --eo-sp-8: 40px;
+
+  --eo-radius-sm: 6px;
+  --eo-radius-md: 10px;
+  --eo-radius-lg: 14px;
+  --eo-radius-pill: 999px;
+
+  /* ---- §4.4 阴影 / 发光 ---- */
+  --eo-shadow-1: 0 2px 6px rgba(0, 0, 0, .45);
+  --eo-shadow-2: 0 6px 18px rgba(0, 0, 0, .55);
+  --eo-shadow-3: 0 16px 40px rgba(0, 0, 0, .68);
+  --eo-glow-gold: 0 0 18px rgba(240, 207, 122, .42);
+  --eo-glow-accent: 0 0 16px rgba(255, 138, 60, .45);
+  --eo-glow-danger: 0 0 16px rgba(255, 107, 85, .5);
+
+  /* ---- §4.8 层级 ---- */
+  --eo-z-field: 1;
+  --eo-z-fx: 40;
+  --eo-z-card: 100;
+  --eo-z-hud: 200;
+  --eo-z-toolbar: 300;
+  --eo-z-overlay: 1000;
+  --eo-z-modal: 3000;
+  --eo-z-toast: 9000;
+
+  /* ---- §4.7 动效 ---- */
+  --eo-ease-out: cubic-bezier(.2, .85, .3, 1);
+  --eo-ease-snap: cubic-bezier(.3, 1.4, .5, 1);
+  --eo-dur-fast: 120ms;
+  --eo-dur-base: 180ms;
+  --eo-dur-slow: 280ms;
+
+  /* ---- 交互尺寸 ---- */
+  --eo-hit: 44px;
+}
+
+/* 选中文字与点击高亮统一 */
+::selection { background: rgba(240, 207, 122, .32); color: #fff8e6; }
+html { -webkit-tap-highlight-color: rgba(240, 207, 122, .12); }

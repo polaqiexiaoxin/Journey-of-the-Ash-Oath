@@ -172,8 +172,9 @@ const HARNESS = `
       var need = DESKTOP ? 13 : 12;
       ok('手牌效果文字 ≥' + need + 'px（共 ' + descs.length + ' 张）', descs.length > 0 && minDesc >= need - 0.05, 'min=' + (descs.length ? minDesc.toFixed(1) : 'n/a'));
 
-      /* 4. 选中手牌放大倍数（先结束飞入动画；手牌可能中途重绘，最多重试 4 次） */
-      var scale = 1, hasCls = false, tr = '';
+      /* 4. 选中手牌放大倍数（v3.2 方案 §4.6.3：桌面 1.18–1.20、竖屏上限 1.12 且不上穿操作条） */
+      var scale = 1, hasCls = false, tr = '', selTop = 0, opBottom = 0;
+      var minScale = DESKTOP ? 1.18 : 1.10, maxScale = DESKTOP ? 1.24 : 1.14;
       for (var attempt = 0; attempt < 4; attempt++) {
         var card = document.querySelector('#handArea .card');
         if (!card) break;
@@ -187,11 +188,18 @@ const HARNESS = `
         var mt = /matrix\\(([^)]+)\\)/.exec(tr);
         scale = mt ? parseFloat(mt[1].split(',')[0]) : 1;
         hasCls = sel.classList.contains('selected');
+        var sr = sel.getBoundingClientRect();
+        selTop = Math.round(sr.top);
         sel.classList.remove('selected');
-        if (hasCls && scale >= 1.19) break;
+        if (hasCls && scale >= minScale) { sel.classList.add('selected'); await sleep(80); break; }
         await sleep(150);
       }
-      ok('选中手牌放大 ≥1.2×', hasCls && scale >= 1.19, 'scale=' + scale.toFixed(2) + ' hasClass=' + hasCls + ' transform=' + tr.slice(0, 40));
+      ok(DESKTOP ? '选中手牌放大 1.18–1.24×（桌面）' : '选中手牌放大 1.10–1.14×（竖屏上限 1.12）', hasCls && scale >= minScale && scale <= maxScale, 'scale=' + scale.toFixed(2) + ' hasClass=' + hasCls + ' transform=' + tr.slice(0, 40));
+      var selNow = document.querySelector('#handArea .card.selected');
+      var selNowRect = selNow ? selNow.getBoundingClientRect() : null;
+      if (selNowRect) selTop = Math.round(selNowRect.top);
+      if (!DESKTOP) ok('竖屏选中手牌不遮住结束回合操作条', !!selNowRect && selTop > (function () { var b = document.getElementById('endTurn'); return b ? b.getBoundingClientRect().bottom : 0; })(), 'selTop=' + selTop + ' endTurnBottom=' + Math.round(document.getElementById('endTurn') ? document.getElementById('endTurn').getBoundingClientRect().bottom : 0));
+      if (selNow) selNow.classList.remove('selected');
 
       /* 5. 窄屏隐藏风味文字 */
       var fl = qa('#handArea .card .flavor');

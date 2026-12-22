@@ -1,7 +1,7 @@
 # 发布与收尾清单（v3.0.0 完整版 · 第三幕·烬海彼岸）
 
 > 说明：以下「发版步骤 / CI / 收尾边界」是**版本末期或正式发版**才执行的全量清单；小版本迭代期按下文「迭代期 / 版本末期分工」轻量执行。
-> **当前状态（2026-12-21 晚，里程碑最终 + Narrator 走查补丁）**：`package.json` 3.0.0 / `sw.js` `cb-shell-v3.0.0` / PRECACHE **126** / `index.html` **123,286 B ≤184,320 B（180 KB 红线，余 61,034）**。源码包含 v3.0.0 主体 + v3.1 续修（P0–P2、37 张 AI 重绘、38 成就、余烬残忆、#16 标题两层 / 设置四页签、#17 战斗节奏与弹层布局、#18 敌人机制下放、#19 英文通读与云同步标记、#24 精英保底 / 余烬残页 / 额外槽位牌背 / 窄屏气泡）+ Windows Narrator 全量走查修复（8 类焦点 / 可访问名 / 弹层圈闭修复，`e2e-v31narrator` 14 条）。
+> **当前状态（2026-12-22，v3.0.0 里程碑 + v3.2 界面精修增量）**：`package.json` 3.0.0 / `sw.js` `cb-shell-v3.0.0` / PRECACHE **130**（v3.1 里程碑 126 + v3.2 tokens.css / components.css / 字体子集 / v32-ui.js）/ `index.html` **123,677 B ≤184,320 B（180 KB 红线，余 60,643）**。源码包含 v3.0.0 主体 + v3.1 续修 + Windows Narrator 全量走查修复（`e2e-v31narrator` 14 条）+ **v3.2 界面精修**（`tokens.css` / `components.css` / `v32-ui.js` / 字体子集 189,360 B、卡面重排、奖励两步确认、商店价签与英文文案、竖屏 ≡ 工具菜单与选中避让、`ui-v32-audit` 127 条；详见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §9）。
 
 ## 里程碑最终结果（2026-12-21 晚，#19 / #24 / #23 / #22）
 
@@ -17,6 +17,13 @@
 
 > 历史归档：v2.7.0 及 v2.0–v2.7 收口记录见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §6 与 `../文档/历史归档/04_历史归档_卡牌战斗.md`；本版本严格限定在 v3.0.0 内（含内部 v3.1 续修），不含后续版本规划。
 
+## v3.2 界面精修增量（2026-12-22，迭代期轻量验证）
+
+- **代码 / 资源**：新增 `src/ui/tokens.css`、`src/ui/components.css`、`src/ui/v32-ui.js`、`src/ui/fonts/EmberOathSerif-700-subset.woff2`（189,360 B = 184.9 KB ≤ 200 KB，含 `SUBSET.md` / `charset.txt` / `OFL.txt`）与 `tools/build-font-subset.mjs` + `font_subset.py`；`render.js` / `battle.js` / `v24.js` / `input.js` 做卡面重排、奖励两步确认、稀有度徽标、商店价签与中英文案、意图致命标签、结算致命一击、toast 2000ms、弹层焦点归还；`sw.js` PRECACHE **130**；`package.json` 新增 `test:ui:v32` / `test:preview:v32`。
+- **本版验证**：`npm test` 273/273；`ui-v32-audit` 127/127（四档 1600×900 / 1366×768 / 500×900 / 360×640）；`e2e-v31-ui` 110/110；`e2e-v31-en` 39/39；`e2e-fast` 7/7。
+- **本版预览**：`../预览图/v3.2界面精修预览/` 13 张（`npm run test:preview:v32` 输出，含桌面 / 竖屏 / 英文商店），历史 `../预览图/v3.0预览图/` 38 张 + `英文通读/` 20 张未重拍。
+- **按约定未做**：未重建 `烬誓之旅.exe` / 未跑 exe 冒烟、未打 PWA zip、未跑全量 `release-check.ps1` / 全量 E2E / 历史专项 / 数值模拟 / 视觉矩阵；真机录屏 / 帧率 / 安全区 / 5–10 人小测与 Q3 / Q4 / Q6 / Q8 / Q9 / Q10 待确认项未关闭（见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §9.3 与方案 §14.2）。`烬誓之旅/` 与 `发布物/` 仍为 v3.0.0 里程碑发布物，待下次版本末期统一同步。
+
 ## 迭代期 / 版本末期分工（省积分约定）
 
 - **小版本迭代期只做**：相关代码 + 对应白盒单测 / 专项 E2E + `test:e2e:fast` + 受影响脚本 `node --check` + `index.html` 字节红线检查；改缓存资源同步 `sw.js`；更新 01–03 必要增量事实；有界面改动才重拍本版本预览。
@@ -26,8 +33,8 @@
 ## 发版步骤（版本末期 / 用户明确要求时执行）
 
 1. 跑 `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1`（6 步：语法含 `ember.js` / `v30*` / `v31*` / `e2e-v31-narrator.js` → 单测 273 → fast 7 → 综合 78 / 旧专项 / v30 102 / v31 68 / v31ui 108 / v31pace 36 / v31enemy 20 / v31en 39 / v31fix 15 / v31narrator 14 / a11y 16 / PWA 10 / 触屏 6 → 全量 E2E 342 + v21 49 → 版本与文档核对）。发版另跑 `npm run test:visual:v21`（24 组）/ `test:preview:v21`（48 状态）与旧版预览基线。
-2. 确认版本一致：`package.json` 3.0.0、`sw.js` `cb-shell-v3.0.0`（PRECACHE 126 = 31 核心壳 + 95 美术）、现行文档 01 v5.6 / 02 v12.2 / 03 v6.6 / 05 验收清单、方案与评测 06 v1.2、历史归档 04 v3.1、README / RELEASE；文档口径与代码一致。
-3. 预览图：`../预览图/v3.0预览图/` 38 张 + `../预览图/v3.0预览图/英文通读/` 20 张（all clean）；旧版归档在 `../发布物/历史预览图_v2.0-v2.7.zip`；`game/` 根目录不放预览图。
+2. 确认版本一致：`package.json` 3.0.0、`sw.js` `cb-shell-v3.0.0`（PRECACHE 130 = v3.1 里程碑 126 + v3.2 界面精修 4 项）、现行文档 01 v5.6 / 02 v12.2 / 03 v6.7 / 05 验收清单、方案与评测 06 v1.2 + UI 方案 v2.1（§14 落地记录）、历史归档 04 v3.1、README / RELEASE；文档口径与代码一致。
+3. 预览图：当前 v3.2 增量 `../预览图/v3.2界面精修预览/` 13 张；里程碑基线 `../预览图/v3.0预览图/` 38 张 + `../预览图/v3.0预览图/英文通读/` 20 张（all clean，下次里程碑按需重拍）；旧版归档在 `../发布物/历史预览图_v2.0-v2.7.zip`；`game/` 根目录不放预览图。
 4. 重建桌面版：`pwsh -NoProfile -ExecutionPolicy Bypass -File ..\desktop\build.ps1`；随后复制整包到可写临时目录运行 `烬誓之旅.exe --smoke-test=<临时包目录> --smoke-phase=1/2` 两阶段冒烟，并比对 `game/` 与 `烬誓之旅/game/` 前端 SHA-256（保留 `save-data/`，测后清理临时副本与测试存档）。
 5. 打包 / 发布：打 tag 后推送；静态托管可上传 `game/`（除 `tests/`、`server/` 外全部静态文件，含 `theme-v30.css`、`v30-data.js`、`ember.js`、`v30.js`、`v30-story.js`、`v31-story.js`、`assets/story/` 15 张插画、`sw.js`）；离线包 `Compress-Archive -Path game -DestinationPath ..\发布物\烬誓之旅_PWA网页版_v3.0.0.zip -CompressionLevel Optimal -Force`。
 
@@ -38,11 +45,11 @@
 
 ## 收尾边界
 
-- 纯静态、无构建、无外网请求：双击 `game/index.html` 可玩；`index.html` **123,286 字节 ≤184,320**（180 KB 红线，余 61,034 字节）；v3 新 DOM 由 `v30.js`、`v30-story.js`、`v31-story.js` 动态注入；`assets/` 共 95 项（53 张 768×768 卡图、15 张剧情插画等）；全部美术纳入 `sw.js` 预缓存。
+- 纯静态、无构建、无外网请求：双击 `game/index.html` 可玩；`index.html` **123,677 字节 ≤184,320**（180 KB 红线，余 60,643 字节）；v3 新 DOM 由 `v30.js`、`v30-story.js`、`v31-story.js` 动态注入；`assets/` 共 95 项（53 张 768×768 卡图、15 张剧情插画等）；全部美术与 v3.2 新增 CSS / 字体 / 脚本纳入 `sw.js` 预缓存（PRECACHE 130）。
 - 本地存储键：`cb.save.v1` / `cb.save.slot2.v1` / `cb.save.slot3.v1` / 可购槽 4 `cb.save.slot4.v1` / `cb.save.active.v1` / `cb.save.backup.v1`、`cb.settings.v1`、`cb.records.v1`、`cb.daily.v1`、`cb.tutorial.v1`、`cb.ach.v1`（38 成就）、`cb.history.v1`、`cb.profile.v1`、`cb.trials.v1`、`cb.story.v1`、`cb.story.act3.v1`、`cb.story.v31.v1`、`cb.ember.v1`、`cb.tips.v1`。
 - 可选后端 `src/api.js` + `server/` 默认关闭：仅 http/https + 设置开启 + 昵称时启用；`file://` 与 Windows exe 自动禁用；设置行在高级页默认折叠并标「实验性 · 可选，单机默认不用」；真实 Tomcat + MySQL 未联调。
 - Windows 单机版：`烬誓之旅/烬誓之旅.exe`（WebView2 独立窗口，存档在 `烬誓之旅/save-data`），与 `game/` 前端 125/125 SHA-256 一致，已于 2026-12-21 晚按 Narrator 补丁重建（里程碑基线已冒烟通过；补丁后按约定未复跑冒烟）。
 - 已知非阻断项：debug `addGold` 在全新地图 `S=null` 时既有 `renderRunHud` 空引用（调试路径，正常游玩不触发）；繁体中文词条包可选未启用；试炼 2 个占位不可进入；Narrator 走查已知限制（战斗内 Tab 沿用目标 / 预设切换、无键盘确认出牌、部分按钮缺上下文名等，见 03 §0.10）。**【未完成】环境项**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率、Tomcat + MySQL 联调、GitHub Actions 远端实际触发（Windows Narrator 全量走查已完成），不阻断单机开源交付。
 - 人工验收结论见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §0.10 / §1–§2（§2.1 v2.1 人工基线，§2.2 目视建议，§2.3 环境项）。
-- 预览与文档：`预览图/v3.0预览图/` 38 张 + `英文通读/` 20 张；历史预览 `发布物/历史预览图_v2.0-v2.7.zip`；离线包 `发布物/烬誓之旅_PWA网页版_v3.0.0.zip`（195 文件，2026-12-22 同步 manifest 元数据后重打）。文档：现行文档 01 v5.6 / 02 v12.2 / 03 v6.6 / 05 验收清单；方案与评测 06 v1.2；历史归档 04 v3.1；`BALANCE.md` 为 72,000 局新基线。
-- 开源发布：根 `LICENSE`（MIT）与 `LICENSE-ASSETS.md`（美术 / 截图 CC BY-NC-SA 4.0）已就绪；仓库不含本机绝对路径；不盈利、不上架平台、默认不联网；上传 GitHub 后由用户自行 `git init` / commit / push。
+- 预览与文档：当前 v3.2 增量 `预览图/v3.2界面精修预览/` 13 张；里程碑基线 `预览图/v3.0预览图/` 38 张 + `英文通读/` 20 张；历史预览 `发布物/历史预览图_v2.0-v2.7.zip`；离线包 `发布物/烬誓之旅_PWA网页版_v3.0.0.zip`（195 文件，2026-12-22 同步 manifest 元数据后重打，v3.2 未重打）。文档：现行文档 01 v5.6 / 02 v12.2 / 03 v6.7 / 05 验收清单；方案与评测 06 v1.2 + UI 方案 v2.1（§14）；历史归档 04 v3.1；`BALANCE.md` 为 72,000 局新基线。
+- 开源发布：根 `LICENSE`（MIT）与 `LICENSE-ASSETS.md`（美术 / 截图 CC BY-NC-SA 4.0）已就绪；仓库已推送至 GitHub 开源；不盈利、不上架平台；v3.2 增量与文档按里程碑提交 / 推送，发布物待下次版本末期统一重建。

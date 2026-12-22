@@ -51,7 +51,7 @@ class CDP {
 }
 async function launch(browser) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'card-e2e-v31en-'));
-  const proc = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+  const proc = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--allow-file-access-from-files',
     '--force-device-scale-factor=1', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
   let port = 0, wsPath = '';

@@ -484,6 +484,7 @@
         if (ico) ico.innerHTML = this.iconSVG(ICON[it.type] || (it.type === 'summon' ? 'i-flame' : 'i-swords'));
         const full = intentFull(it, S, unit);
         const hits0 = Math.max(1, it.hits || 1);
+        badge.dataset.lethalLabel = document.body.classList.contains('lang-en') ? 'Lethal' : '致命';
         if (num) num.textContent = intentShort(it, S, unit);
         if (mname) mname.textContent = it.name || '';
         badge.dataset.type = it.type;
@@ -525,7 +526,8 @@
           const lethal = it.type === 'attack' && S && S.player && (it.value * hits >= effHp);
           const mtTip = traitTip(unit);
           const tip = (it.name || '') + '：' + val + (it.type === 'attack' && hits > 1 ? '×' + hits : '') + (mtTip ? '｜' + mtTip : '');
-          barHTML += `<div class="mi-item${lethal ? ' lethal' : ''}" data-uid="${unit.uid}" data-type="${it.type}" data-intent-tip="${tip}" title="${tip}"><b>${unit.name}</b><span class="val">${val}${it.type === 'attack' && hits > 1 ? '×' + hits : ''}</span></div>`;
+          const lethalLabel = document.body.classList.contains('lang-en') ? 'Lethal' : '致命';
+          barHTML += `<div class="mi-item${lethal ? ' lethal' : ''}" data-uid="${unit.uid}" data-type="${it.type}"${lethal ? ` data-lethal-label="${lethalLabel}"` : ''} data-intent-tip="${tip}" title="${tip}"><b>${unit.name}</b><span class="val">${val}${it.type === 'attack' && hits > 1 ? '×' + hits : ''}</span></div>`;
         }
       });
       const bar = document.getElementById('multiIntentBar');
@@ -660,7 +662,7 @@
       const ctag = en ? (card.tagEn || trOld(card.tag || '')) : (card.tag || '');
       return `
         <div class="cost">${card.cost}</div>
-        <div class="type">${ctype}</div>
+        <div class="type"><span class="type-txt">${ctype}</span></div>
         <div class="name">${cname}</div>
         <div class="art"><img src="assets/cards/${inst.id}.webp" alt="" onerror="this.parentElement.classList.add('noimg');this.remove()"><span>${card.glyph}</span></div>
         <div class="desc"><span class="desc-in">${this.descHTML(card)}</span></div>
@@ -919,10 +921,18 @@
       });
     },
 
-    /* ---------------- 战后三选一奖励（v0.9 P2-3；v1.1 追加精英遗物提示） ---------------- */
+    /* ---------------- 战后三选一奖励（v0.9 P2-3；v1.1 追加精英遗物提示；v3.2 两步确认 + 稀有度徽标） ---------------- */
+    rarityLabel(rarity) {
+      const en = document.body.classList.contains('lang-en');
+      if (rarity === 'rare') return en ? 'Rare' : '稀有';
+      if (rarity === 'uncommon') return en ? 'Uncommon' : '罕见';
+      return en ? 'Common' : '普通';
+    },
+
     renderReward(options, meta, onPick) {
       const ctx = this.ctx;
       const CARDS = ctx.getCards();
+      const en = document.body.classList.contains('lang-en');
       this.el.rewardSub.innerHTML = meta.noRest
         ? `选择一张卡牌加入牌组 <span class="reward-heal">血契圣杯：战斗胜利后不再休整回复生命（${meta.hp}/${meta.maxHp}）</span>`
         : `选择一张卡牌加入牌组 <span class="reward-heal">休整回复 +${meta.healed} 生命（${meta.hp}/${meta.maxHp}）</span>`;
@@ -944,31 +954,66 @@
       }
       const box = this.el.rewardCards;
       box.innerHTML = '';
+      const confirmBtn = document.getElementById('rewardConfirm');
+      const cards = [];
+      let selected = -1;
+      const baseLabel = (card) => (en ? (card.nameEn || card.name) : card.name) + '，' +
+        (en ? (card.type === 'attack' ? 'Attack' : 'Skill') : (card.type === 'attack' ? '攻击' : '技能')) +
+        '，' + (en ? 'Cost ' : '费用') + card.cost + '。' + String(this.descHTML(card)).replace(/<[^>]*>/g, '');
+      const sync = () => {
+        cards.forEach((el, idx) => {
+          const on = idx === selected;
+          const card = CARDS[options[idx]];
+          el.classList.toggle('v32-selected', on);
+          el.setAttribute('aria-pressed', on ? 'true' : 'false');
+          el.setAttribute('aria-label', baseLabel(card) + (on
+            ? (en ? '（Selected — press Enter or Confirm to add）' : '（已选中：再按 Enter 或点击「确认加入」）')
+            : (en ? '（Select reward）' : '（选择此奖励）')));
+        });
+        if (confirmBtn) {
+          confirmBtn.hidden = false;
+          confirmBtn.disabled = selected < 0;
+          const picked = selected >= 0 ? CARDS[options[selected]] : null;
+          confirmBtn.textContent = picked
+            ? (en ? 'Add: ' + (picked.nameEn || picked.name) : '确认加入：' + picked.name)
+            : (en ? 'Confirm (pick a card first)' : '确认加入牌组（请先选一张）');
+          confirmBtn.onclick = () => { if (selected >= 0 && onPick) onPick(selected); };
+        }
+      };
       options.forEach((id, i) => {
         const card = CARDS[id];
+        const rarity = this.rarityOf(id);
         const el = document.createElement('div');
         el.className = 'card reward-pick ' + (card.type === 'attack' ? 'atk' : 'skill');
         el.dataset.cardId = id;
-        el.dataset.rarity = this.rarityOf(id);
+        el.dataset.rarity = rarity;
         el.style.setProperty('--hue', card.hue);
         el.style.animationDelay = (i * 90) + 'ms';
-        el.innerHTML = this.cardInnerHTML(card, { id: id });
+        el.innerHTML = this.cardInnerHTML(card, { id: id }) +
+          `<span class="rarity-chip">${this.rarityLabel(rarity)}</span>` +
+          `<span class="pick-mark" aria-hidden="true">${en ? '✓ Selected' : '✓ 已选'}</span>`;
         el.setAttribute('role', 'button');
+        el.setAttribute('aria-pressed', 'false');
         el.tabIndex = 0;
-        const en = document.body.classList.contains('lang-en');
-        const rewardDesc = String(this.descHTML(card)).replace(/<[^>]*>/g, '');
-        el.setAttribute('aria-label', (en ? (card.nameEn || card.name) : card.name) + '，' +
-          (en ? (card.type === 'attack' ? 'Attack' : 'Skill') : (card.type === 'attack' ? '攻击' : '技能')) +
-          '，' + (en ? 'Cost ' : '费用') + card.cost + '。' + rewardDesc + (en ? '（Select reward）' : '（选择此奖励）'));
-        el.addEventListener('click', () => { if (onPick) onPick(i); });
+        el.setAttribute('aria-label', baseLabel(card) + (en ? '（Select reward）' : '（选择此奖励）'));
+        el.addEventListener('click', () => {
+          if (selected === i) { if (onPick) onPick(i); return; }
+          selected = i; sync();
+        });
         el.addEventListener('keydown', (ev) => {
           if (ev.code === 'Enter' || ev.code === 'Space' || ev.key === 'Enter' || ev.key === ' ') {
             ev.preventDefault(); ev.stopPropagation();
-            if (onPick) onPick(i);
+            if (selected === i) { if (onPick) onPick(i); return; }
+            selected = i; sync();
           }
         });
+        cards.push(el);
         box.appendChild(el);
       });
+      /* v3.2 键盘 1/2/3 选中、Enter 确认、S 跳过 → 由 v32-ui.js 委托读取这两个钩子 */
+      box._v32Select = (i) => { if (i >= 0 && i < options.length && selected !== i) { selected = i; sync(); } };
+      box._v32Confirm = () => { if (selected >= 0 && onPick) onPick(selected); };
+      sync();
       this.el.reward.classList.add('show');
     },
 
@@ -976,6 +1021,8 @@
       this.el.reward.classList.remove('show');
       this.el.rewardCards.innerHTML = '';
       if (this.el.rewardExtra) this.el.rewardExtra.innerHTML = '';
+      const confirmBtn = document.getElementById('rewardConfirm');
+      if (confirmBtn) { confirmBtn.hidden = true; confirmBtn.disabled = true; confirmBtn.onclick = null; confirmBtn.textContent = '确认加入牌组'; }
     },
 
     /* ---------------- 岔路选择（v1.1 P2-6）：奖励结算后 → 商店 / 篝火 ---------------- */
@@ -989,9 +1036,15 @@
       const ctx = this.ctx;
       const CARDS = ctx.getCards();
       const gold = run.gold || 0;
+      const en = document.body.classList.contains('lang-en');
       const goldEl = document.getElementById('shopGold');
       if (goldEl) goldEl.innerHTML = `◆ 金币 <b>${gold}</b>`;
       const box = document.getElementById('shopCards');
+      const buyLabel = (price, sold) => sold
+        ? (en ? 'Sold' : '已售出')
+        : (gold < price
+          ? (en ? `Not enough gold · Need ${price - gold} more` : `金币不足 · 还差 ${price - gold}`)
+          : (en ? `Buy · ${price} Gold` : `购买 · ${price} 金`));
       if (box) {
         box.innerHTML = '';
         shop.cards.forEach((o, i) => {
@@ -999,8 +1052,10 @@
           if (!card) return;
           const wrap = document.createElement('div');
           wrap.className = 'shop-offer' + (o.sold ? ' sold' : '');
-          wrap.innerHTML = `<div class="card shop-card ${card.type === 'attack' ? 'atk' : 'skill'}" data-card-id="${o.id}" data-rarity="${this.rarityOf(o.id)}" style="--hue:${card.hue}">${this.cardInnerHTML(card, { id: o.id })}</div>` +
-            `<button type="button" class="shop-buy${(!o.sold && gold < o.price) ? ' poor' : ''}" data-kind="card" data-idx="${i}" ${o.sold ? 'disabled' : ''}>${o.sold ? '已售出' : `购买 · ${o.price} 金`}</button>`;
+          wrap.dataset.price = o.price;
+          const rarity = this.rarityOf(o.id);
+          wrap.innerHTML = `<div class="card shop-card ${card.type === 'attack' ? 'atk' : 'skill'}" data-card-id="${o.id}" data-rarity="${rarity}" style="--hue:${card.hue}">${this.cardInnerHTML(card, { id: o.id })}<span class="rarity-chip">${this.rarityLabel(rarity)}</span></div>` +
+            `<button type="button" class="shop-buy${(!o.sold && gold < o.price) ? ' poor' : ''}" data-kind="card" data-idx="${i}" ${o.sold ? 'disabled' : ''}>${buyLabel(o.price, o.sold)}</button>`;
           box.appendChild(wrap);
         });
       }
@@ -1013,13 +1068,15 @@
           const sold = shop.relic.sold;
           relicBox.innerHTML = `<div class="shop-relic${sold ? ' sold' : ''}"><span class="relic-glyph">${r.glyph}</span>` +
             `<div class="relic-info"><b>${r.name}</b><span>${r.desc}</span></div>` +
-            `<button type="button" class="shop-buy${(!sold && gold < shop.relic.price) ? ' poor' : ''}" data-kind="relic" ${sold ? 'disabled' : ''}>${sold ? '已售出' : `购买 · ${shop.relic.price} 金`}</button></div>`;
+            `<button type="button" class="shop-buy${(!sold && gold < shop.relic.price) ? ' poor' : ''}" data-kind="relic" ${sold ? 'disabled' : ''}>${buyLabel(shop.relic.price, sold)}</button></div>`;
         }
       }
       const rem = document.getElementById('shopRemoveBtn');
       if (rem) {
         rem.disabled = !!shop.removed;
-        rem.textContent = shop.removed ? '删牌服务 · 已使用' : `删牌服务 · ${shop.removePrice} 金`;
+        rem.textContent = shop.removed
+          ? (en ? 'Card Removal · Used' : '删牌服务 · 已使用')
+          : (en ? `Card Removal · ${shop.removePrice} Gold` : `删牌服务 · ${shop.removePrice} 金`);
         rem.classList.toggle('poor', !shop.removed && gold < shop.removePrice);
       }
     },
@@ -1225,6 +1282,9 @@
           b.dataset.node = n.id;
           b.dataset.kind = n.kind;
           b.dataset.row = n.row;
+          b.dataset.name = n.name;
+          b.dataset.info = n.desc;
+          b.dataset.state = done[n.id] ? 'done' : (avail[n.id] ? 'avail' : 'locked');
           b.style.left = ((50 + n.col * 100) / 300 * 100) + '%';
           b.disabled = !avail[n.id];
           b.title = `${n.name}：${n.desc}`;
