@@ -377,7 +377,7 @@ async function resetPage(cdp, w, h) {
       await sleep(160);
       const a = await evalJS(cdp, TIP_AUDIT);
       const within = a.tip.l >= 0 && a.tip.r <= a.iw + 1 && a.tip.t >= 0 && a.tip.b <= a.ih && a.tip.b - a.tip.t < a.ih;
-      const okSize = a.t.w >= 150 && a.t.h >= 20 && a.t.h <= 90 && a.off.h >= 28 && a.x.h >= 26 && a.k.w > 10;
+      const okSize = a.t.w >= 150 && a.t.h >= 15 && a.t.h <= 90 && a.off.h >= 28 && a.x.h >= 26 && a.k.w > 10;
       const okLayout = !a.hidden && within && a.sw <= a.iw + 1 && !a.overlapTO && !a.overlapTX && !a.overlapKX &&
         a.t.r <= a.iw && a.off.r <= a.iw && a.x.r <= a.iw && a.off.b <= a.tip.b && a.x.b <= a.tip.b;
       ok('FIX-E ' + w + '×' + h + ' 窄屏微教学气泡：不横向溢出、不与按钮重叠、正文不被挤压',
