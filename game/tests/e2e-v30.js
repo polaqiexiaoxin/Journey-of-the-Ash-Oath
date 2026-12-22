@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · v3.0「烬海彼岸」无头浏览器专项验证
- * 覆盖：3.0.0 更新公告 / 四角色标题与起始牌组预览 / 三幕进度 / 剧情文本设置 /
+ * 覆盖：3.2.0 更新公告 / 四角色标题与起始牌组预览 / 三幕进度 / 剧情文本设置 /
  *      第三幕地图皮肤与支线标记 / 登陆叙事 / 灰烬行者战斗 HUD（余烬护盾条、灼痕、引爆提示、首领阶段）/
  *      四条支线与结局选择（含隐藏结局）/ 结局页 / 图鉴「剧情与结局」/ 统计章节与结局筛选 /
  *      历史结局标注 / 旧档兼容 / 英文关键界面 / 运行期零报错。
@@ -45,9 +45,9 @@ const HARNESS = `
       if (!b || !V30 || !V30S || !DATA || !RULES) throw new Error('v3.0 脚本未完整加载');
       if (b.closeTutorial) b.closeTutorial(true);
 
-      /* ================= A. 启动与 3.0.0 更新公告 ================= */
-      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.0.0',
-        V30.VERSION === '3.0.0' && V30S.VERSION === 1 && DATA.VERSION === '3.0.0' && RULES.ACT_MAX === 3,
+      /* ================= A. 启动与 3.2.0 更新公告 ================= */
+      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.2.0',
+        V30.VERSION === '3.2.0' && V30S.VERSION === 1 && DATA.VERSION === '3.2.0' && RULES.ACT_MAX === 3,
         [V30.VERSION, V30S.VERSION, DATA.VERSION, RULES.ACT_MAX].join('/'));
       ok('v3.0 内容体量：4 角色 / 53 卡 / 19 敌 / 4 结局 / 38 成就 / 5 事件',
         Object.keys(RULES.CHARACTERS).length === 4 && Object.keys(RULES.CARDS).length === 53 && Object.keys(RULES.ENEMIES).length === 19 &&
@@ -55,21 +55,21 @@ const HARNESS = `
         'chars=' + Object.keys(RULES.CHARACTERS).length + ' cards=' + Object.keys(RULES.CARDS).length + ' enemies=' + Object.keys(RULES.ENEMIES).length);
       var autoShown = false;
       for (var ai = 0; ai < 36; ai++) { await sleep(80); if ($('v30Notice') && $('v30Notice').classList.contains('show')) { autoShown = true; break; } }
-      ok('v3.0 首次进入自动弹出 3.0.0 更新公告（不弹 2.7 旧公告）',
+      ok('v3.0 首次进入自动弹出 3.2.0 更新公告（不弹 2.7 旧公告）',
         autoShown && !$('v27NoticeView').classList.contains('show') && $('v30Notice').classList.contains('show'));
       var nEl = $('v30Notice');
-      ok('3.0.0 更新公告：标题、4 张内容卡、4 个跳转入口与底部按钮齐全',
-        !!nEl && nEl.textContent.indexOf('3.0.0') >= 0 && nEl.textContent.indexOf('烬海彼岸') >= 0 &&
+      ok('3.2.0 更新公告：标题、4 张内容卡、4 个跳转入口与底部按钮齐全',
+        !!nEl && nEl.textContent.indexOf('3.2.0') >= 0 && nEl.textContent.indexOf('烬海彼岸') >= 0 &&
         qa('#v30Notice .v30-ncard').length === 4 && qa('#v30Notice [data-v30-go]').length === 4 &&
         !!$('v30NoticeOk') && !!$('v30NoticeClose') && !!$('v30NoticeReplay'),
         'cards=' + qa('#v30Notice .v30-ncard').length);
-      ok('3.0.0 更新公告：明确第三幕 / 灰烬行者 / 四结局 / 三阶段首领范围，并声明不含第四幕',
+      ok('3.2.0 更新公告：明确第三幕 / 灰烬行者 / 四结局 / 三阶段首领范围，并声明不含第四幕',
         nEl.textContent.indexOf('无昼之王') >= 0 && nEl.textContent.indexOf('灰烬行者') >= 0 && nEl.textContent.indexOf('彼岸无王') >= 0 &&
         nEl.textContent.indexOf('不包含第四幕') >= 0);
       $('v30NoticeOk').click(); await sleep(60);
       var st0 = stored('cb.settings.v1');
-      ok('关闭更新公告：写入 cb.settings.v1.lastSeenVersion=3.0.0，不再显示',
-        !nEl.classList.contains('show') && st0 && st0.lastSeenVersion === '3.0.0' && V30.getSettings().lastSeenVersion === '3.0.0',
+      ok('关闭更新公告：写入 cb.settings.v1.lastSeenVersion=3.2.0，不再显示',
+        !nEl.classList.contains('show') && st0 && st0.lastSeenVersion === '3.2.0' && V30.getSettings().lastSeenVersion === '3.2.0',
         JSON.stringify(st0 && st0.lastSeenVersion));
       await sleep(650);
       ok('同版本二次进入：公告不再自动弹出（scheduleNotice 定时器已结束）', !$('v30Notice').classList.contains('show'));
@@ -102,7 +102,7 @@ const HARNESS = `
       try { localStorage.clear(); } catch (e) {}
       b.resetMetaProgress(); b.resetRecords(); b.closeTutorial(true);
       b.setLang('zh'); b.setAnim('full');
-      V30.applySettings({ lastSeenVersion: '3.0.0', textSpeed: 'instant', skipReadStory: false });
+      V30.applySettings({ lastSeenVersion: '3.2.0', textSpeed: 'instant', skipReadStory: false });
       b.showTitle(); await sleep(140); V30.refreshTitleExtras(); await sleep(60);
       ok('标题：v30-title 激活、三幕进度板存在、3 个阶段节点',
         $('titleScreen').classList.contains('show') && $('titleScreen').classList.contains('v30-title') &&
@@ -550,7 +550,7 @@ const HARNESS = `
         $('v30TitleProgress').textContent.indexOf('Endings') >= 0 && !hasCJK($('v30TitleProgress')),
         cjkList($('v30TitleProgress')));
       $('titleNotice').click(); await sleep(80);
-      ok('英文 3.0.0 更新公告：The Ember Shore / Ash Wanderer，无中文残留',
+      ok('英文 3.2.0 更新公告：The Ember Shore / Ash Wanderer，无中文残留',
         $('v30Notice').classList.contains('show') && $('v30Notice').textContent.indexOf('The Ember Shore') >= 0 &&
         !hasCJK($('v30Notice')), cjkList($('v30Notice')));
       $('v30NoticeOk').click(); await sleep(40);

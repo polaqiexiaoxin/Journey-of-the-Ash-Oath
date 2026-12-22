@@ -99,7 +99,7 @@ async function reloadClean(cdp) {
     var b = window.__battle;
     b.closeTutorial && b.closeTutorial(true);
     b.setAnim('full'); b.setLang('en');
-    window.V30.applySettings({ lastSeenVersion: '3.0.0', textSpeed: 'instant' });
+    window.V30.applySettings({ lastSeenVersion: '3.2.0', textSpeed: 'instant' });
     b.showTitle && b.showTitle(); window.V30.refreshTitleExtras();
     document.getElementById('titleScreen').classList.add('show');
   })()`);

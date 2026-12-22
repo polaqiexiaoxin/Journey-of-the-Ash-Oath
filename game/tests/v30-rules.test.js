@@ -44,7 +44,7 @@ test('V30-01 内容体量：4 角色 / 53 卡 / 19 敌（v3.1 新增被借口的
   assert.equal(Object.keys(R.ACHIEVEMENTS).length, 38);
   assert.equal(Object.keys(R.EVENTS).length, 5);
   assert.equal(Object.keys(R.KEYWORDS).length, 5);
-  assert.equal(V.VERSION, '3.0.0');
+  assert.equal(V.VERSION, '3.2.0');
 });
 
 test('V30-02 16 张新卡全部存在、字段合法、稀有度与类型正确；4 张灰烬专属', () => {
@@ -553,10 +553,10 @@ test('V30-28 设置/历史/旧档迁移：textSpeed/skipReadStory 清洗与持�
   assert.equal(R.normalizeSettings({ textSpeed: 'fast', skipReadStory: true }).textSpeed, 'fast');
   assert.equal(R.normalizeSettings({ textSpeed: 'warp' }).textSpeed, 'normal');
   const run = R.makeRun(12345, ASH, 0);
-  const sv = R.normalizeSave(R.makeSave(run, { settings: { textSpeed: 'instant', skipReadStory: true, lastSeenVersion: '3.0.0' }, records: R.emptyRecords() }));
+  const sv = R.normalizeSave(R.makeSave(run, { settings: { textSpeed: 'instant', skipReadStory: true, lastSeenVersion: '3.2.0' }, records: R.emptyRecords() }));
   assert.equal(sv.settings.textSpeed, 'instant');
   assert.equal(sv.settings.skipReadStory, true);
-  assert.equal(sv.settings.lastSeenVersion, '3.0.0');
+  assert.equal(sv.settings.lastSeenVersion, '3.2.0');
   assert.equal(sv.run.chapter, 1);
   assert.deepEqual(sv.run.act3.side, { vera: null, knight: null, morn: null, wanderer: null });
   assert.equal(R.SAVE_VERSION, 2);
@@ -660,7 +660,7 @@ test('V30-32 序章读取与回响：cb.story.v1 缺失/损坏安全回落；rem
 /* ===================== G. 工程静态与资源 ===================== */
 test('V30-33 工程静态：新文件存在且体积在预算内；index/sw/package 版本与预缓存一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.0.0');
+  assert.equal(pkg.version, '3.2.0');
   assert.ok(pkg.scripts.test.includes('tests/v30-rules.test.js'));
   assert.equal(pkg.scripts['test:e2e:v30'], 'node tests/e2e-v30.js');
   assert.equal(pkg.scripts['test:preview:v30'], 'node tests/preview-v30.js');
@@ -696,7 +696,7 @@ test('V30-33 工程静态：新文件存在且体积在预算内；index/sw/pack
   assert.ok(html.indexOf('src/ui/v30-story.js') > html.indexOf('src/ui/v27.js'));
   assert.ok(html.indexOf('src/ui/v30.js') > html.indexOf('src/ui/v30-story.js'));
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'cb-shell-v3.0.0'") || sw.includes('cb-shell-v3.0.0'));
+  assert.ok(sw.includes("CACHE_NAME = 'cb-shell-v3.2.0'") || sw.includes('cb-shell-v3.2.0'));
   const m = /var PRECACHE = \[([\s\S]*?)\];/.exec(sw);
   assert.ok(m);
   const entries = m[1].match(/'\.\/[^']*'/g) || [];

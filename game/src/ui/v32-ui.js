@@ -163,7 +163,7 @@
 
   /* ---------- 5. 调试/自动化可读状态：把 v32 精修层版本挂到 window ---------- */
   window.V32 = window.V32 || {};
-  window.V32.version = '3.0.0-ui';
+  window.V32.version = '3.2.0-ui';
   window.V32.hideMapTip = hideMapTip;
   window.V32.markOverflow = markOverflow;
   window.V32.getRewardSelection = function () {

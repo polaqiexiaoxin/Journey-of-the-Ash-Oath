@@ -81,13 +81,13 @@ const HARNESS = `
       /* ================= B. 更新入口（v3.0 公告接管） ================= */
       nBtn.click(); await sleep(50);
       var v30n = $('v30Notice');
-      ok('v3.0 更新入口：打开 3.0.0 更新公告（含公告关闭 / 快捷入口）',
+      ok('v3.0 更新入口：打开 3.2.0 更新公告（含公告关闭 / 快捷入口）',
         !!v30n && v30n.classList.contains('show') && !!$('v30NoticeOk') && qa('#v30Notice [data-v30-go]').length >= 4,
         'notice=' + (v30n ? v30n.className : 'null') + ' go=' + qa('#v30Notice [data-v30-go]').length);
       if (v30n && $('v30NoticeOk')) { $('v30NoticeOk').click(); await sleep(50); }
       var st1 = stored('cb.settings.v1');
-      ok('v3.0 关闭更新公告写入 cb.settings.v1.lastSeenVersion=3.0.0，之后不再自动弹出',
-        !v30n.classList.contains('show') && st1 && st1.lastSeenVersion === '3.0.0',
+      ok('v3.0 关闭更新公告写入 cb.settings.v1.lastSeenVersion=3.2.0，之后不再自动弹出',
+        !v30n.classList.contains('show') && st1 && st1.lastSeenVersion === '3.2.0',
         'saved=' + ((st1 || {}).lastSeenVersion));
 
       /* ================= C. 通关第二幕解锁 → 幕间解锁提示 / 预告卡揭晓 ================= */

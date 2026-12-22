@@ -103,7 +103,7 @@ async function resetPage(cdp, w, h) {
     var b = window.__battle;
     b.closeTutorial && b.closeTutorial(true);
     b.setAnim('fast');
-    window.V30.applySettings({ lastSeenVersion: '3.0.0', textSpeed: 'instant' });
+    window.V30.applySettings({ lastSeenVersion: '3.2.0', textSpeed: 'instant' });
   })()`);
   await sleep(120);
 }

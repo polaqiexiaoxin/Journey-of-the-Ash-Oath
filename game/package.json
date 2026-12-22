@@ -1,8 +1,8 @@
 {
   "name": "ember-oath-card-battle",
-  "version": "3.0.0",
+  "version": "3.2.0",
   "private": true,
-  "description": "暗黑哥特·鎏金绘本风 2D 回合制卡牌战斗：烬誓之旅 v3.0 烬海终章（第三幕 7 层 17 节点地图 · 第四角色灰烬行者与余烬护盾/灼痕/引爆机制 · 最终首领无昼之王三阶段 · 16 张新卡 / 6 名新敌 / 4 件遗物 / 3 瓶药水 / 8 项成就 / 4 条支线 / 4 个结局 / 余烬试炼 · 剧情播放器与档案 · 标题/战斗/地图/图鉴/统计/历史界面升级 · 旧档兼容 · PWA / 纯单机 / Windows exe）",
+  "description": "暗黑哥特·鎏金绘本风 2D 回合制卡牌战斗：烬誓之旅 v3.2 烬海终章（第三幕 7 层 17 节点地图 · 第四角色灰烬行者与余烬护盾/灼痕/引爆机制 · 最终首领无昼之王三阶段 · 16 张新卡 / 6 名新敌 / 4 件遗物 / 3 瓶药水 / 8 项成就 / 4 条支线 / 4 个结局 / 余烬试炼 · 剧情播放器与档案 · 标题/战斗/地图/图鉴/统计/历史界面升级 · v3.2 界面精修与可读性 · 纯单机 / PWA / Windows exe）",
   "scripts": {
     "test": "node --test tests/rules.test.js tests/comprehensive.test.js tests/v2-features.test.js tests/v22-rules.test.js tests/v23-rules.test.js tests/v24-rules.test.js tests/v25-rules.test.js tests/v26-rules.test.js tests/v27-rules.test.js tests/v30-rules.test.js tests/v31-story.test.js tests/v31-meta.test.js tests/v31-enemy.test.js tests/v31-en.test.js tests/v31-fixes.test.js",
     "test:e2e": "node tests/e2e.js",

@@ -117,7 +117,7 @@ async function reloadClean(cdp, w, h, lang) {
     var b = window.__battle;
     b.closeTutorial && b.closeTutorial(true);
     b.setAnim('full'); b.setLang('${lang || 'zh'}');
-    window.V30.applySettings({ lastSeenVersion: '3.0.0', textSpeed: 'instant', skipReadStory: false });
+    window.V30.applySettings({ lastSeenVersion: '3.2.0', textSpeed: 'instant', skipReadStory: false });
     b.showTitle && b.showTitle();
     window.V30.refreshTitleExtras();
     document.getElementById('titleScreen').classList.add('show');

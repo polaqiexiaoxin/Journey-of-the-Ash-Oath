@@ -2,9 +2,9 @@
 
 把 `..\game` 的网页版游戏封装成原生 Windows 独立窗口的 `.exe`，双击即玩，无浏览器地址栏、无网络请求。
 
-> **版本状态（2026-12-22，v3.2 收口 + 单机去联网）**：`../烬誓之旅/game/` 已同步为最新纯单机源码（`index.html`、`src/`、`assets/`、`manifest.webmanifest` 共 **131/131** SHA-256 一致，已移除旧 `api.js` 并包含单机去联网与 v3.2 界面收口、衬线字体子集、`components.css` / `tokens.css` / `v32-ui.js`）；`../烬誓之旅/烬誓之旅.exe` 保持上一版 Narrator 补丁构建（68,096 B，SHA-256 `8a6ada25c7352596c041b519fc63e29bb1ca2d39739c5c7da6e00bb871f8537e`），本次仅同步前端、未重建 exe、未跑两阶段冒烟；`save-data/` 未触碰。`使用说明.txt` 已同步到 `烬誓之旅/`。PWA zip 仍为上一里程碑打包（待版本末期重打）。
+> **版本状态（2026-12-22 最终 v3.2.0 发布收口）**：`../烬誓之旅/game/` 与 `game/` 前端 **131/131 SHA-256 一致**（`index.html`、`src/`、`assets/`、`manifest.webmanifest`；无 `api.js`，含单机去联网、v3.2 界面精修与布局修复、衬线字体子集、`components.css` / `tokens.css` / `v32-ui.js`，以及移除 WebView2 报错的字体 preload）。`../烬誓之旅/烬誓之旅.exe` 已按最终源码重建：**68,096 B**，SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`；使用临时整包副本（不复制正式 `save-data`）执行两阶段冒烟均 PASS：phase1 `PASS|combined`（`phase1c:PASS|play=played errs=0`）、phase2 `PASS|save=true prompt=true resumed=true battle=true map=true settingsLang=zh errors=`。`save-data/` 未被删除；`使用说明.txt` 已同步到 `烬誓之旅/`。PWA zip 为 `发布物/烬誓之旅_PWA网页版_v3.2.0.zip`（198 entries / 35,552,462 B，旧 v3.0.0 zip 已移除）。完整结果见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §12 与 `05_验收清单_卡牌战斗.md` §3.8。
 >
-> **上一版状态（2026-12-21 晚，里程碑最终 + Narrator 走查补丁）**：`../烬誓之旅/烬誓之旅.exe`（68,096 B，SHA-256 `8a6ada25c7352596c041b519fc63e29bb1ca2d39739c5c7da6e00bb871f8537e`）与 `../烬誓之旅/game/` 已在 Windows Narrator 全量走查修复后重新执行 `build.ps1` 同步（v3.0.0 + v3.1 续修 + #19 / #24 / #23 / #22 + Narrator 修复），前端 **125/125** SHA-256 一致；按省积分约定，补丁后未复跑两阶段冒烟（里程碑基线已 PASS）。
+> **历史状态（2026-12-21 晚，v3.0.0 里程碑 + Narrator 走查补丁，仅追溯）**：当时 `../烬誓之旅/烬誓之旅.exe`（68,096 B，SHA-256 `8a6ada25c7352596c041b519fc63e29bb1ca2d39739c5c7da6e00bb871f8537e`）与 `../烬誓之旅/game/` 为 125/125 文件同步；补丁后未复跑两阶段冒烟（里程碑基线已 PASS）。这些版本值已被 v3.2.0 发布收口取代。
 
 ## 产物
 
@@ -42,9 +42,11 @@ Start-Process $exe -ArgumentList '--smoke-test=C:\temp\cb-exe-test','--smoke-pha
 Get-Content C:\temp\cb-exe-test\phase1-result.txt,C:\temp\cb-exe-test\phase2-result.txt
 ```
 
-结果与截图（`phase1-title/map/battle/played.png`、`phase2-boot/resumed.png`）输出到 `--smoke-test` 指定目录。测试前建议删除 `../烬誓之旅/save-data` 以获得干净的首启状态（正式交付前也应删除测试存档）。
+结果与截图（`phase1-title/map/battle/played.png`、`phase2-boot/resumed.png`）输出到 `--smoke-test` 指定目录。**请把整个 `烬誓之旅/` 复制到临时目录并排除/不复制 `save-data` 后再跑两阶段冒烟，勿删除正式 `save-data`**；`--smoke-test` 目录须可写（如 AppData 临时目录受策略限制，可改用项目内临时目录并在测后清理）。
 
-> **Narrator 走查补丁同步（2026-12-21 晚）**：修复 `game/src/ui/input.js`、`index.html`、`src/ui/render.js`、`src/ui/v26.js`、`src/ui/v30-story.js`、`src/flow/meta.js` 后重新执行 `build.ps1`，`烬誓之旅.exe` 68,096 B、SHA-256 `8a6ada25c7352596c041b519fc63e29bb1ca2d39739c5c7da6e00bb871f8537e`；`game/` ↔ `烬誓之旅/game/` 前端 `index/manifest/src/assets` 仍 125/125 SHA-256 一致，`使用说明.txt` 已同步到 `烬誓之旅/`；未复跑 exe 两阶段冒烟（按约定留待正式发版）。
+> **v3.2.0 最终发布收口验证（2026-12-22）**：最终 `build.ps1` 重建 exe 68,096 B / SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`，前端 131/131 SHA-256 一致；临时整包副本（不含 `save-data`）两阶段冒烟：phase1 exit 0 `PASS|combined`（`phase1c:PASS|play=played ... errs=0`）、phase2 exit 0 `PASS|save=true prompt=true resumed=true battle=true map=true settingsLang=zh errors=`。同时删除 `index.html` 中 WebView2 报 `HTMLLinkElement` 资源错误的字体 preload，并修复 `components.css` 顶栏 / 竖屏 HUD 压叠（`visual-v21` 24/24、`ui-v32-audit` 237/237）。详见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §12。
+>
+> **历史记录（仅追溯）· Narrator 补丁同步（2026-12-21 晚）**：修复 `game/src/ui/input.js`、`index.html`、`src/ui/render.js`、`src/ui/v26.js`、`src/ui/v30-story.js`、`src/flow/meta.js` 后重新执行 `build.ps1`，`烬誓之旅.exe` 68,096 B、SHA-256 `8a6ada25c7352596c041b519fc63e29bb1ca2d39739c5c7da6e00bb871f8537e`；`game/` ↔ `烬誓之旅/game/` 前端 125/125 SHA-256 一致；未复跑两阶段冒烟（按约定留待正式发版）。
 >
 > **里程碑最终同步验证（2026-12-21 晚，#19 / #24 / #23 / #22）**：重新执行 `build.ps1` 后，`烬誓之旅.exe`（68,096 B，SHA-256 `6a796ea352cc676c0c7253e7e0c351e87280aa56e46b0e0591a70c6746898395`）与 `烬誓之旅/game/` 为最终源码（`使用说明.txt` 同步）；临时整包副本清档两阶段冒烟：phase1 exit=0 `PASS|combined`（title/map true、手牌 4、能量 3、敌 60、play、lang true/true、saved true、errs 0）、phase2 exit=0 `PASS|save=true prompt=true resumed=true battle=true map=false settingsLang=zh errors=`；`game/` ↔ `烬誓之旅/game/` 前端 `index/manifest/src/assets` **125/125** SHA-256 一致（0 缺失 / 0 多出；`sw.js` 为浏览器 PWA 专用不复制），测试临时包与 `save-data` 已清理。冒烟钩子已适配 v3.0 公告与 v3.1 开场 / 续局剧情层（`desktop/Program.cs` 关闭 notice 后设 `window.__CB_NO_STORY__=true`）。
 >

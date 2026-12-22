@@ -338,8 +338,21 @@ body.portrait .v24-preset-toast {
   padding: 7px 16px; font-size: 13px;
 }
 
-/* 战斗日志 / 演出预设按钮：桌面 40px 高，命中区不小于 40；竖屏走工具菜单（44px） */
+/* 战斗日志 / 演出预设按钮：桌面 44px 高，命中区不小于 44；竖屏走工具菜单（44px） */
 #battleLog, #fxPresetBtn { min-height: 44px; border-radius: 10px; font-size: 13px; }
+/* 44px 命中区下重排纵向间距，避免日志与演出预设、竖屏左侧三键相互压叠 */
+#fxPresetBtn { top: calc(1.4vh + 4.5vh + 50px); }
+body.portrait .settings-btn { top: calc(20% + 1.1vh + 50px); }
+body.portrait .exit-btn { top: calc(20% + 1.1vh + 102px); left: 1.4vw; }
+@media (min-width: 701px) {
+  .exit-btn { left: calc(50% + 17.2vh + 24px); }
+}
+/* 竖屏 HUD 始终为左右固定按钮让位，中英文均不压叠 A 组 / ≡ */
+body.portrait .run-hud {
+  left: calc(44px + 2.6vw); right: calc(104px + 2.6vw);
+  transform: none; width: auto; max-width: none;
+  justify-content: center; flex-wrap: wrap; row-gap: 2px;
+}
 #endTurn, .endturn { min-height: max(44px, 5.4vh); }
 body.portrait .endturn { min-height: max(44px, 4.8vh); }
 #battleLog { border-radius: var(--eo-radius-pill); }

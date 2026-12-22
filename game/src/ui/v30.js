@@ -8,7 +8,7 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = '3.0.0';
+  var VERSION = '3.2.0';
   var NOTICE_KEY = 'lastSeenVersion';
   var settings = { textSpeed: 'normal', skipReadStory: false, lastSeenVersion: '' };
   var oldTitleOverride = null;
@@ -134,11 +134,11 @@
       el.id = 'v30Notice';
       el.dataset.lang = lc;
       el.className = 'overlay meta-view v30-notice';
-      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('3.0.0 更新内容', '3.0.0 Update Notes'));
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('3.2.0 更新内容', '3.2.0 Update Notes'));
       el.innerHTML =
         '<div class="overlay-box meta-box v30-notice-box">' +
-          '<div class="meta-head"><h2>' + tr('3.0.0 · 烬海彼岸', '3.0.0 · The Ember Shore') + '</h2><span class="meta-count">' + tr('大版本更新', 'Major Update') + '</span><button type="button" class="meta-close" id="v30NoticeClose">' + tr('关闭', 'Close') + '</button></div>' +
-          '<p class="overlay-sub">' + tr('第三幕正式开放：七层烬海、三阶段最终首领无昼之王、第四角色灰烬行者、四条角色支线与四个结局。', 'Act III is open: seven layers of the Ember Shore, the three-phase Sunless King, the Ash Wanderer, four side stories and four endings.') + '</p>' +
+          '<div class="meta-head"><h2>' + tr('3.2.0 · 烬海彼岸', '3.2.0 · The Ember Shore') + '</h2><span class="meta-count">' + tr('大版本更新', 'Major Update') + '</span><button type="button" class="meta-close" id="v30NoticeClose">' + tr('关闭', 'Close') + '</button></div>' +
+          '<p class="overlay-sub">' + tr('第三幕正式开放：七层烬海、三阶段最终首领无昼之王、第四角色灰烬行者、四条角色支线与四个结局；v3.2 同步界面精修、纯单机收口与三主题 / 英文排版。', 'Act III is open: seven layers of the Ember Shore, the three-phase Sunless King, the Ash Wanderer, four side stories and four endings; v3.2 adds the UI pass, offline-only cleanup and theme / English polish.') + '</p>' +
           '<div class="v30-notice-grid">' +
             '<button type="button" class="v30-ncard" data-v30-go="act"><b>🌊 ' + tr('第三幕 · 烬海彼岸', 'Act III · The Ember Shore') + '</b><span>' + tr('7 层 17 节点 · 6 名新敌 · 无昼之王三阶段（66% 逆日 / 33% 无昼）', '7 rows, 17 nodes · 6 new foes · 3-phase Sunless King (66% / 33%)') + '</span></button>' +
             '<button type="button" class="v30-ncard" data-v30-go="story"><b>📖 ' + tr('剧情与四个结局', 'Story & Four Endings') + '</b><span>' + tr('幕间归潮、四条角色支线、终局抉择；重燃 / 断誓 / 承冠 / 隐藏「彼岸无王」', 'Interlude, four side stories, final choice; Rekindle / Break / Crown / hidden Shore') + '</span></button>' +
