@@ -1024,7 +1024,9 @@
         if (typeof showEnrageBanner === 'function' && showEnrageBanner._hide) showEnrageBanner._hide(); else bannerEl.classList.remove('show');
         return;
       }
-      const kz2 = e.target && e.target.closest ? e.target.closest('button, a, input, select, textarea, [contenteditable="true"]') : null;
+      const kz2El = e.target && e.target.closest ? e.target.closest('button, a, input, select, textarea, [contenteditable="true"]') : null;
+      // 仅可见控件才拦截空格；已隐藏但残留焦点的按钮（如关闭后的公告）不应吞掉 2× 快进快捷键
+      const kz2 = kz2El && kz2El.getClientRects().length > 0 ? kz2El : null;
       if (spaceKey && !kz2 && !logOpen) {
         if (inEnemyTurn()) { e.preventDefault(); toggleEnemyFast(); return; }
         if (inPlayerResolving()) { e.preventDefault(); skipResolve(); return; }

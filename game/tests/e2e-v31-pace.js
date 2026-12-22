@@ -415,7 +415,7 @@ function runOnce(browser, vp) {
   const harness = HARNESS.replace('__DESKTOP__', vp.desktop ? 'true' : 'false');
   fs.writeFileSync(tmp, html.slice(0, idx) + '\n<pre id="e2e-out" style="display:none">PENDING</pre>\n<script>' + harness + '</script>\n' + html.slice(idx), 'utf8');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'card-e2e-pace-'));
-  const url = 'file:///' + encodeURI(tmp.replace(/\\/g, '/'));
+  const url = 'file:///' + encodeURI(tmp.replace(/\\/g, '/')) + '?skipNotice=1';
   let out = '';
   try {
     const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
