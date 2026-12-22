@@ -263,7 +263,7 @@ function main() {
   const idx = html.lastIndexOf('</body>');
   fs.writeFileSync(TMP, html.slice(0, idx) + '\n<pre id="e2e-out" style="display:none">PENDING</pre>\n<script>' + HARNESS + '</script>\n' + html.slice(idx), 'utf8');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'card-e2e-v21-'));
-  const url = 'file:///' + encodeURI(TMP.replace(/\\/g, '/'));
+  const url = 'file:///' + encodeURI(TMP.replace(/\\/g, '/')) + '?skipNotice=1';
   let out = '';
   try {
     const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
