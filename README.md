@@ -6,7 +6,7 @@
 >
 > **最终发布物**：`烬誓之旅/烬誓之旅.exe`（68,096 B，SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`，两阶段冒烟 PASS）；`发布物/烬誓之旅_PWA网页版_v3.2.0.zip`（35,552,462 B，198 entries，无 `api.js`）；`game` ↔ `烬誓之旅/game` 前端 **131/131 SHA-256 一致**；`package.json` 3.2.0 / `cb-shell-v3.2.0` / `index.html` 122,654 B。
 
-![标题界面](预览图/v3.0预览图/01_title-locked-1600.png)
+![标题界面](预览图/v3.2预览图/03_剧情与系统/01_title-locked-1600.png)
 
 ## 特性
 
@@ -19,13 +19,13 @@
 
 | 地图 | 战斗 |
 | --- | --- |
-| ![第三幕地图](预览图/v3.0预览图/09_map-act3-1600.png) | ![灰烬行者战斗](预览图/v3.0预览图/20_battle-ash-hud-1600.png) |
+| ![第三幕地图](预览图/v3.2预览图/03_剧情与系统/09_map-act3-1600.png) | ![灰烬行者战斗](预览图/v3.2预览图/03_剧情与系统/20_battle-ash-hud-1600.png) |
 
-**v3.2 界面精修预览**（五档 + 特殊视口 16 张，见 `预览图/v3.2界面精修预览/`；另有三主题同步 12 张见 `预览图/v3.2主题同步预览/`）：
+**v3.2 界面精修预览**（五档 + 特殊视口 16 张，见 `预览图/v3.2预览图/01_核心界面/`；另有三主题同步 12 张见 `预览图/v3.2预览图/02_主题同步/`）：
 
 | v3.2 战斗（1600） | v3.2 奖励两步确认（1600） | v3.2 竖屏战斗（500） |
 | --- | --- | --- |
-| ![v3.2 战斗](预览图/v3.2界面精修预览/03_battle-1600.png) | ![v3.2 奖励](预览图/v3.2界面精修预览/05_reward-1600.png) | ![v3.2 竖屏战斗](预览图/v3.2界面精修预览/08_battle-portrait-500.png) |
+| ![v3.2 战斗](预览图/v3.2预览图/01_核心界面/03_battle-1600.png) | ![v3.2 奖励](预览图/v3.2预览图/01_核心界面/05_reward-1600.png) | ![v3.2 竖屏战斗](预览图/v3.2预览图/01_核心界面/08_battle-portrait-500.png) |
 
 ## 快速开始
 
@@ -68,10 +68,12 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 │  ├─ 方案与评测/          06 v3.0 更新方案、试玩评测与优化方案
 │  └─ 历史归档/            04 历史归档（只用于追溯）
 ├─ 发布物/                 PWA 离线包（仅最新 v3.2.0.zip）、历史预览图压缩包
-├─ 预览图/v3.0预览图/       v3.0 预览截图（含 英文通读/ 20 张英文截图）
-├─ 预览图/v3.2界面精修预览/  v3.2 界面精修预览 16 张（五档 + 特殊视口）
-├─ 预览图/v3.2主题同步预览/  三主题（gothic / frost / emberdusk）× 4 场景 12 张
-├─ 预览图/单机去联网清理预览/  单机收口设置高级页预览 3 张（1600 / 500 / 英文 1600）
+├─ 预览图/v3.2预览图/      全部现行预览 89 张（按 01–05 分类整合）
+│  ├─ 01_核心界面/          v3.2 界面精修 16 张（五档 + 特殊视口）
+│  ├─ 02_主题同步/          三主题（gothic / frost / emberdusk）× 4 场景 12 张
+│  ├─ 03_剧情与系统/        v3.0 剧情 / 战斗 / 首领 / 结局 / 图鉴 / 统计 / 试炼 38 张
+│  ├─ 04_英文通读/          英文全流程 20 张
+│  └─ 05_单机设置/          单机收口设置高级页 3 张（1600 / 500 / 英文 1600）
 ├─ .github/workflows/     CI 配置
 ├─ LICENSE                 MIT（代码）
 └─ LICENSE-ASSETS.md       美术与截图 CC BY-NC-SA 4.0
@@ -91,8 +93,8 @@ npm run test:e2e:v31en           # 英文通读专项 39 条
 npm run test:e2e:v31fix          # 续修补齐专项 15 条
 npm run test:e2e:v31narrator     # Windows Narrator 走查修复回归 15 条
 npm run test:ui:v32              # v3.2 界面精修五档 + 特殊视口审计 237 条
-npm run test:preview:v32         # 输出 v3.2 本版预览 16 张到 ../预览图/v3.2界面精修预览/
-node tests/preview-offline.js    # 输出单机收口预览 3 张到 ../预览图/单机去联网清理预览/
+npm run test:preview:v32         # 输出 v3.2 本版预览 16 张到 ../预览图/v3.2预览图/01_核心界面/
+node tests/preview-offline.js    # 输出单机收口预览 3 张到 ../预览图/v3.2预览图/05_单机设置/
 $env:CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release-check.ps1
 ```
 
@@ -133,6 +135,6 @@ $env:CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; pwsh -
 ## 许可证与使用边界
 
 - **代码**（`game/src/`、`game/tests/`、`desktop/`、脚本等）：[MIT](LICENSE)
-- **美术与截图素材**（`game/assets/`、`预览图/v3.0预览图/`、`预览图/v3.2界面精修预览/` 等）：[CC BY-NC-SA 4.0](LICENSE-ASSETS.md)
+- **美术与截图素材**（`game/assets/`、`预览图/v3.2预览图/03_剧情与系统/`、`预览图/v3.2预览图/01_核心界面/` 等）：[CC BY-NC-SA 4.0](LICENSE-ASSETS.md)
 - 本项目仅供学习与个人非商业使用，**不打算盈利、不上架游戏平台**；v3.0 新增 37 张美术由 Seedream 5.0 Flash 生成并人工整理，更早素材来源说明见 `LICENSE-ASSETS.md`。
 - **纯单机，不加入联网功能**：`game/server/` 与 `game/src/api.js` 已删除，无账号、云存档、在线排行榜、云端每日挑战或联网接口；全部数据保存在本机，仅保留本地部署的 PWA 首次加载 / 更新。`烬誓之旅/game/` 前端已与 `game/` 同步（**131/131** SHA-256 一致，旧 `api.js` 已移除），`烬誓之旅/烬誓之旅.exe` 已按最终 v3.2.0 源码重建（68,096 B，两阶段冒烟 PASS）；`发布物/烬誓之旅_PWA网页版_v3.2.0.zip` 为最终离线包（198 entries，35,552,462 B），旧 `v3.0.0.zip` 已移除。

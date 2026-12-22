@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · v3.1 #19 英文通读证据（Chrome DevTools Protocol）
- * 生成 20 张英文全流程截图到 ../预览图/v3.0预览图/英文通读/，同时逐屏审计：
+ * 生成 20 张英文全流程截图到 ../预览图/v3.2预览图/04_英文通读/，同时逐屏审计：
  *   1) 可见文本无 CJK 残留（允许“中文”语言选项本身）
  *   2) 可见文本无被容器裁切（overflow hidden 的截断）
  *   3) 无横向溢出、无脚本报错
@@ -15,7 +15,7 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const URL_FILE = 'file:///' + encodeURI(SRC.replace(/\\/g, '/'));
-const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.0预览图', '英文通读');
+const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '04_英文通读');
 
 function findBrowser() {
   const list = [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',

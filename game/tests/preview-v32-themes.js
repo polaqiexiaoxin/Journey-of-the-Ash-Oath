@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · v3.2 三主题同步预览（无头 Chrome · CDP）
- * 输出：../预览图/v3.2主题同步预览/
+ * 输出：../预览图/v3.2预览图/02_主题同步/
  * 每主题 4 张：标题 / 地图（节点提示卡）/ 战斗 / 商店
  * 用法：node tests/preview-v32-themes.js
  */
@@ -13,7 +13,7 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const URL_FILE = 'file:///' + encodeURI(SRC.replace(/\\/g, '/'));
-const OUT = path.resolve(ROOT, '..', '预览图', 'v3.2主题同步预览');
+const OUT = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '02_主题同步');
 fs.mkdirSync(OUT, { recursive: true });
 
 function findBrowser() {

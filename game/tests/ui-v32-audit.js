@@ -15,7 +15,7 @@
  *  - 运行期零未捕获异常 / 零控制台错误
  *
  * 用法：node tests/ui-v32-audit.js
- * 预览图：node tests/ui-v32-audit.js --shots ../预览图/v3.2界面精修预览
+ * 预览图：node tests/ui-v32-audit.js --shots ../预览图/v3.2预览图/01_核心界面
  */
 'use strict';
 const fs = require('fs');

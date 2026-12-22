@@ -9,7 +9,7 @@
 - `npm test` **273/273**（14 套）；`e2e-fast` 7/7；`comprehensive` 78/78；全量 `e2e` **344/344**；`e2e-v21` 49/49。
 - 专项：`v2` 20、`v21` 49、`a11y` 16、`pwa` 10、`touch` 6/6 状态、`v22` 32、`v23` 40、`v24` 37、`v25` 32、`v26` 43、`v27` 44、`v30` 102、`v31` 68、`v31-ui` 110、`v31-pace` 36、`v31-enemy` 20、`v31-en` 39、`v31-fixes` 15、`v31-narrator` 15、`ui-v32-audit` **237/237**、`visual-v21` **24/24 clean**；`font-floor.js --check` 与受影响 `node --check` 通过。
 - 平衡模拟：规则 / 数值 / 内容未改，沿用默认三策略 **72,000 局**基线（`--ember=on` / `--blessing=hp` 各 24,000 对照），指纹 `sha256:a5f2109e96933043`，写入 `BALANCE.md`。
-- 预览：`../预览图/v3.2界面精修预览/` **16 张**、`../预览图/v3.2主题同步预览/` **12 张**、`../预览图/v3.0预览图/英文通读/` **20 张** all clean、`../预览图/单机去联网清理预览/` **3 张**；历史预览不重拍（归档在 `../发布物/历史预览图_v2.0-v2.7.zip`）。
+- 预览：`../预览图/v3.2预览图/01_核心界面/` **16 张**、`../预览图/v3.2预览图/02_主题同步/` **12 张**、`../预览图/v3.2预览图/04_英文通读/` **20 张** all clean、`../预览图/v3.2预览图/05_单机设置/` **3 张**；历史预览不重拍（归档在 `../发布物/历史预览图_v2.0-v2.7.zip`）。
 - 桌面：`烬誓之旅.exe` **68,096 B**，SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`；临时整包副本（不含 `save-data`）两阶段冒烟均 exit 0：phase1 `PASS|combined`（`phase1c:PASS|play=played errs=0`）、phase2 `PASS|save=true prompt=true resumed=true battle=true map=true settingsLang=zh errors=`。`game` ↔ `烬誓之旅/game` **131/131** SHA-256 一致；正式 `save-data` 未删除。
 - PWA：`发布物/烬誓之旅_PWA网页版_v3.2.0.zip` **35,552,462 B**、SHA-256 `f7f97fe196d8fe2b83db0d5b951b14c09e69f3a89a64310186c18752cbbd78cd`、**198 entries**，无 `src/api.js`、含 `game/package.json`；无 `_e2e.html` / `.log` / `save-data` / `node_modules`；旧 `v3.0.0.zip` 已移除，`发布物/` 仅保留最新 PWA 包。
 - 开源与文档：根 `LICENSE`（MIT）、`LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）、`README.md`、`.gitignore`、`.github/workflows/ci.yml`；01 v5.8 / 02 v12.4 / 03 v6.11 / 05 / 06 §7 / UI 方案 §16.4 / README / RELEASE / BALANCE / 使用说明同步 3.2.0。推送 GitHub `main` 后由 GitHub Actions 复核。
@@ -21,7 +21,7 @@
 - **发布收口修复**：
   - `index.html` 删除字体 `<link rel="preload" ... crossorigin>` —— WebView2 `file://` 下报 `HTMLLinkElement` 资源 error；字体仍由 `tokens.css` `@font-face` 加载，后续勿恢复。
   - `components.css` 修复 44px 顶栏命中区下压叠：桌面 `#fxPresetBtn { top: calc(1.4vh + 4.5vh + 50px) }` 避开 `#battleLog`；竖屏 `.settings-btn / .exit-btn` 重排 `20% + 1.1vh + 50px / +102px`；桌面 ≥701px `.exit-btn { left: calc(50% + 17.2vh + 24px) }` 避开 A 组；`body.portrait .run-hud` 始终左右让位并 `flex-wrap: wrap`。`visual-v21` 24/24、`ui-v32-audit` 237/237。
-- **预览**：`../预览图/v3.2界面精修预览/` 16 张、`../预览图/v3.2主题同步预览/` 12 张、`英文通读/` 20 张 all clean、`单机去联网清理预览/` 3 张。
+- **预览**：`../预览图/v3.2预览图/01_核心界面/` 16 张、`../预览图/v3.2预览图/02_主题同步/` 12 张、`英文通读/` 20 张 all clean、`v3.2预览图/05_单机设置/` 3 张。
 - **界面边界（非阻断）**：游戏内缩放 0.85 / 1 / 1.15（150% 以等效视口压测）；历史散落 z-index 未全部迁令牌。
 
 ## 迭代期 / 版本末期分工（省积分约定）
@@ -34,7 +34,7 @@
 
 1. 跑 `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1`（6 步：语法检查（含 `ember.js` / `v30*` / `v31*` / `e2e-v31-narrator.js`）→ 单测 273 → fast 7 → 综合 78 / 旧专项 / v30 102 / v31 68 / v31ui 110 / v31pace 36 / v31enemy 20 / v31en 39 / v31fix 15 / v31narrator 15 / a11y 16 / PWA 10 / 触屏 6 → 全量 E2E 344 + v21 49 → 版本与文档核对）；发版另跑 `npx` 等价命令 `npm run test:visual:v21`（24 组）/ `test:preview:v21`（48 状态）。
 2. 确认版本一致：`package.json` 3.2.0、`sw.js` `cb-shell-v3.2.0`（PRECACHE 129）、01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单、06 §7、UI 方案 §16.4、README / RELEASE / 使用说明；文档口径与代码一致（不加入联网功能）。
-3. 预览图：`../预览图/单机去联网清理预览/` 3 张 + `v3.2界面精修预览/` **16 张** + `v3.2主题同步预览/` **12 张** + `v3.0预览图/` 38 张 + `v3.0预览图/英文通读/` 20 张（all clean）；历史预览归档在 `../发布物/历史预览图_v2.0-v2.7.zip`。
+3. 预览图：`../预览图/v3.2预览图/05_单机设置/` 3 张 + `v3.2预览图/01_核心界面/` **16 张** + `v3.2预览图/02_主题同步/` **12 张** + `v3.2预览图/03_剧情与系统/` 38 张 + `v3.2预览图/04_英文通读/` 20 张（all clean）；历史预览归档在 `../发布物/历史预览图_v2.0-v2.7.zip`。
 4. 重建桌面版：`pwsh -NoProfile -ExecutionPolicy Bypass -File ..\desktop\build.ps1`；把整个 `烬誓之旅/` 复制到临时目录（**不复制正式 `save-data`**）运行 `烬誓之旅.exe --smoke-test=<临时输出目录> --smoke-phase=1/2` 两阶段冒烟，并比对 `game/` 与 `烬誓之旅/game/` 前端 SHA-256（保留 `save-data/`，测后清理临时副本与测试目录）。
 5. 打包 / 发布：打 tag 后推送；静态托管可上传 `game/`（纯单机，除 `tests/` 外全部静态文件，含 `tokens.css`、`components.css`、`v32-ui.js`、字体子集、`sw.js`；**无 `server/`、无 `api.js`**）；离线包 `Compress-Archive -Path game -DestinationPath ..\发布物\烬誓之旅_PWA网页版_v3.2.0.zip -CompressionLevel Optimal`。
 
