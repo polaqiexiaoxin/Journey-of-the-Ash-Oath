@@ -26,7 +26,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:comprehensive
-      - name: 全量无头 E2E 回归（342 断言，含 #19 / #24 续修适配）
+      - name: 全量无头 E2E 回归（343 断言，含 v3.2 奖励两步确认适配）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -46,7 +46,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v21:a11y
-      - name: v3.0 Windows Narrator 走查修复回归（14 条）
+      - name: v3.0 Windows Narrator 走查修复回归（15 条，含 v3.2 奖励 Enter 两次确认）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -101,7 +101,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v31
-      - name: v3.1 四档视口 UI 专项 E2E（108 条，含 #16 标题两层 / 设置四页签 72 条）
+      - name: v3.1 四档视口 UI 专项 E2E（110 条，含 #16 标题两层 / 设置四页签 72 条与 v3.2 竖屏选中不遮挡）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -126,3 +126,8 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v31fix
+      - name: v3.2 界面精修四档视口审计（127 条，1600×900 / 1366×768 / 500×900 / 360×640）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:ui:v32
