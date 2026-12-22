@@ -1839,6 +1839,7 @@ function openShop() {
 }
 function closeShop() {
   shop = null;
+  shopArm = null;
   const el = $('shop');
   if (el) el.classList.remove('show');
 }
@@ -1852,6 +1853,15 @@ function flashGold() {
 }
 function buyShopCard(idx) {
   if (!shop) return;
+  const offer = shop.cards && shop.cards[idx];
+  const key = 'card:' + idx;
+  // v3.2 Q4：单价 >50 金且买得起的商品，第一次点击只进入待确认态，第二次点击同一按钮才扣款
+  if (offer && !offer.sold && (Run.gold || 0) >= offer.price && offer.price > 50 && shopArm !== key) {
+    shopArm = key;
+    UI.renderShop(shop, Run);
+    return;
+  }
+  shopArm = null;
   const r = RULES.shopBuyCard(Run, shop, idx);
   if (!r.ok) { if (r.reason === 'gold') flashGold(); return; }
   if (Run && r.id) { if (!Array.isArray(Run.picks)) Run.picks = []; if (Run.picks.length < 120) Run.picks.push(r.id); }
@@ -1865,6 +1875,13 @@ function buyShopCard(idx) {
 }
 function buyShopRelic() {
   if (!shop) return;
+  const rel = shop.relic;
+  if (rel && !rel.sold && (Run.gold || 0) >= rel.price && rel.price > 50 && shopArm !== 'relic') {
+    shopArm = 'relic';
+    UI.renderShop(shop, Run);
+    return;
+  }
+  shopArm = null;
   const r = RULES.shopBuyRelic(Run, shop);
   if (!r.ok) { if (r.reason === 'gold') flashGold(); UI.renderShop(shop, Run); return; }
   Sound.coin();
@@ -1878,6 +1895,7 @@ function buyShopRelic() {
 }
 function openRemovePicker() {
   if (!shop || shop.removed) return;
+  shopArm = null;
   if ((Run.gold || 0) < shop.removePrice) { flashGold(); return; }
   if (Run.deck.length <= 1) { Sound.debuff(); return; }
   openPicker('remove');
@@ -2222,13 +2240,15 @@ function showResult(result) {
    7.5 牌组一览（v1.0 P2-4）
    ========================================================= */
 function openDeckView() {
-  if (!Run || !S || S.over || rewards || resolving || routeOpen || mapOpen || titleOpen || settingsOpen || shop || camp || eventState || picker || $('bossRelic').classList.contains('show')) return false;
+  // v3.2 Q11：正式入口 = 战斗顶栏「牌组 N」按钮 / 地图底部「查看牌组」按钮 / 快捷键 D（战斗与地图均可用）
+  if (!Run || rewards || resolving || routeOpen || titleOpen || settingsOpen || exitOpen || shop || camp || eventState || picker || $('bossRelic').classList.contains('show')) return false;
+  if (!mapOpen && (!S || S.over)) return false;
   deckOpen = true;
   clearSelect();
   hideTip();
   UI.renderDeckView(Run.deck);
   $('deckView').classList.add('show');
-  UI.renderHand();
+  if (S && !S.over) UI.renderHand();
   return true;
 }
 function closeDeckView() {
@@ -2236,6 +2256,10 @@ function closeDeckView() {
   deckOpen = false;
   if (typeof v21PanelExit === 'function') v21PanelExit($('deckView'));
   $('deckView').classList.remove('show');
+  try {
+    var back = mapOpen ? $('mapDeckBtn') : $('runDeckBtn');
+    if (back && back.focus) back.focus({ preventScroll: true });
+  } catch (e) { /* 忽略 */ }
 }
 function toggleDeckView() {
   if (deckOpen) closeDeckView();

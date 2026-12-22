@@ -108,6 +108,7 @@
 
   /* ---- §4.7 动效 ---- */
   --eo-ease-out: cubic-bezier(.2, .85, .3, 1);
+  --eo-ease-in-out: cubic-bezier(.4, 0, .2, 1);
   --eo-ease-snap: cubic-bezier(.3, 1.4, .5, 1);
   --eo-dur-fast: 120ms;
   --eo-dur-base: 180ms;
@@ -115,6 +116,30 @@
 
   /* ---- 交互尺寸 ---- */
   --eo-hit: 44px;
+}
+
+/* v3.2 收口：三套主题同步新精修令牌（gothic 为默认 :root 值，额外同步 frost / emberdusk） */
+body[data-theme="frost"] {
+  --eo-bg-0: #040a14; --eo-bg-1: #081424; --eo-bg-2: #0d1f36;
+  --eo-ink: #eaf6ff; --eo-surface: rgba(10, 25, 44, .88); --eo-surface-2: rgba(18, 44, 72, .94); --eo-surface-solid: #0c1d33;
+  --eo-line: rgba(157, 209, 255, .42); --eo-line-soft: rgba(157, 209, 255, .18);
+  --eo-gold-1: #f2fbff; --eo-gold-2: #8db9e6; --eo-gold-3: #4d78a8; --eo-gold-deep: #1d3a5c; --eo-gold-glow: rgba(124, 204, 255, .45);
+  --eo-accent: #5fd6ff; --eo-accent-hot: #d9eeff;
+  --eo-text-1: #eef7ff; --eo-text-2: #c5dbf2; --eo-text-3: #8fb0d1;
+  --eo-danger: #ff7f9c; --eo-heal: #7ef0cf; --eo-info: #6ee7ff; --eo-warning: #ffd27a; --eo-focus: #b9dcff;
+  --eo-intent-attack: #ff7f9c; --eo-intent-defend: #6fb7ff; --eo-intent-buff: #ffd27a; --eo-intent-debuff: #b8a8ff; --eo-intent-summon: #7ef0cf;
+  --eo-rarity-common: #8db9e6; --eo-rarity-uncommon: #7fc7ff; --eo-rarity-rare: #b8a8ff;
+}
+body[data-theme="emberdusk"] {
+  --eo-bg-0: #100805; --eo-bg-1: #1a0e08; --eo-bg-2: #2a160b;
+  --eo-ink: #fff2dc; --eo-surface: rgba(42, 21, 10, .88); --eo-surface-2: rgba(74, 38, 15, .94); --eo-surface-solid: #2a160b;
+  --eo-line: rgba(255, 196, 110, .44); --eo-line-soft: rgba(255, 196, 110, .18);
+  --eo-gold-1: #fff6dd; --eo-gold-2: #f0a84a; --eo-gold-3: #a86423; --eo-gold-deep: #5c3311; --eo-gold-glow: rgba(255, 160, 70, .42);
+  --eo-accent: #ff7b38; --eo-accent-hot: #ffd28a;
+  --eo-text-1: #fff2dc; --eo-text-2: #ecd3b0; --eo-text-3: #c2a17e;
+  --eo-danger: #ff7357; --eo-heal: #ffd98a; --eo-info: #ffc15e; --eo-warning: #ffb16b; --eo-focus: #ffe2a0;
+  --eo-intent-attack: #ff7357; --eo-intent-defend: #e59a4b; --eo-intent-buff: #ffd27a; --eo-intent-debuff: #d79a8a; --eo-intent-summon: #ffc15e;
+  --eo-rarity-common: #f0a84a; --eo-rarity-uncommon: #ffc46b; --eo-rarity-rare: #ff916d;
 }
 
 /* 选中文字与点击高亮统一 */

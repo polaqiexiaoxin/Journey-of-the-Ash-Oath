@@ -1049,7 +1049,7 @@ test('makeSave / normalizeSave：schemaVersion=2 往返一致；版本不符或�
   assert.strictEqual(sv.savedAt, 1700000000000);
   assert.deepStrictEqual(sv.run, R.normalizeRun(run));
   const v26Defaults = { themeId: 'gothic', fontScale: 100, highContrast: false, visualPreset: 'full', ambience: true, fxLowHp: true, fxLethal: true, fxVignette: true, fxFlash: true, themeTransition: true, keys: Object.assign({}, R.DEFAULT_KEYS) };
-  assert.deepStrictEqual(sv.settings, { preset: 'B', sfxVol: 0.5, bgmVol: 0.6, ambVol: 0.4, muted: true, anim: 'lite', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
+  assert.deepStrictEqual(sv.settings, { preset: 'B', sfxVol: 0.5, bgmVol: 0.6, ambVol: 0.4, muted: true, anim: 'lite', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, confirmReward: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
   assert.strictEqual(sv.records.wins, 1);
   assert.deepStrictEqual(sv.unlocks, { extra: true });
 
@@ -1060,7 +1060,7 @@ test('makeSave / normalizeSave：schemaVersion=2 往返一致；版本不符或�
   // 缺省 extra：savedAt 为当前时间（正数），settings / records 回落默认
   const bare = R.makeSave(run);
   assert.ok(bare.savedAt > 0);
-  assert.deepStrictEqual(bare.settings, { preset: 'A', sfxVol: 0.9, bgmVol: 0.8, ambVol: 0.55, muted: false, anim: 'full', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
+  assert.deepStrictEqual(bare.settings, { preset: 'A', sfxVol: 0.9, bgmVol: 0.8, ambVol: 0.55, muted: false, anim: 'full', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, confirmReward: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
   assert.deepStrictEqual(bare.records, R.emptyRecords());
   assert.deepStrictEqual(bare.unlocks, {});
 
@@ -1076,7 +1076,7 @@ test('makeSave / normalizeSave：schemaVersion=2 往返一致；版本不符或�
   assert.strictEqual(R.makeSave({ deck: [] }), null);
   // 非法 settings 回落默认并夹取音量；anim 非法回落 full
   const s2 = R.normalizeSave(Object.assign({}, sv, { settings: { preset: 'Z', sfxVol: 99, bgmVol: -1, ambVol: 'x', muted: 1, anim: 'warp' } }));
-  assert.deepStrictEqual(s2.settings, { preset: 'A', sfxVol: 2, bgmVol: 0, ambVol: 0.55, muted: true, anim: 'full', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
+  assert.deepStrictEqual(s2.settings, { preset: 'A', sfxVol: 2, bgmVol: 0, ambVol: 0.55, muted: true, anim: 'full', lang: 'zh', colorblind: false, uiScale: 1, mergeDmg: true, confirmReward: true, lastSeenVersion: '', textSpeed: 'normal', skipReadStory: false, ...v26Defaults });
   // savedAt 非正数 / 非数字 → 0
   assert.strictEqual(R.normalizeSave(Object.assign({}, sv, { savedAt: 'x' })).savedAt, 0);
 });

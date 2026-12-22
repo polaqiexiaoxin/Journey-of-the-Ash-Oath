@@ -23,7 +23,11 @@
     var key = ev.key || '';
     if (key === '1' || key === '2' || key === '3') {
       var idx = Number(key) - 1;
-      if (box && box._v32Select && idx < (box.children ? box.children.length : 0)) {
+      if (box && box._v32Direct && idx < (box.children ? box.children.length : 0)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        box._v32Direct(idx);
+      } else if (box && box._v32Select && idx < (box.children ? box.children.length : 0)) {
         ev.preventDefault();
         ev.stopPropagation();
         box._v32Select(idx);
@@ -129,11 +133,24 @@
   var overflowTimer = 0;
   function markOverflow() {
     var list = doc.querySelectorAll('.card .desc-in');
+    var portrait = !!(doc.body && doc.body.classList.contains('portrait'));
     for (var i = 0; i < list.length; i++) {
       var di = list[i];
       var card = di.closest ? di.closest('.card') : null;
       if (!card) continue;
+      // v3.2 收口：先清除自适应紧缩，再测量；竖屏长卡优先两级紧缩以达到零内部溢出
+      card.classList.remove('v32-tight', 'v32-tight2');
       var over = di.scrollHeight > di.clientHeight + 2;
+      if (over && portrait) {
+        card.classList.add('v32-tight');
+        over = di.scrollHeight > di.clientHeight + 2;
+        if (over) {
+          card.classList.add('v32-tight2');
+          over = di.scrollHeight > di.clientHeight + 2;
+        } else {
+          card.classList.remove('v32-tight2');
+        }
+      }
       card.classList.toggle('v32-overflow', over);
     }
   }

@@ -431,7 +431,7 @@ body.portrait .shop-grid::-webkit-scrollbar { display: none; height: 0; }
 body.portrait .shop-offer .card { font-size: 13px; }
 body.portrait .shop-buy { padding: 0 4px; font-size: 12.5px; letter-spacing: 0; white-space: nowrap; }
 body.portrait .reward-cards .card .desc,
-body.portrait .shop-offer .card .desc { font-size: max(13px, .66em); line-height: 1.42; padding: .2em .22em; }
+body.portrait .shop-offer .card .desc { font-size: max(14px, .66em); line-height: 1.42; padding: .2em .22em; }
 
 /* --- 商店 --- */
 .shop-gold {
@@ -586,4 +586,148 @@ body.v26-hc .map-node.locked { opacity: 1; filter: none; }
   .reward-pick.v32-selected { transition: none; }
 }
 body[data-anim="off"] .v30-story-text { animation: none; }
+
+/* ==========================================================================
+   12 · v3.2 收口增补（Q3–Q11 默认项 + P1/P2 可落地项）
+   ========================================================================== */
+
+/* --- Q6 商店三栏货架（桌面 3 列，价签仍在商品右上，按钮保留价格与状态） --- */
+body:not(.portrait) .shop-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.8vh 1.2vw; align-items: end; justify-items: center;
+}
+.shop-grid .shop-offer { justify-self: center; max-width: 100%; }
+.shop-offer::after {
+  content: '◆ ' attr(data-price);
+  color: #2a1705;
+  background: linear-gradient(180deg, var(--eo-gold-1), var(--eo-gold-2));
+  border-color: var(--eo-gold-1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 12px var(--eo-gold-glow);
+}
+.shop-offer.v32-armed .card { transform: translateY(-4px); box-shadow: 0 0 0 .16em var(--eo-gold-1), 0 0 22px var(--eo-glow-gold), 0 .5em 1.2em rgba(0, 0, 0, .72); }
+.shop-offer.v32-armed::after { box-shadow: 0 0 0 2px #fff4d6, 0 0 18px var(--eo-glow-gold); }
+.shop-buy.v32-armed {
+  color: #2a1705; background: linear-gradient(180deg, var(--eo-gold-1), var(--eo-gold-2));
+  border-color: var(--eo-gold-1); box-shadow: 0 0 0 2px rgba(255, 244, 214, .8), 0 0 16px var(--eo-glow-gold);
+}
+.shop-relic.v32-armed { border-color: var(--eo-gold-1); box-shadow: 0 0 16px var(--eo-glow-gold); }
+.shop-confirm-note {
+  margin: 8px auto 2px; max-width: 860px; padding: 7px 12px; border-radius: 8px;
+  font-size: 13px; line-height: 1.5; color: var(--eo-gold-1); text-align: center;
+  background: rgba(10, 8, 24, .72); border: 1px solid var(--eo-line);
+}
+.shop-confirm-note[hidden] { display: none !important; }
+.reward-direct { display: block; margin-top: 2px; font-size: 13px; color: var(--eo-gold-1); }
+
+/* --- Q5 / Q11 牌组查看：搜索 / 筛选 / 排序 / 详情栏（只读） --- */
+.v32-deck-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; flex: 0 0 auto; }
+.v32-deck-search {
+  flex: 1 1 180px; min-width: 140px; min-height: 40px; padding: 0 12px;
+  font-family: var(--eo-font-ui); font-size: 14px; color: var(--eo-text-1);
+  background: rgba(9, 7, 22, .78); border: 1px solid var(--eo-line); border-radius: 8px;
+}
+.v32-deck-search::placeholder { color: var(--eo-text-3); }
+.v32-deck-search:focus-visible { outline: 2px solid var(--eo-focus); outline-offset: 1px; }
+.v32-deck-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.v32-chip {
+  min-height: 40px; padding: 0 12px; border-radius: var(--eo-radius-pill); cursor: pointer;
+  font-family: var(--eo-font-ui); font-size: 13px; font-weight: 700; color: var(--eo-text-2);
+  background: rgba(24, 18, 48, .8); border: 1px solid var(--eo-line-soft);
+}
+.v32-chip:hover { border-color: var(--eo-gold-2); color: #fff1cc; }
+.v32-chip.on { color: #2a1705; background: linear-gradient(180deg, var(--eo-gold-1), var(--eo-gold-2)); border-color: var(--eo-gold-1); }
+.v32-deck-sort {
+  min-height: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  font-family: var(--eo-font-ui); font-size: 13px; color: var(--eo-text-1);
+  background: rgba(9, 7, 22, .78); border: 1px solid var(--eo-line);
+}
+.v32-deck-result { font-size: 13px; color: var(--eo-text-2); white-space: nowrap; }
+.v32-deck-layout { display: flex; gap: 14px; min-height: 0; flex: 1 1 auto; }
+.v32-deck-layout #deckGrid { flex: 1 1 auto; min-width: 0; overflow-y: auto; justify-content: flex-start; }
+.v32-deck-box .deck-grid .card.deck-card { font-size: clamp(13px, 1.75vh, 16px); cursor: pointer; }
+.v32-deck-card { transition: transform var(--eo-dur-fast) var(--eo-ease-out), box-shadow var(--eo-dur-fast) var(--eo-ease-out); }
+.v32-deck-card:hover { transform: translateY(-3px) !important; }
+.v32-deck-card.v32-deck-on { box-shadow: 0 0 0 .16em var(--eo-gold-1), 0 0 18px var(--eo-gold-glow), 0 .45em 1.1em rgba(0, 0, 0, .6) !important; }
+.v32-deck-card .rarity-chip { display: none; }
+.v32-deck-card.v32-deck-on .rarity-chip { display: inline-flex; }
+.v32-deck-up { position: absolute; top: .25em; right: .35em; z-index: 8; font-size: 15px; font-weight: 800; color: var(--eo-gold-1); text-shadow: 0 0 6px rgba(0, 0, 0, .9); }
+.v32-deck-empty { grid-column: 1 / -1; padding: 28px 12px; text-align: center; font-size: 14px; color: var(--eo-text-2); }
+.v32-deck-detail {
+  flex: 0 0 300px; min-width: 0; overflow-y: auto; padding: 12px 14px;
+  border-radius: var(--eo-radius-md); background: rgba(10, 8, 24, .62); border: 1px solid var(--eo-line-soft);
+}
+.v32-deck-detail-kicker { margin: 0 0 4px; font-size: 13px; color: var(--eo-gold-2); letter-spacing: .04em; }
+.v32-deck-detail-name { margin: 0 0 8px; font-family: var(--eo-font-display); font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--eo-gold-1); }
+.v32-deck-detail-desc { margin: 0 0 8px; font-size: 14px; line-height: 1.65; color: var(--eo-text-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v32-deck-detail-flavor { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--eo-text-2); font-style: italic; }
+.v32-deck-detail-meta { margin: 0; padding-top: 6px; border-top: 1px solid var(--eo-line-soft); font-size: 13px; line-height: 1.5; color: var(--eo-text-3); }
+.v32-deck-detail-empty { margin: 0; font-size: 14px; line-height: 1.6; color: var(--eo-text-2); }
+body.portrait .v32-deck-layout { flex-direction: column; }
+body.portrait .v32-deck-detail { flex: 0 0 auto; max-height: 25vh; }
+body.portrait .v32-deck-tools .v32-deck-search, body.portrait .v32-chip, body.portrait .v32-deck-sort { min-height: 44px; }
+
+/* --- Q11 地图底部「查看牌组」按钮 --- */
+.map-deck-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--eo-font-ui); font-size: 14px; font-weight: 700; color: var(--eo-text-1);
+  background: rgba(24, 18, 48, .85); border: 1px solid var(--eo-line);
+}
+.map-deck-btn:hover { border-color: var(--eo-gold-1); color: var(--eo-gold-1); }
+.map-deck-btn kbd { padding: 1px 5px; border-radius: 4px; border: 1px solid var(--eo-line-soft); font-size: 12px; color: var(--eo-text-2); }
+.map-foot { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+/* --- P1-09 设置行高 44 / 标签 14px；图鉴搜索；试炼与统计正文 13–14px --- */
+#settings .settings-box .v31-set-pane .set-row, #settings .settings-box .v31-set-pane .v26-row { min-height: 44px; align-items: center; }
+#settings .settings-box .set-row > label, #settings .settings-box .v26-label { font-size: 14px; }
+#settings .settings-box .set-toggle, #settings .settings-box .seg-opt { min-height: 44px; font-size: 14px; padding-top: 0; padding-bottom: 0; }
+#settings .set-note { font-size: 13px; line-height: 1.5; }
+.v32-codex-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; flex: 0 0 auto; }
+.v32-codex-search {
+  flex: 1 1 220px; min-height: 40px; padding: 0 12px; border-radius: 8px;
+  font-family: var(--eo-font-ui); font-size: 14px; color: var(--eo-text-1);
+  background: rgba(9, 7, 22, .78); border: 1px solid var(--eo-line);
+}
+.v32-codex-search::placeholder { color: var(--eo-text-3); }
+.v32-codex-search:focus-visible { outline: 2px solid var(--eo-focus); outline-offset: 1px; }
+.v32-codex-count { font-size: 13px; color: var(--eo-text-2); white-space: nowrap; }
+.v32-codex-clear { min-height: 40px; padding: 0 12px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--eo-text-2); background: rgba(24, 18, 48, .8); border: 1px solid var(--eo-line-soft); }
+.v32-codex-clear:hover { color: var(--eo-gold-1); border-color: var(--eo-gold-2); }
+.v32-codex-hidden { display: none !important; }
+body.portrait .v32-codex-search, body.portrait .v32-codex-clear { min-height: 44px; }
+/* --- P1-09 试炼 / 统计正文 14px（试炼大厅已在 theme-v30 加宽至 1440 · 5 列） --- */
+#trialHallBody .v25-trial-grid-main .v25-trial-title b { font-size: max(15px, 1.6vh); }
+#trialHallBody .v25-trial-grid-main .v25-trial-title small { font-size: max(14px, 1.08vh); line-height: 1.42; }
+#trialHallBody .v25-trial-grid-main .v25-trial-rules li { font-size: max(14px, 1.08vh); line-height: 1.48; }
+#trialHallBody .v25-trial-grid-main .v25-trial-best { font-size: max(13px, 1.05vh); line-height: 1.4; }
+#trialHallBody .v25-trial-grid-main .v25-trial-btn { font-size: max(14px, 1.15vh); min-height: 44px; }
+.v31-stats-box .v26-stats-table td, .v31-stats-box .v26-stats-table th { font-size: max(14px, 1.08vh); }
+.v31-stats-box .v26-stats-table tr { min-height: 44px; }
+
+/* --- P1-01 剧情首屏：正文统一 16px、按钮 ≥44、非纯色氛围背景 --- */
+.v30-story-btns .v30-sbtn { min-height: 44px; }
+@media (max-width: 640px) {
+  .v30-story-text { font-size: 16px; line-height: 1.85; }
+}
+body[data-theme="frost"] .v30-story-view { background: radial-gradient(circle at 50% 28%, #122b47 0%, #07121f 64%, #03070e 100%); }
+body[data-theme="frost"] .v30-story-box { border-color: rgba(141, 185, 230, .5); background: linear-gradient(165deg, rgba(16, 40, 68, .94), rgba(5, 13, 24, .97)); }
+body[data-theme="emberdusk"] .v30-story-view { background: radial-gradient(circle at 50% 28%, #3a1c0c 0%, #1a0c06 64%, #080402 100%); }
+body[data-theme="emberdusk"] .v30-story-box { border-color: rgba(240, 168, 74, .5); background: linear-gradient(165deg, rgba(58, 29, 14, .94), rgba(20, 9, 4, .97)); }
+body.v26-hc .v30-story-box { border-color: #fff; background: #100e1c; }
+
+/* --- 竖屏长卡：两级自适应紧缩，目标零内部溢出（仍溢出的极端语言走可滚+渐隐兜底） --- */
+body.portrait .card.v32-tight .desc-in { font-size: 12.5px; line-height: 1.28; }
+body.portrait .card.v32-tight2 .desc-in { font-size: 12px; line-height: 1.18; letter-spacing: -.01em; }
+/* 仅奖励 / 商店长卡（非 compact 手牌）在竖屏下把效果区向下扩展至标签上方安全线内 */
+body.portrait .reward-cards .card.v32-tight .desc,
+body.portrait .shop-offer .card.v32-tight .desc { top: 47%; height: 38%; padding: .12em .16em; }
+body.portrait .reward-cards .card.v32-tight2 .desc,
+body.portrait .shop-offer .card.v32-tight2 .desc { top: 47%; height: 38.8%; padding: .08em .12em; }
+body.portrait .card.v32-tight .desc::after, body.portrait .card.v32-tight2 .desc::after { display: none; }
+
+/* --- 主题同步：新精修层读令牌，三套主题的奖励确认 / 地图信息卡 / 焦点同调 --- */
+body[data-theme="frost"] .v32-map-tip { background: rgba(7, 18, 32, .98); border-color: rgba(141, 185, 230, .7); }
+body[data-theme="frost"] .v32-map-tip b { color: var(--eo-gold-1); }
+body[data-theme="emberdusk"] .v32-map-tip { background: rgba(24, 10, 4, .98); border-color: rgba(240, 168, 74, .72); }
+body[data-theme="emberdusk"] .v32-map-tip b { color: var(--eo-gold-1); }
 body[data-anim="off"] .v24-preset-toast { transition: opacity .1s, visibility 0s; }

@@ -874,10 +874,17 @@ const HARNESS = `
         runSh.gold === goldBefore && runSh.relics.length === 0 && b.getShop().relic.sold === false && $('shopGold').classList.contains('shake'), 'gold=' + runSh.gold);
       b.addGold(50);
       document.querySelector('#shopRelic [data-kind="relic"]').click();
+      await sleep(20);
+      ok('商店 >50 金二次确认：首次点击不扣款，进入待确认态并显示提示',
+        b.getRun().gold === 65 && b.getShop().relic.sold === false &&
+        document.querySelector('#shopRelic [data-kind="relic"]').classList.contains('v32-armed') &&
+        !$('shopConfirmNote').hidden && $('shopConfirmNote').textContent.indexOf('再次点击') >= 0,
+        'gold=' + b.getRun().gold + ' note=' + $('shopConfirmNote').textContent);
+      document.querySelector('#shopRelic [data-kind="relic"]').click();
       await sleep(30);
       runSh = b.getRun();
       var boughtRelic = sh.relic.id;
-      ok('购买遗物 ' + sh.relic.id + '：金币 65->10 / 遗物入列 / HUD 出现遗物图标 / 已售出',
+      ok('再次点击确认购买遗物 ' + sh.relic.id + '：金币 65->10 / 遗物入列 / HUD 出现遗物图标 / 已售出',
         runSh.gold === 10 && runSh.relics.join(',') === boughtRelic && b.getShop().relic.sold === true &&
         !!document.querySelector('#runHud .run-relic[data-relic="' + boughtRelic + '"]'), 'gold=' + runSh.gold + ' relics=' + runSh.relics.join(','));
       $('shopRemoveBtn').click(); await sleep(20);
@@ -1332,8 +1339,8 @@ const HARNESS = `
         document.querySelector('#charOpts .char-opt[data-char="pyromancer"]').classList.contains('on') &&
         b.pickChar('nobody') === false && b.getTitle().selectedChar === 'pyromancer');
       $('titleStart').click(); await sleep(50);
-      ok('首次从标题开局自动弹出新手引导（4 步，第 1 步）',
-        b.getTutorial().open === true && b.getTutorial().total === 4 && b.getTutorial().step === 0 &&
+      ok('首次从标题开局自动弹出新手引导（2 步，第 1 步）',
+        b.getTutorial().open === true && b.getTutorial().total === 2 && b.getTutorial().step === 0 &&
         $('tutorial').classList.contains('show') && $('tutTitle').textContent.indexOf('欢迎') >= 0 && $('tutNext').textContent === '下一步',
         JSON.stringify(b.getTutorial()));
       $('tutNext').click(); await sleep(10);
@@ -1376,8 +1383,8 @@ const HARNESS = `
         ((s.intent.type === 'attack' && s.intent.base === 11) || (s.intent.type === 'block' && s.intent.base === 8) || (s.intent.type === 'weak' && s.intent.base === 1)),
         JSON.stringify(s.intent));
       b.openTutorial(true); await sleep(10);
-      ok('重看新手引导：直接打开第 1 步；连续下一步到末步后关闭',
-        b.getTutorial().open === true && b.tutorialGo(1) && b.tutorialGo(1) && b.tutorialGo(1) &&
+      ok('重看新手引导：2 步，连续下一步到末步后关闭',
+        b.getTutorial().open === true && b.tutorialGo(1) && b.getTutorial().step === 1 &&
         $('tutNext').textContent === '开始征程' && b.tutorialGo(1) && b.getTutorial().open === false,
         JSON.stringify(b.getTutorial()));
       b.clearTutorialSeen();
@@ -1627,9 +1634,10 @@ const HARNESS = `
       /* ---------- T20e R6：语言 / 色盲配色 / UI 缩放 / 触屏与键盘 / PWA（v1.7） ---------- */
       b.startBattle('molge', 12345); await sleep(30);
       var pwaInfo = b.getPwaInfo();
-      ok('R6 PWA：manifest 链接 / theme-color / Service Worker 支持标记',
+      ok('R6 PWA：manifest 链接 / theme-color / Service Worker 支持标记 / 允许缩放（maximum-scale=5）',
         pwaInfo.manifestHref.indexOf('manifest.webmanifest') >= 0 && pwaInfo.themeColor === '#16122b' && pwaInfo.swSupported === true &&
-        document.querySelector('meta[name="viewport"]').content.indexOf('user-scalable=no') >= 0, JSON.stringify(pwaInfo));
+        document.querySelector('meta[name="viewport"]').content.indexOf('maximum-scale=5') >= 0 &&
+        document.querySelector('meta[name="viewport"]').content.indexOf('user-scalable=no') < 0, JSON.stringify(pwaInfo));
       ok('R6 触屏与无障碍：viewport-fit=cover / 手牌 tabindex=0 与 aria-label',
         document.querySelector('meta[name="viewport"]').content.indexOf('viewport-fit=cover') >= 0 &&
         !!document.querySelector('#handArea .card[tabindex="0"][aria-label]') &&

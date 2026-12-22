@@ -29,6 +29,7 @@
     "test:e2e:v31narrator": "node tests/e2e-v31-narrator.js",
     "test:ui:v32": "node tests/ui-v32-audit.js",
     "test:preview:v32": "node tests/ui-v32-audit.js --shots ../预览图/v3.2界面精修预览",
+    "test:preview:v32themes": "node tests/preview-v32-themes.js",
     "test:preview:v30": "node tests/preview-v30.js",
     "test:preview:v31en": "node tests/preview-v31-en.js",
     "test:visual:v21": "node tests/visual-v21.js",

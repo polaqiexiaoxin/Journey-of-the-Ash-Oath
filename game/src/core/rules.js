@@ -1625,6 +1625,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    colorblind: bool(r.colorblind),
    uiScale: scale,
    mergeDmg: boolDef(r.mergeDmg, true),
+   confirmReward: boolDef(r.confirmReward, true),
    themeId: THEME_IDS.indexOf(r.themeId) >= 0 ? r.themeId : 'gothic',
    fontScale: FONT_SCALES.indexOf(+r.fontScale) >= 0 ? +r.fontScale : 100,
    highContrast: bool(r.highContrast),

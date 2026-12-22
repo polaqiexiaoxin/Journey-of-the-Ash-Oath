@@ -819,6 +819,13 @@
         if (ck) openCodexDetail(ck);
         return;
       }
+      var cClear = t.closest('#v32CodexClear');
+      if (cClear) {
+        var cInput = byId('v32CodexSearch');
+        if (cInput) { cInput.value = ''; try { cInput.focus(); } catch (eC) {} }
+        applyCodexSearch();
+        return;
+      }
       // 统计图表放大
       var czb = t.closest('#statsBody .v31-chart-zoom-btn');
       if (czb) { ev.preventDefault(); ev.stopPropagation(); openChartZoom(czb.dataset.v31Chart, czb); return; }
@@ -831,6 +838,10 @@
       }
       // 统计筛选（V30 新增 select）
       if (t.closest('#v30Notice')) return;
+    }, true);
+    document.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (t && t.id === 'v32CodexSearch') applyCodexSearch();
     }, true);
     document.addEventListener('change', function (ev) {
       var t = ev.target;
@@ -848,11 +859,16 @@
         var grid = byId('codexGrid');
         var cards = grid ? Array.prototype.slice.call(grid.children) : [];
         var cur = cards.indexOf(row); var next = cur;
-        if (ev.key === 'ArrowDown') next = Math.min(cards.length - 1, cur + 1);
-        else if (ev.key === 'ArrowUp') next = Math.max(0, cur - 1);
-        else if (ev.key === 'Home') next = 0;
-        else if (ev.key === 'End') next = cards.length - 1;
-        if (next >= 0) selectCodexCard(next, true);
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+          var step = ev.key === 'ArrowDown' ? 1 : -1;
+          next = cur + step;
+          while (next >= 0 && next < cards.length && cards[next].classList.contains('v32-codex-hidden')) next += step;
+        } else if (ev.key === 'Home') {
+          next = 0; while (next < cards.length && cards[next].classList.contains('v32-codex-hidden')) next++;
+        } else if (ev.key === 'End') {
+          next = cards.length - 1; while (next >= 0 && cards[next].classList.contains('v32-codex-hidden')) next--;
+        }
+        if (next >= 0 && next < cards.length && !cards[next].classList.contains('v32-codex-hidden')) selectCodexCard(next, true);
         return;
       }
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
@@ -929,6 +945,15 @@
         '<p class="v31-cd-sub" id="v31CdSub"></p>' +
         '<div class="v31-cd-actions"><button type="button" class="v31-cd-open" id="v31CodexOpenBtn" hidden></button></div>';
       split.appendChild(detail);
+    }
+    var tb = box.querySelector('.v32-codex-toolbar');
+    if (!tb) {
+      tb = document.createElement('div');
+      tb.className = 'v32-codex-toolbar';
+      tb.innerHTML = '<input type="search" id="v32CodexSearch" class="v32-codex-search" autocomplete="off" aria-label="' + tr('搜索图鉴', 'Search codex') + '">' +
+        '<span class="v32-codex-count" id="v32CodexCount" role="status" aria-live="polite"></span>' +
+        '<button type="button" class="v32-codex-clear" id="v32CodexClear" hidden>' + tr('清空搜索', 'Clear') + '</button>';
+      box.insertBefore(tb, split);
     }
     return split;
   }
@@ -1008,6 +1033,38 @@
     renderCodexDetail(idx, cards[idx]);
     return true;
   }
+  /* v3.2 P1-09：图鉴搜索（按当前页签条目名称/说明即时过滤；空查询显示全部） */
+  function applyCodexSearch() {
+    var grid = byId('codexGrid');
+    if (!grid) return;
+    var input = byId('v32CodexSearch'), count = byId('v32CodexCount'), clear = byId('v32CodexClear');
+    if (input) {
+      input.placeholder = tr('搜索图鉴名称或说明…', 'Search codex names or text…');
+      input.setAttribute('aria-label', tr('搜索图鉴', 'Search codex'));
+    }
+    if (clear) { clear.textContent = tr('清空搜索', 'Clear'); clear.setAttribute('aria-label', tr('清空图鉴搜索', 'Clear codex search')); }
+    var q = input ? String(input.value || '').trim().toLowerCase() : '';
+    var cards = Array.prototype.slice.call(grid.children);
+    var shown = 0, firstIdx = -1;
+    cards.forEach(function (el, i) {
+      var hay = String(el.textContent || '').replace(/\s+/g, ' ').toLowerCase();
+      var hit = !q || hay.indexOf(q) >= 0;
+      el.classList.toggle('v32-codex-hidden', !hit);
+      if (hit) { shown++; if (firstIdx < 0) firstIdx = i; }
+    });
+    if (count) count.textContent = tr('显示 ', 'Showing ') + shown + ' / ' + cards.length;
+    if (clear) clear.hidden = !q;
+    if (!shown) {
+      renderCodexDetail(-1, null);
+      var t = byId('v31CdTitle'); if (t) t.textContent = q ? tr('无匹配条目', 'No matching entries') : tr('暂无条目', 'No entries');
+      return;
+    }
+    var sel = -1;
+    cards.forEach(function (el, i) { if (sel < 0 && el.classList.contains('on') && !el.classList.contains('v32-codex-hidden')) sel = i; });
+    if (sel < 0) selectCodexCard(firstIdx, false);
+    else renderCodexDetail(sel, cards[sel]);
+  }
+
   function decorateCodex() {
     var split = ensureCodexDrawer();
     if (!split) return;
@@ -1025,8 +1082,9 @@
     codexTabCache = tab;
     var sel = codexSel[tab];
     if (sel == null || sel < 0 || sel >= cards.length) sel = 0;
-    if (!cards.length) { renderCodexDetail(-1, null); return; }
+    if (!cards.length) { renderCodexDetail(-1, null); applyCodexSearch(); return; }
     selectCodexCard(sel, false);
+    applyCodexSearch();
   }
 
   function ensureStatsPage() {
@@ -1446,6 +1504,7 @@
       else if (row.classList.contains('v24-set-row') || row.querySelector('#v24MergeDmg')) fxFold.appendChild(row);
       else if (row.querySelector('#langOpts')) d.appendChild(row);
       else if (row.querySelector('#setColorblind')) x.appendChild(row);
+      else if (row.querySelector('#setConfirmReward')) x.appendChild(row);
       else if (row.querySelector('#scaleOpts')) d.appendChild(row);
       else if (row.classList.contains('v30-set-story')) x.appendChild(row);
       else a.appendChild(row);
@@ -1484,6 +1543,7 @@
     var animFull = document.querySelector('#animOpts [data-anim="full"]'); if (animFull) animFull.click();
     var zh = document.querySelector('#langOpts [data-lang="zh"]'); if (zh) zh.click();
     var cbBtn = byId('setColorblind'); if (cbBtn && cbBtn.classList.contains('on')) cbBtn.click();
+    var crBtn = byId('setConfirmReward'); if (crBtn && !crBtn.classList.contains('on')) crBtn.click();
     var scaleStd = document.querySelector('#scaleOpts [data-scale="1"]'); if (scaleStd) scaleStd.click();
     try { if (typeof root.persistSettings === 'function') root.persistSettings(); } catch (e3) { /* 忽略 */ }
     if (root.V26 && root.V26.syncUI) { try { root.V26.syncUI(); } catch (e4) { /* 忽略 */ } }

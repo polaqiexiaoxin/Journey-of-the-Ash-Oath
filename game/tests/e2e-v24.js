@@ -130,8 +130,10 @@ const HARNESS = `
       $('cardDetailClose').click(); await sleep(40);
       var goldBefore = parseInt(($('shopGold').textContent.match(/\\d+/) || [0])[0], 10);
       var buyBtn = document.querySelector('#shopCards button.shop-buy');
-      buyBtn.click(); await sleep(80);
-      var goldAfter = parseInt(($('shopGold').textContent.match(/\\d+/) || [0])[0], 10);
+      buyBtn.click(); await sleep(60);
+      // v3.2 Q4：单价 >50 金的首击只进入待确认态，再次点击同一按钮才扣款
+      if (buyBtn.classList.contains('v32-armed')) { buyBtn.click(); await sleep(80); }
+      var goldAfter = parseInt(($('shopGold').textContent.match(/\d+/) || [0])[0], 10);
       ok('v2.4 商店购买未受影响：关闭详情后点击购买按钮扣金币或标记已售',
         goldAfter < goldBefore || !!document.querySelector('#shopCards .sold, #shopCards [disabled]'), goldBefore + '->' + goldAfter);
       $('shopLeave').click(); await sleep(60);

@@ -51,7 +51,8 @@ function collectSettings() {
   const v30 = (typeof window !== 'undefined' && window.V30 && typeof window.V30.collect === 'function') ? window.V30.collect() : null;
   const out = { preset: presetKey, sfxVol: mix.sfxVol, bgmVol: mix.bgmVol, ambVol: mix.ambVol, muted: mix.muted, anim: animLevel,
     lang: langMode, colorblind: colorblindMode, uiScale: uiScaleVal,
-    mergeDmg: (typeof dmgMergeOn !== 'undefined' ? dmgMergeOn !== false : true) };
+    mergeDmg: (typeof dmgMergeOn !== 'undefined' ? dmgMergeOn !== false : true),
+    confirmReward: (typeof confirmRewardOn !== 'undefined' ? confirmRewardOn !== false : true) };
   if (v26) Object.assign(out, v26);
   if (v27) Object.assign(out, v27);
   if (v30) Object.assign(out, v30);
@@ -228,6 +229,7 @@ function applySavedSettings(st) {
   Sound.setAmbVol(s.ambVol);
   if (!!s.muted !== !!Sound.muted) { if (typeof setMutedState === 'function') setMutedState(s.muted); else Sound.setMuted(s.muted); }
   if (typeof setDmgMerge === 'function') setDmgMerge(s.mergeDmg);
+  if (typeof applyConfirmReward === 'function') applyConfirmReward(s.confirmReward);
   setAnimLevel(s.anim);
   applyLang(s.lang);
   applyColorblind(s.colorblind);

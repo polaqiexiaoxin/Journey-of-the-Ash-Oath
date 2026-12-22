@@ -841,6 +841,17 @@
     var heroId = runCharId(Run);
     var ctx = { mark: o.mark || runMark(Run), veil: runVeil(Run) };
     var lines = beatLines(beatId, heroId, ctx);
+    // v3.2 Q7 / P1-02：首次流程压缩——序章 9 屏 → 2 屏，第一战 4 屏 → 2 屏（数据原文保留给图鉴 / 档案完整回放）
+    var mergeLines = function (arr) {
+      return arr.reduce(function (acc, ln) {
+        return { zh: (acc.zh ? acc.zh + ' ' : '') + ln.zh, en: (acc.en ? acc.en + ' ' : '') + ln.en };
+      }, { zh: '', en: '' });
+    };
+    if (beatId === 'a1_s0' && lines.length >= 9) {
+      lines = [mergeLines([lines[0], lines[1], lines[4]]), mergeLines([lines[5], lines[6], lines[lines.length - 1]])];
+    } else if (beatId === 'a1_s1' && lines.length >= 4) {
+      lines = [mergeLines([lines[0], lines[1]]), mergeLines([lines[2], lines[lines.length - 1]])];
+    }
     var cfg = {
       title: beat.title, titleEn: beat.titleEn, kicker: beat.kicker, kickerEn: KICKER_EN[beat.kicker] || beat.kicker, lines: lines,
       autoSkipKey: null,

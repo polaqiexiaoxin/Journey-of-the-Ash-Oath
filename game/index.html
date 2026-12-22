@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
 <meta name="theme-color" content="#16122b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -902,13 +902,31 @@ button:focus:not(:focus-visible){outline:none}
 </div>
 </div>
 <div class="deck-view" id="deckView">
-<div class="deck-box">
+<div class="deck-box v32-deck-box">
 <div class="deck-head">
 <h2>牌 组 一 览</h2>
 <span class="deck-count" id="deckCount"></span>
 <button type="button" id="deckClose">关闭（Esc）</button>
 </div>
+<div class="v32-deck-tools">
+<input type="search" id="v32DeckSearch" class="v32-deck-search" placeholder="搜索牌名或效果关键词…" aria-label="搜索牌组" autocomplete="off">
+<div class="v32-deck-filters" id="v32DeckFilters" role="group" aria-label="筛选牌组">
+<button type="button" class="v32-chip on" data-deck-filter="all">全部</button>
+<button type="button" class="v32-chip" data-deck-filter="attack">攻击</button>
+<button type="button" class="v32-chip" data-deck-filter="skill">技能</button>
+<button type="button" class="v32-chip" data-deck-filter="upgraded">已升级</button>
+</div>
+<select id="v32DeckSort" class="v32-deck-sort" aria-label="牌组排序">
+<option value="cost">按费用</option>
+<option value="type">按类型</option>
+<option value="name">按名称</option>
+</select>
+<span class="v32-deck-result" id="v32DeckResult" role="status" aria-live="polite"></span>
+</div>
+<div class="v32-deck-layout">
 <div class="deck-grid" id="deckGrid"></div>
+<aside class="v32-deck-detail" id="v32DeckDetail" aria-label="牌组详情" aria-live="polite"></aside>
+</div>
 </div>
 </div>
 <div class="deck-view pile-view" id="pileView" role="dialog" aria-modal="true" aria-label="牌堆查看">
@@ -955,6 +973,7 @@ button:focus:not(:focus-visible){outline:none}
 <div class="map-rows" id="mapRows"></div>
 </div>
 <div class="map-foot">
+<button type="button" id="mapDeckBtn" class="map-deck-btn"><span aria-hidden="true">🂠</span><span>查看牌组</span><kbd>D</kbd></button>
 <button type="button" id="mapExit" class="map-exit-btn"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-exit"/></svg><span>返回主界面</span></button>
 </div>
 </div>
@@ -1013,6 +1032,11 @@ button:focus:not(:focus-visible){outline:none}
 <label>色盲友好配色</label>
 <button type="button" class="set-toggle" id="setColorblind">关闭</button>
 <span class="set-note">蓝橙高对比配色，攻击 / 防御 / 减益状态同时保留文字与图标区分</span>
+</div>
+<div class="set-row">
+<label data-v31-zh="奖励二次确认" data-v31-en="Reward confirmation">奖励二次确认</label>
+<button type="button" class="set-toggle" id="setConfirmReward" aria-pressed="true">开启</button>
+<span class="set-note" data-v31-zh="开启：先选中卡牌再点「确认加入」防误触；关闭：点击卡牌直接入组" data-v31-en="On: pick a card, then click Confirm to avoid misclicks. Off: clicking a card adds it directly.">开启：先选中卡牌再点「确认加入」防误触；关闭：点击卡牌直接入组</span>
 </div>
 <div class="set-row">
 <label>界面缩放</label>
@@ -1205,6 +1229,7 @@ button:focus:not(:focus-visible){outline:none}
 <div class="shop-grid" id="shopCards"></div>
 <div class="shop-section-title">遗物</div>
 <div id="shopRelic"></div>
+<p class="shop-confirm-note" id="shopConfirmNote" role="status" aria-live="polite" hidden></p>
 <div class="shop-services">
 <button type="button" id="shopRemoveBtn">删牌服务 · 30 金</button>
 <span class="shop-hint">从牌组中永久移除一张牌（每次商店限 1 次）</span>
@@ -1339,6 +1364,7 @@ if (potionBtn && !potionBtn.disabled && potionBtn.dataset.potionIdx != null) use
 });
 $('deckClose').addEventListener('click', closeDeckView);
 $('deckView').addEventListener('click', (e) => { if (e.target === $('deckView')) closeDeckView(); });
+$('mapDeckBtn').addEventListener('click', () => { openDeckView(); });
 
 [['drawPile', 'draw'], ['discardPile', 'discard']].forEach(([id, kind]) => {
 const pileEl = $(id);
@@ -1520,6 +1546,9 @@ persistSettings();
 $('setColorblind').addEventListener('click', () => {
 applyColorblind(!colorblindMode);
 persistSettings();
+});
+$('setConfirmReward').addEventListener('click', () => {
+setConfirmReward(confirmRewardOn === false);
 });
 $('scaleOpts').addEventListener('click', (e) => {
 const b = e.target.closest && e.target.closest('.seg-opt');
@@ -1883,6 +1912,8 @@ setLang: (v) => { const r = applyLang(v); persistSettings(); return r; },
 getLang: () => langMode,
 setColorblind: (v) => { const r = applyColorblind(v); persistSettings(); return r; },
 getColorblind: () => colorblindMode,
+setConfirmReward: (v) => setConfirmReward(v),
+getConfirmReward: () => confirmRewardOn !== false,
 setUiScale: (v) => { const r = applyUiScale(v); persistSettings(); return r; },
 getUiScale: () => uiScaleVal,
 setTheme: (id) => { if (window.V26 && V26.themeUnlockedNow && !V26.themeUnlockedNow(id)) return null; const r = (window.V26 && V26.applyTheme(id)) || null; persistSettings(); return r; },

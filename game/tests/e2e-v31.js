@@ -110,12 +110,15 @@ const HARNESS = `
       var s0 = story();
       ok('新局开场自动播放第一幕引子（余烬回廊 / 引子 · 无火祭坛）',
         s0.show && s0.title.indexOf('余烬回廊') >= 0 && s0.kicker.indexOf('引子') >= 0, s0.title + ' | ' + s0.kicker);
-      var introLines = await collectLines(14);
-      ok('引子正文：包含「奥瑞克」与钟楼约定台词，且单屏不超过 70 字',
+      var introAll = await collectLines(14);
+      // 选择阶段会把 prompt 写进同一文本区，统计屏数时剔除
+      var introLines = introAll.filter(function (t) { return t.indexOf('那句话，你要留在心里吗') < 0; });
+      ok('引子正文：包含「奥瑞克」与钟楼约定台词，首次流程压缩为 2 屏（合并屏 ≤260 字）',
         introLines.some(function (t) { return t.indexOf('奥瑞克') >= 0; }) &&
         introLines.some(function (t) { return t.indexOf('钟楼下喊我一声') >= 0; }) &&
-        introLines.every(function (t) { return V31.countZh(t) <= 70; }),
-        'lines=' + introLines.length);
+        introLines.length === 2 &&
+        introLines.every(function (t) { return V31.countZh(t) <= 260; }),
+        'lines=' + introLines.length + ' zh=' + introLines.map(function (t) { return V31.countZh(t); }).join(',') + ' all=' + introAll.length);
       var s0c = story();
       ok('引子结尾出现「记住这份约定 / 将疑问留给明日」二选一',
         !s0c.choiceHidden && s0c.opts === 2 && s0c.choiceText.indexOf('记住这份约定') >= 0 && s0c.choiceText.indexOf('将疑问留给明日') >= 0,

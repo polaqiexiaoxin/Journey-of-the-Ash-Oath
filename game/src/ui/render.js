@@ -888,37 +888,158 @@
       });
     },
 
-    /* ---------------- 牌组一览（v1.0 P2-4；v1.1 支持显示已升级牌） ---------------- */
+    /* ---------------- 牌组一览（v1.0 P2-4；v3.2 Q5 搜索 / 筛选 / 排序 / 详情栏，只读不编辑） ---------------- */
     renderDeckView(deck) {
       const ctx = this.ctx;
       const CARDS = ctx.getCards();
       const getCard = (inst) => (ctx.getCard ? ctx.getCard(inst) : CARDS[inst.id]);
+      const en = !!(document.body && document.body.classList.contains('lang-en'));
       const countEl = document.getElementById('deckCount');
       const grid = document.getElementById('deckGrid');
       if (!grid) return;
-      const atk = deck.filter(c => CARDS[c.id] && CARDS[c.id].type === 'attack').length;
-      const upN = deck.filter(c => c.upgraded).length;
-      if (countEl) countEl.textContent = `共 ${deck.length} 张 · 攻击 ${atk} / 技能 ${deck.length - atk}` + (upN ? ` · 已升级 ${upN}` : '');
-      const list = deck.slice().sort((a, b) => {
-        const ca = getCard(a), cb = getCard(b);
-        if (!ca || !cb) return 0;
-        if (ca.cost !== cb.cost) return ca.cost - cb.cost;
-        if (ca.type !== cb.type) return ca.type === 'attack' ? -1 : 1;
-        return ca.name.localeCompare(cb.name, 'zh');
-      });
-      grid.innerHTML = '';
-      list.forEach((inst) => {
-        const card = getCard(inst);
-        if (!card) return;
-        const el = document.createElement('div');
-        el.className = 'card deck-card ' + (card.type === 'attack' ? 'atk' : 'skill') + (inst.upgraded ? ' upgraded' : '');
-        el.dataset.cardId = inst.id;
-        el.dataset.uid = inst.uid;
-        el.dataset.rarity = this.rarityOf(inst.id);
-        el.style.setProperty('--hue', card.hue);
-        el.innerHTML = this.cardInnerHTML(card, { id: inst.id });
-        grid.appendChild(el);
-      });
+      const src = Array.isArray(deck) ? deck : [];
+      const atk = src.filter(c => CARDS[c.id] && CARDS[c.id].type === 'attack').length;
+      const upN = src.filter(c => c.upgraded).length;
+      if (countEl) countEl.textContent = en
+        ? `Total ${src.length} · Attack ${atk} / Skill ${src.length - atk}` + (upN ? ` · Upgraded ${upN}` : '')
+        : `共 ${src.length} 张 · 攻击 ${atk} / 技能 ${src.length - atk}` + (upN ? ` · 已升级 ${upN}` : '');
+      const search = document.getElementById('v32DeckSearch');
+      const filters = document.getElementById('v32DeckFilters');
+      const sortSel = document.getElementById('v32DeckSort');
+      const resultEl = document.getElementById('v32DeckResult');
+      const detail = document.getElementById('v32DeckDetail');
+      if (search) { search.placeholder = en ? 'Search name or effect…' : '搜索牌名或效果关键词…'; search.setAttribute('aria-label', en ? 'Search deck' : '搜索牌组'); }
+      if (filters) {
+        filters.setAttribute('aria-label', en ? 'Filter deck' : '筛选牌组');
+        const labels = { all: ['All', '全部'], attack: ['Attacks', '攻击'], skill: ['Skills', '技能'], upgraded: ['Upgraded', '已升级'] };
+        filters.querySelectorAll('[data-deck-filter]').forEach((b) => { const l = labels[b.dataset.deckFilter] || labels.all; b.textContent = en ? l[0] : l[1]; });
+      }
+      if (sortSel) {
+        sortSel.setAttribute('aria-label', en ? 'Sort deck' : '牌组排序');
+        const opts = { cost: ['By Cost', '按费用'], type: ['By Type', '按类型'], name: ['By Name', '按名称'] };
+        sortSel.querySelectorAll('option').forEach((o) => { const l = opts[o.value] || opts.cost; o.textContent = en ? l[0] : l[1]; });
+      }
+      const plainDesc = (card) => String(this.descHTML(card) || card.desc || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      const txt = (el, cls, s) => { const n = document.createElement('span'); if (cls) n.className = cls; n.textContent = s; el.appendChild(n); return n; };
+      let chosenUid = null;
+      let state = { filter: 'all', q: '', sort: (sortSel && sortSel.value) || 'cost' };
+
+      const showDetail = (inst, card) => {
+        if (!detail) return;
+        detail.innerHTML = '';
+        if (!inst || !card) {
+          const emp = document.createElement('p'); emp.className = 'v32-deck-detail-empty';
+          emp.textContent = en ? 'No matching cards. Clear the search or pick another filter.' : '没有符合条件的牌，试试清空搜索或切换筛选。';
+          detail.appendChild(emp);
+          return;
+        }
+        const rar = this.rarityOf(inst.id);
+        const type = card.type === 'attack' ? (en ? 'Attack' : '攻击') : (en ? 'Skill' : '技能');
+        const kick = document.createElement('p'); kick.className = 'v32-deck-detail-kicker';
+        kick.textContent = (en ? `${card.cost} Cost · ${type}` : `${card.cost} 费 · ${type}`) + ' · ' + this.rarityLabel(rar) + (inst.upgraded ? (en ? ' · Upgraded' : ' · 已升级') : '');
+        detail.appendChild(kick);
+        const h = document.createElement('h3'); h.className = 'v32-deck-detail-name';
+        h.textContent = (en ? (card.nameEn || card.name) : card.name) + (inst.upgraded ? '+' : '');
+        detail.appendChild(h);
+        const p = document.createElement('p'); p.className = 'v32-deck-detail-desc';
+        p.textContent = plainDesc(card);
+        detail.appendChild(p);
+        const flavor = en ? (card.flavorEn || card.flavor) : card.flavor;
+        if (flavor) { const f = document.createElement('p'); f.className = 'v32-deck-detail-flavor'; f.textContent = flavor; detail.appendChild(f); }
+        const same = src.filter((x) => x.id === inst.id).length;
+        const sameUp = src.filter((x) => x.id === inst.id && x.upgraded).length;
+        const meta = document.createElement('p'); meta.className = 'v32-deck-detail-meta';
+        meta.textContent = en
+          ? `In deck ×${same}` + (sameUp ? ` (upgraded ×${sameUp})` : '') + ' · Read-only preview; no card is changed.'
+          : `牌组中同名 ×${same}` + (sameUp ? `（其中已升级 ×${sameUp}）` : '') + ' · 仅查看，不会修改卡牌。';
+        detail.appendChild(meta);
+      };
+
+      const draw = () => {
+        if (filters) filters.querySelectorAll('[data-deck-filter]').forEach((b) => {
+          const on = b.dataset.deckFilter === state.filter;
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const q = String(state.q || '').trim().toLowerCase();
+        let list = src.filter((inst) => {
+          const c = getCard(inst);
+          if (!c) return false;
+          if (state.filter === 'attack' && c.type !== 'attack') return false;
+          if (state.filter === 'skill' && c.type !== 'skill') return false;
+          if (state.filter === 'upgraded' && !inst.upgraded) return false;
+          if (!q) return true;
+          const hay = [c.name, c.nameEn, c.desc, c.descEn, c.flavor, c.flavorEn, c.type === 'attack' ? '攻击 attack' : '技能 skill', inst.upgraded ? '已升级 upgraded +' : ''].join(' ').toLowerCase();
+          return hay.indexOf(q) >= 0;
+        });
+        const byName = (a, b) => {
+          const na = en ? (a.nameEn || a.name) : a.name, nb = en ? (b.nameEn || b.name) : b.name;
+          return String(na).localeCompare(String(nb), en ? 'en' : 'zh');
+        };
+        list = list.slice().sort((a, b) => {
+          const ca = getCard(a), cb = getCard(b);
+          if (!ca || !cb) return 0;
+          if (state.sort === 'name') return byName(ca, cb);
+          if (state.sort === 'type') {
+            if (ca.type !== cb.type) return ca.type === 'attack' ? -1 : 1;
+            if (ca.cost !== cb.cost) return ca.cost - cb.cost;
+            return byName(ca, cb);
+          }
+          if (ca.cost !== cb.cost) return ca.cost - cb.cost;
+          if (ca.type !== cb.type) return ca.type === 'attack' ? -1 : 1;
+          return byName(ca, cb);
+        });
+        if (resultEl) resultEl.textContent = en ? `Showing ${list.length} / ${src.length}` : `显示 ${list.length} / ${src.length} 张`;
+        grid.innerHTML = '';
+        if (!list.length) {
+          const emp = document.createElement('div'); emp.className = 'v32-deck-empty';
+          emp.textContent = en ? 'No cards match the current search or filter.' : '没有符合条件的牌，试试清空搜索或切换筛选。';
+          grid.appendChild(emp);
+          chosenUid = null;
+          showDetail(null, null);
+          return;
+        }
+        if (!list.some((x) => x.uid === chosenUid)) chosenUid = list[0].uid;
+        list.forEach((inst) => {
+          const card = getCard(inst);
+          const rar = this.rarityOf(inst.id);
+          const el = document.createElement('div');
+          el.className = 'card deck-card v32-deck-card ' + (card.type === 'attack' ? 'atk' : 'skill') + (inst.upgraded ? ' upgraded' : '') + (inst.uid === chosenUid ? ' v32-deck-on' : '');
+          el.dataset.cardId = inst.id;
+          el.dataset.uid = inst.uid;
+          el.dataset.rarity = rar;
+          el.style.setProperty('--hue', card.hue);
+          el.innerHTML = this.cardInnerHTML(card, { id: inst.id }) + `<span class="rarity-chip">${this.rarityLabel(rar)}</span>` + (inst.upgraded ? '<span class="v32-deck-up" aria-hidden="true">+</span>' : '');
+          el.tabIndex = 0;
+          el.setAttribute('role', 'button');
+          el.setAttribute('aria-pressed', inst.uid === chosenUid ? 'true' : 'false');
+          el.setAttribute('aria-label', (en ? (card.nameEn || card.name) : card.name) + (inst.upgraded ? '+' : '') + ' · ' + plainDesc(card));
+          const choose = () => {
+            chosenUid = inst.uid;
+            grid.querySelectorAll('.v32-deck-card').forEach((x) => {
+              const on = x.dataset.uid === chosenUid;
+              x.classList.toggle('v32-deck-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            showDetail(inst, card);
+          };
+          el.addEventListener('click', choose);
+          el.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ' || ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); ev.stopPropagation(); choose(); }
+          });
+          grid.appendChild(el);
+        });
+        const cur = list.filter((x) => x.uid === chosenUid)[0] || list[0];
+        showDetail(cur, getCard(cur));
+      };
+
+      if (search) { search.value = state.q; search.oninput = () => { state.q = search.value || ''; draw(); }; }
+      if (filters) filters.onclick = (ev) => {
+        const b = ev.target && ev.target.closest ? ev.target.closest('[data-deck-filter]') : null;
+        if (!b) return;
+        state.filter = b.dataset.deckFilter || 'all';
+        draw();
+      };
+      if (sortSel) sortSel.onchange = () => { state.sort = sortSel.value || 'cost'; draw(); };
+      draw();
     },
 
     /* ---------------- 战后三选一奖励（v0.9 P2-3；v1.1 追加精英遗物提示；v3.2 两步确认 + 稀有度徽标） ---------------- */
@@ -955,6 +1076,9 @@
       const box = this.el.rewardCards;
       box.innerHTML = '';
       const confirmBtn = document.getElementById('rewardConfirm');
+      const confirmOn = !(typeof confirmRewardOn !== 'undefined' && confirmRewardOn === false);
+      const sub = this.el.rewardSub;
+      if (sub) sub.innerHTML += confirmOn ? '' : (en ? ' <span class="reward-direct">Two-step confirmation is off: click a card to add it directly.</span>' : ' <span class="reward-direct">已关闭二次确认：点击卡牌直接加入牌组。</span>');
       const cards = [];
       let selected = -1;
       const baseLabel = (card) => (en ? (card.nameEn || card.name) : card.name) + '，' +
@@ -966,18 +1090,20 @@
           const card = CARDS[options[idx]];
           el.classList.toggle('v32-selected', on);
           el.setAttribute('aria-pressed', on ? 'true' : 'false');
-          el.setAttribute('aria-label', baseLabel(card) + (on
-            ? (en ? '（Selected — press Enter or Confirm to add）' : '（已选中：再按 Enter 或点击「确认加入」）')
-            : (en ? '（Select reward）' : '（选择此奖励）')));
+          el.setAttribute('aria-label', baseLabel(card) + (confirmOn
+            ? (on
+              ? (en ? '（Selected — press Enter or Confirm to add）' : '（已选中：再按 Enter 或点击「确认加入」）')
+              : (en ? '（Select reward）' : '（选择此奖励）'))
+            : (en ? '（Click to add to deck）' : '（点击直接加入牌组）')));
         });
         if (confirmBtn) {
-          confirmBtn.hidden = false;
-          confirmBtn.disabled = selected < 0;
+          confirmBtn.hidden = !confirmOn;
+          confirmBtn.disabled = !confirmOn || selected < 0;
           const picked = selected >= 0 ? CARDS[options[selected]] : null;
           confirmBtn.textContent = picked
             ? (en ? 'Add: ' + (picked.nameEn || picked.name) : '确认加入：' + picked.name)
             : (en ? 'Confirm (pick a card first)' : '确认加入牌组（请先选一张）');
-          confirmBtn.onclick = () => { if (selected >= 0 && onPick) onPick(selected); };
+          confirmBtn.onclick = () => { if (confirmOn && selected >= 0 && onPick) onPick(selected); };
         }
       };
       options.forEach((id, i) => {
@@ -995,14 +1121,16 @@
         el.setAttribute('role', 'button');
         el.setAttribute('aria-pressed', 'false');
         el.tabIndex = 0;
-        el.setAttribute('aria-label', baseLabel(card) + (en ? '（Select reward）' : '（选择此奖励）'));
+        el.setAttribute('aria-label', baseLabel(card) + (confirmOn ? (en ? '（Select reward）' : '（选择此奖励）') : (en ? '（Click to add to deck）' : '（点击直接加入牌组）')));
         el.addEventListener('click', () => {
+          if (!confirmOn) { if (onPick) onPick(i); return; }
           if (selected === i) { if (onPick) onPick(i); return; }
           selected = i; sync();
         });
         el.addEventListener('keydown', (ev) => {
           if (ev.code === 'Enter' || ev.code === 'Space' || ev.key === 'Enter' || ev.key === ' ') {
             ev.preventDefault(); ev.stopPropagation();
+            if (!confirmOn) { if (onPick) onPick(i); return; }
             if (selected === i) { if (onPick) onPick(i); return; }
             selected = i; sync();
           }
@@ -1011,8 +1139,9 @@
         box.appendChild(el);
       });
       /* v3.2 键盘 1/2/3 选中、Enter 确认、S 跳过 → 由 v32-ui.js 委托读取这两个钩子 */
-      box._v32Select = (i) => { if (i >= 0 && i < options.length && selected !== i) { selected = i; sync(); } };
-      box._v32Confirm = () => { if (selected >= 0 && onPick) onPick(selected); };
+      box._v32Select = (i) => { if (confirmOn && i >= 0 && i < options.length && selected !== i) { selected = i; sync(); } };
+      box._v32Direct = confirmOn ? null : (i) => { if (!confirmOn && i >= 0 && i < options.length && onPick) onPick(i); };
+      box._v32Confirm = () => { if (confirmOn && selected >= 0 && onPick) onPick(selected); };
       sync();
       this.el.reward.classList.add('show');
     },
@@ -1040,22 +1169,24 @@
       const goldEl = document.getElementById('shopGold');
       if (goldEl) goldEl.innerHTML = `◆ 金币 <b>${gold}</b>`;
       const box = document.getElementById('shopCards');
-      const buyLabel = (price, sold) => sold
+      const buyLabel = (price, sold, armed) => sold
         ? (en ? 'Sold' : '已售出')
         : (gold < price
           ? (en ? `Not enough gold · Need ${price - gold} more` : `金币不足 · 还差 ${price - gold}`)
-          : (en ? `Buy · ${price} Gold` : `购买 · ${price} 金`));
+          : (armed ? (en ? `Click again · ${price} Gold` : `再次点击确认 · ${price} 金`) : (en ? `Buy · ${price} Gold` : `购买 · ${price} 金`)));
+      const armKey = (typeof shopArm !== 'undefined' && shopArm) ? shopArm : '';
       if (box) {
         box.innerHTML = '';
         shop.cards.forEach((o, i) => {
           const card = CARDS[o.id];
           if (!card) return;
+          const armed = armKey === ('card:' + i) && !o.sold && gold >= o.price;
           const wrap = document.createElement('div');
-          wrap.className = 'shop-offer' + (o.sold ? ' sold' : '');
+          wrap.className = 'shop-offer' + (o.sold ? ' sold' : '') + (armed ? ' v32-armed' : '');
           wrap.dataset.price = o.price;
           const rarity = this.rarityOf(o.id);
           wrap.innerHTML = `<div class="card shop-card ${card.type === 'attack' ? 'atk' : 'skill'}" data-card-id="${o.id}" data-rarity="${rarity}" style="--hue:${card.hue}">${this.cardInnerHTML(card, { id: o.id })}<span class="rarity-chip">${this.rarityLabel(rarity)}</span></div>` +
-            `<button type="button" class="shop-buy${(!o.sold && gold < o.price) ? ' poor' : ''}" data-kind="card" data-idx="${i}" ${o.sold ? 'disabled' : ''}>${buyLabel(o.price, o.sold)}</button>`;
+            `<button type="button" class="shop-buy${(!o.sold && gold < o.price) ? ' poor' : ''}${armed ? ' v32-armed' : ''}" data-kind="card" data-idx="${i}" ${o.sold ? 'disabled' : ''} aria-pressed="${armed ? 'true' : 'false'}">${buyLabel(o.price, o.sold, armed)}</button>`;
           box.appendChild(wrap);
         });
       }
@@ -1066,10 +1197,28 @@
         } else {
           const r = ctx.getRelic(shop.relic.id);
           const sold = shop.relic.sold;
-          relicBox.innerHTML = `<div class="shop-relic${sold ? ' sold' : ''}"><span class="relic-glyph">${r.glyph}</span>` +
+          const armedR = armKey === 'relic' && !sold && gold >= shop.relic.price;
+          relicBox.innerHTML = `<div class="shop-relic${sold ? ' sold' : ''}${armedR ? ' v32-armed' : ''}"><span class="relic-glyph">${r.glyph}</span>` +
             `<div class="relic-info"><b>${r.name}</b><span>${r.desc}</span></div>` +
-            `<button type="button" class="shop-buy${(!sold && gold < shop.relic.price) ? ' poor' : ''}" data-kind="relic" ${sold ? 'disabled' : ''}>${buyLabel(shop.relic.price, sold)}</button></div>`;
+            `<button type="button" class="shop-buy${(!sold && gold < shop.relic.price) ? ' poor' : ''}${armedR ? ' v32-armed' : ''}" data-kind="relic" ${sold ? 'disabled' : ''} aria-pressed="${armedR ? 'true' : 'false'}">${buyLabel(shop.relic.price, sold, armedR)}</button></div>`;
         }
+      }
+      const noteEl = document.getElementById('shopConfirmNote');
+      if (noteEl) {
+        let msg = '';
+        if (armKey.indexOf('card:') === 0) {
+          const ai = +armKey.slice(5), ao = shop.cards[ai], ac = ao && CARDS[ao.id];
+          if (ao && ac && !ao.sold && gold >= ao.price) msg = en
+            ? `Confirm purchase: ${ac.nameEn || ac.name} · ${ao.price} Gold — click the same button again; click another item or leave to cancel.`
+            : `确认购买「${ac.name}」· ${ao.price} 金——再次点击同一按钮确认；点击其他商品或离开商店可取消。`;
+        } else if (armKey === 'relic' && shop.relic && !shop.relic.sold && gold >= shop.relic.price) {
+          const rr = ctx.getRelic(shop.relic.id);
+          msg = en
+            ? `Confirm purchase: ${rr.nameEn || rr.name} · ${shop.relic.price} Gold — click the same button again; click another item or leave to cancel.`
+            : `确认购买「${rr.name}」· ${shop.relic.price} 金——再次点击同一按钮确认；点击其他商品或离开商店可取消。`;
+        }
+        noteEl.textContent = msg;
+        noteEl.hidden = !msg;
       }
       const rem = document.getElementById('shopRemoveBtn');
       if (rem) {

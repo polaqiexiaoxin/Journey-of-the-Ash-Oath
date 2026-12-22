@@ -156,14 +156,14 @@ let tutorialStep = 0;
 const TUTORIAL_KEY = 'cb.tutorial.v1';
 const DAILY_KEY = 'cb.daily.v1';
 const TUTORIAL_STEPS = [
-  { t: '欢迎来到烬誓之旅！', d: '每回合有 3 点能量，点击手牌选中（牌会抬起发金光），再点敌人或舞台即可打出。', p: '快捷键：1–9 选牌，空格 / T 结束回合，Esc 取消。' },
-  { t: '看懂敌人意图', d: '敌人头顶的徽章预告它下一步行动：攻击、护甲、虚弱、召唤、治疗、影护都会直接显示数值（例如「召 2（誓影 30HP）」）。悬停或点击徽章可看完整说明。', p: '攻击牌选中时，敌人下方会显示预计伤害（含力量、虚弱、易伤与护甲吸收）。' },
-  { t: '守住生命，慢慢变强', d: '护甲在回合开始时清零，敌人的护甲会累积。击败敌人后休整、拿三选一奖励，再在分支地图上选下一站。', p: '商店买卡与遗物、篝火休息或升级牌、奇遇以风险换回报——右上角随时可看牌组。' },
-  { t: '药水与首领遗物', d: '战斗中点 HUD 的药水槽即可使用，药水效果各异（伤害、治疗、能量、护甲、灼痕、潮息、破夜等），以实际持有的图标与说明为准。击败首领后可从三件首领遗物中选一件，强力但带代价。', p: '设置（右上齿轮）可调三条音量、静音与动画强度；祝你在三幕征程的尽头击败无昼之王！' }
+  { t: '欢迎来到烬誓之旅！', d: '每回合有 3 点能量：点击手牌选中（牌会抬起发金光），再点敌人或舞台即可打出；攻击牌选中时，敌人下方会显示预计伤害（含力量、虚弱、易伤与护甲吸收）。', p: '快捷键：1–9 选牌，空格 / T 结束回合，Esc 取消；右上角「牌组」按钮或 D 键可随时只读查看卡组（支持搜索 / 筛选）。' },
+  { t: '看懂敌人意图，活下去', d: '敌人头顶的徽章预告下一步行动：攻击、护甲、虚弱、召唤、治疗、影护都会直接显示数值（例如「召 2（誓影 30HP）」）。护甲在回合开始时清零；击败敌人后休整、拿三选一奖励，再在分支地图上选下一站。', p: '商店买卡与遗物、篝火休息或升级牌、奇遇以风险换回报；HUD 药水槽可使用药水，设置可调音量、动画强度、主题与奖励二次确认。' }
 ];
 let settingsOpen = false;     // 设置面板是否打开
 let animLevel = 'full';       // 动画强度：full / lite / off（写入 settings.anim）
 let dmgMergeOn = true;        // v2.4：同目标短时间伤害数字合并（写入 settings.mergeDmg）
+let confirmRewardOn = true;   // v3.2 Q4：战后奖励「选中 → 确认」两步确认（写入 settings.confirmReward，可独立关闭）
+let shopArm = null;           // v3.2 Q4：商店 >50 金购买待确认项（'card:i' / 'relic'；null = 未武装）
 let langMode = 'zh';          // v1.7 R6：界面语言 zh / en（写入 settings.lang）
 let colorblindMode = false;   // v1.7 R6：色盲友好配色（写入 settings.colorblind）
 let uiScaleVal = 1;           // v1.7 R6：界面缩放 0.85 / 1 / 1.15（写入 settings.uiScale）
@@ -954,6 +954,8 @@ function syncSettingsUI() {
   });
   const cbBtn = $('setColorblind');
   if (cbBtn) { cbBtn.textContent = langMode === 'en' ? (colorblindMode ? 'On' : 'Off') : (colorblindMode ? '开启' : '关闭'); cbBtn.classList.toggle('on', colorblindMode); cbBtn.setAttribute('aria-label', (langMode === 'en' ? 'Colorblind palette: ' : '色盲友好配色：') + (colorblindMode ? (langMode === 'en' ? 'On' : '开启') : (langMode === 'en' ? 'Off' : '关闭'))); }
+  const crBtn = $('setConfirmReward');
+  if (crBtn) { crBtn.textContent = langMode === 'en' ? (confirmRewardOn ? 'On' : 'Off') : (confirmRewardOn ? '开启' : '关闭'); crBtn.classList.toggle('on', confirmRewardOn); crBtn.setAttribute('aria-pressed', confirmRewardOn ? 'true' : 'false'); crBtn.setAttribute('aria-label', (langMode === 'en' ? 'Reward two-step confirmation: ' : '奖励二次确认：') + (confirmRewardOn ? (langMode === 'en' ? 'On' : '开启') : (langMode === 'en' ? 'Off' : '关闭'))); }
   const scaleBox = $('scaleOpts');
   if (scaleBox) scaleBox.querySelectorAll('.seg-opt').forEach((b) => {
     b.classList.toggle('on', +b.dataset.scale === uiScaleVal);
@@ -1033,6 +1035,17 @@ function setDmgMerge(v) {
   dmgMergeOn = !!v;
   if (window.V24 && typeof window.V24.syncUI === 'function') window.V24.syncUI();
   return dmgMergeOn;
+}
+/** v3.2 Q4：奖励二次确认独立开关（与设置面板 #setConfirmReward 共用数据源） */
+function applyConfirmReward(v) {
+  confirmRewardOn = v !== false;
+  syncSettingsUI();
+  return confirmRewardOn;
+}
+function setConfirmReward(v) {
+  const r = applyConfirmReward(v);
+  persistSettings();
+  return r;
 }
 function reducedMotion() {
   return animLevel === 'off' || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

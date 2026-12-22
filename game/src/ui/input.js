@@ -528,6 +528,7 @@ function attachPointer(el, inst) {
       offX: e.clientX - r.left,
       offY: e.clientY - r.top,
       startX: e.clientX, startY: e.clientY,
+      startRect: { left: r.left, top: r.top, width: r.width, height: r.height },
       moved: false,
       hoverUid: null,
       card: cardOf(inst)
@@ -565,13 +566,14 @@ function attachPointer(el, inst) {
     }
     const valid = hitTest(card, e.clientX, e.clientY);
     const moved = drag.moved;
-    cleanupDrag();
 
     if (moved) {
-      if (valid) playCard(inst);
-      else { clearSelect(); UI.renderHand(); }
+      if (valid) { cleanupDrag(); playCard(inst); return; }
+      // v3.2：非法落点 → 160ms 回弹到原手牌槽位，再重绘手牌
+      returnDraggedCard(el, drag, () => { clearSelect(); UI.renderHand(); });
       return;
     }
+    cleanupDrag();
     // 轻点：选中 / 取消选中，不再直接出牌
     if (!canPlay(card)) { flashEnergy(); clearSelect(); UI.renderHand(); return; }
     toggleSelect(inst);
@@ -579,11 +581,13 @@ function attachPointer(el, inst) {
 
   el.addEventListener('pointercancel', () => {
     if (drag && drag.el === el) {
-      cleanupDrag(); UI.renderHand();
-      if (selectedUid && S) {
-        const cur = S.hand.find(c => c.uid === selectedUid);
-        if (cur) showSelectHint(cardOf(cur));
-      }
+      returnDraggedCard(el, drag, () => {
+        UI.renderHand();
+        if (selectedUid && S) {
+          const cur = S.hand.find(c => c.uid === selectedUid);
+          if (cur) showSelectHint(cardOf(cur));
+        }
+      });
     }
   });
 }
@@ -619,6 +623,29 @@ function updateDropFeedback(x, y) {
   hideLockRing();
   if (card.target === 'enemy' && valid) showLockRing(hit ? hit.el : null);
   updateDmgPreview();
+}
+
+/* v3.2：拖拽取消 / 非法落点 160ms 回弹（WAAPI；禁用动态效果或环境不支持时立即收尾） */
+function returnDraggedCard(el, dragObj, after) {
+  const finish = () => { cleanupDrag(); if (typeof after === 'function') after(); };
+  let skip = false;
+  try { skip = (typeof reducedMotion === 'function' && reducedMotion()); } catch (e) { skip = false; }
+  if (skip || !el || typeof el.animate !== 'function' || !dragObj || !dragObj.startRect) { finish(); return; }
+  try {
+    const cur = el.getBoundingClientRect();
+    const dx = Math.round(dragObj.startRect.left - cur.left);
+    const dy = Math.round(dragObj.startRect.top - cur.top);
+    el.classList.remove('invalid');
+    let done = false;
+    const once = () => { if (done) return; done = true; finish(); };
+    const anim = el.animate([
+      { transform: 'translate(0px, 0px) rotate(-3deg) scale(1.06)', opacity: 1 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(.96)', opacity: .35 }
+    ], { duration: 160, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    anim.onfinish = once;
+    anim.oncancel = once;
+    setTimeout(once, 220);
+  } catch (e) { finish(); }
 }
 
 function cleanupDrag() {
