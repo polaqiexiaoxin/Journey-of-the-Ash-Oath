@@ -588,7 +588,7 @@ function v21BindAmbient() {
     v21Parallax.ty = ((e.clientY / (window.innerHeight || 1)) - 0.5) * 2;
   }, { passive: true });
   window.addEventListener('resize', () => { if (v21AnimLevel() !== 'off') v21SyncAmbient(true); });
-  const ids = ['titleScreen', 'settings', 'exitView', 'deckView', 'pickView', 'achView', 'codexView', 'historyView', 'seedView', 'cloudBoardView', 'reward', 'result', 'bossRelic', 'tutorial', 'savePrompt', 'pileView', 'intro', 'enrageBanner'];
+  const ids = ['titleScreen', 'settings', 'exitView', 'deckView', 'pickView', 'achView', 'codexView', 'historyView', 'seedView', 'reward', 'result', 'bossRelic', 'tutorial', 'savePrompt', 'pileView', 'intro', 'enrageBanner'];
   const obs = new MutationObserver(() => v21SyncAmbient(false));
   ids.forEach((id) => { const el = $(id); if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] }); });
   // v2.1 修复：观察器挂载后立即同步一次，避免启动时标题已显示但环境 rAF 仍停留在暂停态

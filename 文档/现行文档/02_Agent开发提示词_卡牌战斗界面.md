@@ -1,12 +1,12 @@
 # 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.0.0
 
-> 文档版本：v12.2（2026-12-21 晚 **Windows Narrator 全量走查闭环**：新增读屏走查结论与 `test:e2e:v31narrator`；v12.1 为 v3.1 续修里程碑收口：#19 / #24 / #23 / #22 全量回归、模拟、预览、exe / zip 与 GitHub 开源整理；v12.0 为 #18 敌人机制下放；v11.9 为 #17；v11.8 为 #16；v11.7 新增 §0.2；v11.6 为 v3.0.0 实装同步 + 历史精简；2026-12-22 文档目录归类整理、路径与引用同步，内容版本号不变）
-> **适用游戏版本：v3.0.0（`package.json` 3.0.0 / `cb-shell-v3.0.0` / PRECACHE 126）。** 数量 / 流程 / 界面 / 存档口径以 §0.2（v3.1 续修，优先）与 §0.1（v3.0 主体）为准；不新增任何 v3.0 之后的规划或特性。
-> 上游事实与 v3.0 方案：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.6；§0.2 v3.0 实装、§0.3 续修与里程碑增量）· 测试 / 验收 / 历史归档：`03_全面测试报告_卡牌战斗.md`（v6.6，§0.10 为 Narrator 走查）· 数值：`game/BALANCE.md` · 运行 / 发版：`game/README.md` / `game/RELEASE.md`；文档已按类别整理到项目 `文档\`（`现行文档\` / `方案与评测\` / `历史归档\`，不压缩）
+> 文档版本：v12.3（2026-12-22 **单机去联网清理**：新增 §0.3 最高优先口径——不加入联网功能，删除云端战绩 / 排行榜 / 云存档 / 云端每日挑战、`src/api.js` 与 `server/`，保留本地 PWA 首次加载 / 更新，PRECACHE 129、`index.html` 120,622 B，高级页样式与预览复核；v12.2 为 2026-12-21 晚 Windows Narrator 全量走查闭环；v12.1 为 v3.1 续修里程碑收口；v12.0 为 #18；v11.9 为 #17；v11.8 为 #16；v11.7 新增 §0.2；v11.6 为 v3.0.0 实装同步 + 历史精简）
+> **适用游戏版本：v3.0.0（`package.json` 3.0.0 / `cb-shell-v3.0.0` / PRECACHE 129）。** 数量 / 流程 / 界面 / 存档口径以 §0.3（单机去联网清理，最高优先）→ §0.2（v3.1 续修）→ §0.1（v3.0 主体）为准；不新增任何 v3.0 之后的规划或特性。
+> 上游事实与 v3.0 方案：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.7；§0.2 v3.0 实装、§0.3 续修与里程碑、§0.4 单机去联网清理）· 测试 / 验收 / 历史归档：`03_全面测试报告_卡牌战斗.md`（v6.8，§0.10 为 Narrator 走查、§10 为单机收口）· 数值：`game/BALANCE.md` · 运行 / 发版：`game/README.md` / `game/RELEASE.md`；文档已按类别整理到项目 `文档\`（`现行文档\` / `方案与评测\` / `历史归档\`，不压缩）
 
 ## 0.1 v3.0.0 现行增量（2026-12-21，覆盖 v2.7 基线口径）
 
-**版本与体量（v3.0 主体；续修改动见 §0.2）**：`V30.VERSION='3.0.0'`、`V30_DATA.VERSION='3.0.0'`、`V30Story.VERSION=1`（档案 schema）、`package.json` 3.0.0、`sw.js` `cb-shell-v3.0.0` / PRECACHE **126**、`index.html` **123,286 字节 ≤184,320（180 KB）**。角色 **4**、卡牌 **53**、敌人 **19**、遗物 **16**（12 普通 + 4 首领遗物）、药水 **7**、第三幕事件池 **5**、成就 **38**（v3.0 时 32，v3.1 +6）、试炼 **5**、幕数 **3**、结局 **4**、支线 **4**。
+**版本与体量（v3.0 主体；续修改动见 §0.2，单机收口见 §0.3）**：`V30.VERSION='3.0.0'`、`V30_DATA.VERSION='3.0.0'`、`V30Story.VERSION=1`（档案 schema）、`package.json` 3.0.0、`sw.js` `cb-shell-v3.0.0` / PRECACHE **129**（§0.3 清理后）、`index.html` **120,622 字节 ≤184,320（180 KB）**。角色 **4**、卡牌 **53**、敌人 **19**、遗物 **16**（12 普通 + 4 首领遗物）、药水 **7**、第三幕事件池 **5**、成就 **38**（v3.0 时 32，v3.1 +6）、试炼 **5**、幕数 **3**、结局 **4**、支线 **4**。
 
 **模块拆分**
 
@@ -58,7 +58,7 @@ npm run test:preview:v30    # 38 张，输出 ..\预览图\v3.0预览图\
 node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 ```
 
-**里程碑基线结果（2026-12-21 晚，#19 / #24 / #23 / #22 收口；Narrator 与 2026-12-22 路径整理前快照，最终以 03 §0.10 为准）**：`release-check.ps1` 全量 **6/6 exit 0**（`OK：v3.0.0 自检通过`）；`npm test` **273/273**、`e2e-fast` 7/7、全量 `e2e` **342/342**；专项 `comprehensive` 78 / `v2` 20 / `v21` 49 / `a11y` 16 / `pwa` 10 / `touch` 6/6 / `v22` 32 / `v23` 40 / `v24` 37 / `v25` 32 / `v26` 43 / `v27` 44 / `v30` 102 / `v31` 68 / `v31ui` 108 / `v31pace` 36 / `v31enemy` 20 / `v31en` 39 / `v31fix` 15 全部通过；`tests/sim.js` 72,000 局新基线（超时 0，另 `--ember=on` / `--blessing=hp` 各 24,000）写入 `game/BALANCE.md`；`preview-v30` 38 张 + `preview-v31en` 20 张 all clean（v2.1 / v2.3–v2.7 历史预览此前已重拍归档）；`desktop\build.ps1` 重建 `烬誓之旅\烬誓之旅.exe`（**68,096 B**，Narrator 前快照）并两阶段冒烟 PASS，前端 **125/125** SHA-256 一致；`发布物\烬誓之旅_PWA网页版_v3.0.0.zip` 重打包（Narrator 前快照：194 文件；最终 195 文件见下方与 03 §0.10）；根目录 GitHub 开源文件 `LICENSE`（MIT）/ `LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）/ `README.md` / `.gitignore` / `.github/workflows/ci.yml` 已就绪（无 `.git`，未 commit/push）。**【未完成】环境项**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率、真实 Tomcat + MySQL 联调、GitHub Actions 远端实际触发（**Windows Narrator 全量走查已由下方与 03 §0.10 完成**）；不阻断单机开源交付。
+**里程碑基线结果（2026-12-21 晚，#19 / #24 / #23 / #22 收口；Narrator 与 2026-12-22 路径整理前快照，最终以 03 §0.10 为准）**：`release-check.ps1` 全量 **6/6 exit 0**（`OK：v3.0.0 自检通过`）；`npm test` **273/273**、`e2e-fast` 7/7、全量 `e2e` **342/342**；专项 `comprehensive` 78 / `v2` 20 / `v21` 49 / `a11y` 16 / `pwa` 10 / `touch` 6/6 / `v22` 32 / `v23` 40 / `v24` 37 / `v25` 32 / `v26` 43 / `v27` 44 / `v30` 102 / `v31` 68 / `v31ui` 108 / `v31pace` 36 / `v31enemy` 20 / `v31en` 39 / `v31fix` 15 全部通过；`tests/sim.js` 72,000 局新基线（超时 0，另 `--ember=on` / `--blessing=hp` 各 24,000）写入 `game/BALANCE.md`；`preview-v30` 38 张 + `preview-v31en` 20 张 all clean（v2.1 / v2.3–v2.7 历史预览此前已重拍归档）；`desktop\build.ps1` 重建 `烬誓之旅\烬誓之旅.exe`（**68,096 B**，Narrator 前快照）并两阶段冒烟 PASS，前端 **125/125** SHA-256 一致；`发布物\烬誓之旅_PWA网页版_v3.0.0.zip` 重打包（Narrator 前快照：194 文件；最终 195 文件见下方与 03 §0.10）；根目录 GitHub 开源文件 `LICENSE`（MIT）/ `LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）/ `README.md` / `.gitignore` / `.github/workflows/ci.yml` 已就绪。**【未完成】环境项（现行）**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率（**Windows Narrator 全量走查与 GitHub Actions 远端触发 #7 已完成；Tomcat + MySQL 联调不加入——联网功能已移除，见 §0.3**）；不阻断单机开源交付。
 
 **Windows Narrator 全量走查结果（2026-12-21 晚，已闭环）**：真实 Windows Narrator + 独立 Chrome（`--force-renderer-accessibility` / CDP 9222）+ UIA 焦点树 + WScript OS Tab/Enter，逐屏走查公告 / 标题与更多抽屉 / 设置四页签 / 新手引导 / 开局·战前·战后·篝火剧情与抉择 / 地图 / 单敌与双敌战斗 / 卡牌详情 / 奖励 / 商店 / 选牌弹窗 / 篝火 / 奇遇 / 成就 / 图鉴 8 页签 / 统计 / 存档槽 / 导入导出 / 自定义种子 / 余烬残忆 / 收藏馆 / 试炼 / 结算。源码修复（`game/`）：① `src/ui/input.js` 扩展模态选择器到 `.title-screen / .v30-story-view / .v25-trial-intro`，标题打开时 `#game` 与顶部 4 按钮 `inert`，动态弹层 MutationObserver 自动注册 + `[data-modal-autofocus]` + 触发元素记录与归还；保留 `__v21Modal.top()` 对标题返回空串的旧语义；② `index.html` 在 `v30-story-open` 时全局 keydown 早退；`#pickView` Enter/Space；`#seedInput` aria-label；`#result` dialog 语义；选牌后按 `data-uid` 恢复焦点；③ `src/ui/render.js` 补齐 `.pintent / #intentBadge / .reward-pick / .pick-card / .card-zoom` 的 `role / tabindex / aria-label / Enter·Space`；④ `src/ui/v26.js` `movePicker` 忽略 `.done`；⑤ `src/ui/v30-story.js` `#v30StoryNext` 自动聚焦、本地化 `aria-label`、选项 / 结果行聚焦；⑥ `src/flow/meta.js` 设置 `#setMute / #animOpts / #setColorblind / #setCloud` 补带设置名的中英 `aria-label`。新增 `tests/e2e-v31-narrator.js` **14/14**（已入 `package.json`、`release-check.ps1` 与两份 CI）；回归通过：`npm test` 273、全量 `e2e` 342、`e2e-fast` 7、`e2e-v21` 49、`v21-a11y` 16、`e2e-v22` 32、`e2e-v24` 37、`e2e-v26` 43（音频淡入测试时钟断言稳定化）、`e2e-v30` 102、`e2e-v31` 68、`e2e-v31ui` 108、`e2e-v31-fixes` 15。按约定未重跑全量 release-check / 模拟 / 预览。发布物：`desktop\build.ps1` 同步前端（未跑 exe 冒烟），`烬誓之旅\game` 前端 125/125 SHA-256 一致，exe 68,096 B（SHA-256 `8a6ada25…f8537e`，见 03 §0.10）；PWA zip 195 文件（2026-12-22 同步 manifest 元数据后重打，**35,309,893 B**，SHA-256 `92d39113…88920cc`，见 03 §0.10）。已知非阻断限制见 03 §0.10（战斗 Tab 沿用目标 / 预设快捷键、无键盘确认出牌、部分按钮名缺上下文等）。
 
@@ -66,7 +66,7 @@ node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 
 ## 0.2 v3.0.0 续修规范（v3.1 内部代号，2026-12-21 晚，现行优先）
 
-**版本与体量**：对外仍 `package.json` 3.0.0 / `V30.VERSION='3.0.0'` / `sw.js cb-shell-v3.0.0`；PRECACHE **126**（31 核心壳 + 95 美术）；`index.html` **123,286 ≤ 184,320 B（180 KB 红线）**。角色 4、卡牌 53、敌人 **19**（含 `veil_bound`）、遗物 16（12 普通 + 4 首领）、药水 7、成就 **38**、试炼 5、幕 3、结局 4、支线 4、事件池 5、图鉴第三幕剧情 **19 条**、收藏馆 18 条 / 6 牌背、存档槽最多 4。
+**版本与体量**：对外仍 `package.json` 3.0.0 / `V30.VERSION='3.0.0'` / `sw.js cb-shell-v3.0.0`；§0.3 清理后 PRECACHE **129**（34 核心壳 + 95 美术）、`index.html` **120,622 ≤ 184,320 B（180 KB 红线）**。角色 4、卡牌 53、敌人 **19**（含 `veil_bound`）、遗物 16（12 普通 + 4 首领）、药水 7、成就 **38**、试炼 5、幕 3、结局 4、支线 4、事件池 5、图鉴第三幕剧情 **19 条**、收藏馆 18 条 / 6 牌背、存档槽最多 4。
 
 **新增 / 改动模块**
 
@@ -76,7 +76,7 @@ node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 | `src/ui/v31-story.js`（新） | `window.V31Story`：第一幕 S0–S8、第二幕 6 节拍、第三幕重排、视角层 `getLine(key, heroId)`；键 `cb.story.v31.v1`（`seen / pages{iseran,vera,morn} / remember / introSeen / veil`）；不改 `cb.story.v1` / `cb.story.act3.v1` |
 | `src/core/rules.js` | `ASCENSION_LADDER` 新阶梯；第一幕遭遇与敌人数值；`curatedFirstReward / markFirstRewardDone`；`rollBossRelicChoices`（第三幕优先 `sunless_crown`）；`rollPotionDropWithGuarantee / grantPotionBeforeThreat`；经济常量 `GOLD_REWARD=[35,60,70]`、`SHOP_PRICES`（卡 20/35/55、遗物 55、删牌 25）、`CAMPFIRE_HEAL_RATIO=0.25`、`CAMPFIRE_UPGRADE_HEAL_RATIO=0.08`；`DAILY_ASCENSION_POOL=[0,1,2]` / `DAILY_CHAR_POOL` / `dailyRotation`；成就 38 项 + `daily_fast` 45 回合；破甲重刺破甲 4（升级 6）、灵泉涌动升级抽 3、灵魂汲取升级抽 1；**#18 敌人机制下放**：4 名池敌 `trait`（wraith·bloodwail / cultist·waneBurn / duskblade·ambush / shade·soulEater）、cryptpriest `trait` + `intent.steps` 仪轨（保留旧 pool/meta）、priestess `variants.bloodRitual`（治疗 + 血纱护友）、act2 精英 priestess 节点 `variant='bloodRitual'`、节点 / encounter / `scaleEnemy` / `makeEnemyUnit` 透传 `variant` 与 `trait`、`usePotion` 泣血治疗 -50%、`withSummonIntent` 删除 `steps`；体积预算 156 KB |
 | `src/flow/battle.js` | 余烬装载 / 结算（`!o.dailyDate && window.EmberRules`：每日不吃装载）；祝福局不计成就 / 记录；首战策展三选一；精英与首领胜后首领遗物三选一；药水保底；第一幕首领击败写 `act1_clear` 并弹「新角色解锁」；v3.1 剧情节拍接入；**#18**：`playerHealMult()` 统一吸血 / 遗物击杀回复泣血倍率、`playerHurtThisRound`（applyDamage / 灼烧 / 新回合重置）、`enemyAct` 偷袭 +2 / 噬魂有甲 +2 / 泣血命中后 `healDown=1` / 熄灼每 3 个自身行动回合 -1 层 / `blockAllyPick='lowest'` 血纱护最低血友军；体积预算 104 KB |
-| `src/ui/v30.js` | `isCharUnlocked()` = `act1_clear` 成就或幕间已完成；余烬面板 `openEmber / closeEmber / emberState / onRunSettled / loadoutToast`；微教学 `TIP_DEFS / fireTip / scanTips / tipsState / resetTips`（`cb.tips.v1`、`#v31Tip`、每 500ms 扫描）；**#16 标题两层**：`ensureTitleMore / openTitleMore / resetTitleMoreUI`（`#titleMoreBtn`、`#titleMorePanel`、`#titleMoreExtra`、`#titleMoreGrid`、`#titleMoreClose`，11 个标题入口移入抽屉，首屏回第一层，`aria-expanded` 同步，焦点归还 / Esc / 遮罩关闭）；难度摘要 `syncAscDesc()` → `#v31AscDesc`；**设置四页签**：`ensureSettingsLayout / setTabActive / syncSettingsTabs / syncV31Text / observeSettingsUI / resetAllSettings`（`#v31SetTabs`、`.v31-set-tab`、`#v31SetPanes`、`.v31-set-pane`、折叠组 `#v31FxFold / #v31KeyFold / #v31CloudFold`、`#v31SetReset`、`[data-v31-zh/en]` 双语）；`init()` 在 `wrapUI(); bindEvents();` 后补首帧 `decorateTitle()` |
+| `src/ui/v30.js` | `isCharUnlocked()` = `act1_clear` 成就或幕间已完成；余烬面板 `openEmber / closeEmber / emberState / onRunSettled / loadoutToast`；微教学 `TIP_DEFS / fireTip / scanTips / tipsState / resetTips`（`cb.tips.v1`、`#v31Tip`、每 500ms 扫描）；**#16 标题两层**：`ensureTitleMore / openTitleMore / resetTitleMoreUI`（`#titleMoreBtn`、`#titleMorePanel`、`#titleMoreExtra`、`#titleMoreGrid`、`#titleMoreClose`，11 个标题入口移入抽屉，首屏回第一层，`aria-expanded` 同步，焦点归还 / Esc / 遮罩关闭）；难度摘要 `syncAscDesc()` → `#v31AscDesc`；**设置四页签**：`ensureSettingsLayout / setTabActive / syncSettingsTabs / syncV31Text / observeSettingsUI / resetAllSettings`（`#v31SetTabs`、`.v31-set-tab`、`#v31SetPanes`、`.v31-set-pane`、折叠组 `#v31FxFold / #v31KeyFold`（§0.3 已移除 `v31CloudFold`）、`#v31SetReset`、`[data-v31-zh/en]` 双语；高级页顶部单机说明 note（不写进 i18n）；`init()` 在 `wrapUI(); bindEvents();` 后补首帧 `decorateTitle()` |
 | `src/ui/render.js` | `summonPreview / intentFull / intentShort / intentTxt(it,S,unit)`；`data-intent-tip` 点击 / 轻触弹 `#intentTip`（`ensureIntentTip`，Esc 关闭）；`phaseInfo(unit)` + `.phase-mark` / `.pphase`；**#18**：`traitInfo / traitTip` 中英说明、`statusTokens` 追加 `.chip.trait`（◆规则名）与玩家 `泣血 · 治疗-50%` chip、意图 badge / chip / 多敌意图条 tip 追加特性说明、`intentFull` 的 `blockAlly` 在 `blockAllyPick==='lowest'` 且存在其他存活友军时显示「护 X→友军」 |
 | `src/flow/meta.js`、`src/ui/i18n.js` | `TUTORIAL_STEPS` 第 2 步（意图数值）/ 第 4 步（药水与首领遗物）更新；i18n 中英同步（38 成就 / 余烬 / 微教学 / 每日 / 幕间改名） |
 | `src/ui/theme-v30.css` | 字号下限（`.card .desc/.type/.tag/.flavor`，≤900px 隐藏 flavor）/ `.card.selected` 1.24× / `.intent-tip` / `.hpbar / .phase-mark / .pphase` / `.v31-tip` / `.map-node.avail::after`（可前往 / GO）/ `.locked` 透明度 .35；**#16**：标题首屏精简隐藏（`.char-epithet / .char-mark`、非锁定 `.ctag-misc`、`.asc-badge / .asc-chips / .asc-lock-ico / .asc-lock-sub`、`#titleDailyBadges{display:none!important}`）、`.title-more-panel / .tmp-sheet / .tmp-head / .tmp-body / .tmp-extra / .tmp-grid / .tmp-close`、`.v31-asc-desc`、`#v31SetTabs / .v31-set-tab`、`.v31-set-pane / .v31-set-desc`、`.v31-fold`、`.v31-set-reset` |
@@ -88,7 +88,7 @@ node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 
 - **敌人机制下放（#18 P1-09）**：① 池敌独有规则（不改 `pool`，`ENEMIES[id].trait` → `unit.trait`）：余烬祭司·熄灼（`waneBurn`：每 3 个自身行动回合、在回合末灼烧结算前熄灭自身 1 层 `status.burn`，`traitActCount` 计数）；泣血怨灵·泣血（`bloodwail`：攻击造成 `hpLoss>0` 后置 `S.player.healDown=1`，下个玩家回合内吸血 / 药水 / 遗物击杀回复 ×0.5 向上取整，`endTurn` 开头清零）；暮刃刺客·偷袭（`ambush`：攻击结算时 `!S.playerHurtThisRound` 则本次首击 +2；`playerHurtThisRound` 在 `applyDamage` 玩家掉血 / 玩家灼烧掉血时置 true，`startPlayerTurn` 重置）；噬魂幽影·噬魂（`soulEater`：攻击结算时 `player.block>0` 则首击 +2）。HUD `.chip.trait` 不计入系统关键词（`KEYWORDS` 仍 5 项）。② 墓誓祭司 `intent.steps`（`nextIntent` 优先 steps）：骨帷 block 12 → 墓誓斩 attack 16+atkBonus + alsoWeak 1 → 净焰祷 block 8 + clearScorch → 镇魂祷 weak 1 + alsoVuln 1 → 唤刃 summon duskblade（count 1 / maxMinions 1 / maxSummons 2 / hpMult .5 / atkBonus 0 / encFloor 0）；旧 `intent.pool / meta` 保留（历史接口与测试仍读）。③ 血月女祭司第二幕精英节点 `variant:'bloodRitual'` → `variants.bloodRitual.intent.steps`：祭礼帷幕 block 12 → 血月斩 attack 14+atkBonus → 血月祭 heal 10 + block 6 → 血纱庇护 blockAlly 8（`trait.blockAllyPick='lowest'`，目标为生命比例最低的其他存活友军，无友军则自身）→ 低语诅咒 weak 1 + alsoVuln 1；基础 `ENEMIES.priestess` 与第一幕不变。④ 每幕小队组合 ≥2（`packName`）：第一幕 怨灵与猎犬 / 余烬祭司与骨犬 / 铁誓护卫编队；第二幕 祭司与怨灵 / 双生怨灵 / 唤骨祭仪 / 铁誓护卫编队；第三幕 焚名书吏与誓翼 / 逆潮祭司与溺者。⑤ 验收：首次 10 场意图签名（trait + 意图形状）≥6 种（seed 12346 / 12348 白盒）；问卷「敌人重复 ≥3.5/5」待真实试玩样本，不伪造。
 - **余烬残忆**：结算 = `floorsReached × 2 + elitesWon × 3 + bossesWon × 5 + (win ? 20 : 0)`；`floorsReached = max(1, (chapter-1)*7 + floor + 1)`；兑换 `starter 30 / potion 25 / page 15`；起始备选牌每角色 2 选 1（`STARTER_SWAPS`）替换 1 张同定位牌；启程药水每局 1 瓶随机；残页 `['iseran','vera','morn']`，`buyPage` 成功后调 `V31Story.collectPage`。
-- **守誓者的祝福**：连续 2 局 `!win && chapter<=1 && floor<3` 失败后可开启；`hp` = 最大生命 +10%（向上取整并同步回血）；`potion` = 开局 +1 随机药水；中断清零并自动关闭；`run.blessing` 标记的局不计成就 / 最佳记录 / 历史评级 / 云端。
+- **守誓者的祝福**：连续 2 局 `!win && chapter<=1 && floor<3` 失败后可开启；`hp` = 最大生命 +10%（向上取整并同步回血）；`potion` = 开局 +1 随机药水；中断清零并自动关闭；`run.blessing` 标记的局不计成就 / 最佳记录 / 历史评级。
 - **进阶阶梯**（`ASCENSION_LADDER` A0–A5）：A1 HP +5%；A2 HP +6%、精英攻 +1；A3 HP +8%、全员攻 +1、精英攻 +1、精英概率提升；A4 HP +10%、全员攻 +1、精英攻 +1、篝火回复 ×0.75；A5 HP +12%、全员攻 +1、精英 / 首领攻 +1、篝火 ×0.75。
 - **每日挑战**：`dailyRotation(dateKey)` 决定角色（knight / pyromancer / bonewalker）与进阶（0–2）+ 3 条词缀 5 选 3；不吃余烬装载；`daily_fast` 45 回合。
 - **第一幕**：`ENCOUNTERS[0]` = 狂乱骨犬 → 幽铠守卫（精英，80 HP / 1 荆棘，劈砍 11/13/15、护甲 10/12/14）→ 骸骨魔王·莫尔葛（首领，168 HP，攻 18/20/23/26、护甲 12/14/16、虚弱 2）；永夜女皇·薇尔 190 HP 在第二幕。
@@ -100,7 +100,7 @@ node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 
 - **标题首屏（第一层）**：只保留 4 角色卡、6 档难度 + `#v31AscDesc` 当前难度摘要、存档槽、启程配置、`#titleStart` / `#titleResume` 与底栏（每日挑战 / 设置 / 更多 3 控件）；首屏可见文本 ≤55（实测 1600 / 1366 / 500 / 360 均 43 项、控件 15）。角色卡隐藏称号 / 徽记 / 未解锁杂项标签；难度卡隐藏徽章与锁图标，保留「需 N 胜解锁」文本。
 - **「更多」抽屉（第二层）**：`#titleMoreBtn` 点开 `#titleMorePanel`（默认 `hidden`，`screen.more-open`）；`#titleMoreExtra` 收纳 `#titleStats / #dailyAffixBar / #v30TitleProgress`，`#titleMoreGrid` 收纳 `titleTutorial / titleAch / titleCodex / titleGallery / titleTrials / titleHistory / statsBtn / titleSeed / v30EmberBtn / v27TitlePrologue / titleNotice`（11 个常驻入口）；每次回到标题 `resetTitleMoreUI()` 回到第一层；点遮罩 / `#titleMoreClose` / Esc 关闭并在面板内时把焦点还给 `#titleMoreBtn`。**DOM 仍在文档中，旧测试的 JS `.click()` 选择器全部可用，但 `#titleScreen.innerText` 不含隐藏抽屉文本**（断言词缀 / 统计请读对应节点 `textContent` 或先点开抽屉）。
-- **设置四页签**：`.settings-box` 内 `#v31SetTabs`（`role=tablist`，4 个 `.v31-set-tab[data-set-tab=graphics|audio|aux|adv]`，左右方向键切换）→ `#v26SetBlock` 内 `#v31SetPanes` 4 个 `.v31-set-pane[data-pane]`；`setTabActive` 同步 `on / aria-selected / tabindex / hidden`，默认 `graphics`。**画面**（主题 / 字号 / 高对比 / 折叠 `#v31FxFold`：视觉预设 + 5 特效开关 + 动画强度 + 体验快捷项 + 战斗演出预设与伤害合并，可见控件 7）；**音频**（场景音景 + 3 音量滑块 + 静音，5）；**辅助**（剧情文本速度 / 已读快进 / 折叠 `#v31KeyFold` 键位重绑 / 色盲，5）；**高级**（语言 / UI 缩放 / 折叠 `#v31CloudFold` 云端战绩，5）；每页可见控件 ≤8。页脚 `#v31SetReset`「恢复默认设置」：V26 默认 + V30 剧情默认 + 音量 .9/.8/.55 + 取消静音 / 动画 full / 语言 zh / 色盲关 / 缩放 1 / 云端关，调用 `persistSettings()`，**不删存档 / 成就 / 战绩**。`observeSettingsUI()` 监听 `body` 与 `#settings` class，语言切换与打开时重同步；`[data-v31-zh/en]` 文本由 `syncV31Text()` 替换（容器型按钮 / 页签条本身不可带该属性）。
+- **设置四页签**：`.settings-box` 内 `#v31SetTabs`（`role=tablist`，4 个 `.v31-set-tab[data-set-tab=graphics|audio|aux|adv]`，左右方向键切换）→ `#v26SetBlock` 内 `#v31SetPanes` 4 个 `.v31-set-pane[data-pane]`；`setTabActive` 同步 `on / aria-selected / tabindex / hidden`，默认 `graphics`。**画面**（主题 / 字号 / 高对比 / 折叠 `#v31FxFold`：视觉预设 + 5 特效开关 + 动画强度 + 体验快捷项 + 战斗演出预设与伤害合并，可见控件 7）；**音频**（场景音景 + 3 音量滑块 + 静音，5）；**辅助**（剧情文本速度 / 已读快进 / 折叠 `#v31KeyFold` 键位重绑 / 色盲，5）；**高级**（语言 / UI 缩放，5；§0.3 清理后顶部新增纯单机离线说明，无云端折叠）；每页可见控件 ≤8。页脚 `#v31SetReset`「恢复默认设置」：V26 默认 + V30 剧情默认 + 音量 .9/.8/.55 + 取消静音 / 动画 full / 语言 zh / 色盲关 / 缩放 1，调用 `persistSettings()`，**不删存档 / 成就 / 战绩**。`observeSettingsUI()` 监听 `body` 与 `#settings` class，语言切换与打开时重同步；`[data-v31-zh/en]` 文本由 `syncV31Text()` 替换（容器型按钮 / 页签条本身不可带该属性）。
 
 **界面口径（#17 战斗节奏与弹层布局，2026-12-21 晚）**
 
@@ -121,7 +121,7 @@ node --check src/core/v30-data.js src/ui/v30.js src/ui/v30-story.js
 
 **界面 / 规则口径（#19 / #24 / #23，2026-12-21 晚收口）**
 
-- **#19 英文通读（P2-05）**：`v30-data.js` 新卡补 `descEn / flavorEn / tagEn`，`render.js` 英文直出完整卡面 / 升级描述；`v30.js` 图鉴双语、`v31-story.js` `KICKER_EN`、`v30-story.js` `kickerEn / promptEn`、`i18n.js` `V30D` 自动合并、`rules.js` `veil_bound` 英文字段；`index.html` 云端行改「实验性 · 可选」并默认折叠；`theme-v30.css` 图鉴英文行不截断。专项：`tests/v31-en.test.js` 9 条、`tests/e2e-v31-en.js` 39 条、`tests/preview-v31-en.js` 20 张（输出 `../预览图/v3.0预览图/英文通读/`）。预算：`v30-data.js` ≤26 KB、`render.js` ≤106 KB、`v30-story.js` ≤64 KB。
+- **#19 英文通读（P2-05）**：`v30-data.js` 新卡补 `descEn / flavorEn / tagEn`，`render.js` 英文直出完整卡面 / 升级描述；`v30.js` 图鉴双语、`v31-story.js` `KICKER_EN`、`v30-story.js` `kickerEn / promptEn`、`i18n.js` `V30D` 自动合并、`rules.js` `veil_bound` 英文字段；`index.html` 云端行改「实验性 · 可选」并默认折叠（该行已在 §0.3 单机收口中整体删除，不加入联网功能）；`theme-v30.css` 图鉴英文行不截断。专项：`tests/v31-en.test.js` 9 条、`tests/e2e-v31-en.js` 39 条、`tests/preview-v31-en.js` 20 张（输出 `../预览图/v3.0预览图/英文通读/`）。预算：`v30-data.js` ≤26 KB、`render.js` ≤106 KB、`v30-story.js` ≤64 KB。
 - **#24 P1-04④ / 余烬残页 / §6.3 / RISK-06**：① 第 3 层精英前破甲保底：`v30-data.js` `ELITE_OATH_GIFT`（中英 3 选项 `keep_poying / keep_duanshi / temp_poying`）；`rules.js` `deckHasGuardBreak / needsEliteGuardBreakGift / applyEliteGuardBreakGift / removeTempBattleCards`（`run.eliteGiftLog` 同幕防重复，临时牌 `tempBattle:true` 战后移除）；`battle.js` `maybeOpenEliteGift` 在 `enterMapNode` 战前弹出 `#event`，`eventChoose / eventContinue / canEventOption` 支持 `special:'elite_gift'`，胜利结算移除临时牌。**rules.js 体积红线 153,600 B，当前 153,598 B（余 2 B）**。② 余烬残页：`V31Story.SHORT_STORY`（`embershort`「余烬短篇 · 钟楼下的约定 / The Promise Beneath the Belltower」4 段中英，3/3 解锁）；`a1_s5` `autoPage:'morn'` 进入即收录；`v30.js` 第三幕图鉴追加残页 3 条 + 短篇 1 条（act3 15→19 条，collection 17→18 条 / 6 牌背）及详情分支。③ 额外存档槽 / 牌背：`ember.js` `COSTS.slot=35 / back=20`、`extraSlot / cardBack` 状态与 `buyExtraSlot / buyCardBack / hasExtraSlot / hasCardBack`；`save.js` `SAVE_SLOT_KEYS[4]='cb.save.slot4.v1'`、`SAVE_SLOT_MAX=4`、`maxSaveSlots()`（旧测试默认仍 3 槽）；`meta.js` 动态槽位；`v25.js` 第 6 款牌背 `page`「余烬残页」+ `theme-v25.css` 皮肤；`v30.js` 余烬面板「额外存档槽与牌背」。④ RISK-06：`theme-v30.css` `@media (max-width:520px)` `.v31-tip` 改两行 grid、可滚动；`v30.js resetTips()` 清空队列 / 定时器。测试：`tests/v31-fixes.test.js` 10 条、`tests/e2e-v31-fixes.js` 15 条；旧基线 `v25-rules` 18 项 / 6 牌背、`e2e-v25` 32/32、`e2e-v31` 68/68。
 - **#23 sim.js 适配（BALANCE.md）**：`tests/sim.js` 接入 a1_s5 刻名 / 砸门守门怨灵战、`curatedFirstReward`、`veil_bound` 救 / 杀、#24 精英保底赠牌与临时牌清理、#18 `ambush / soulEater / bloodwail / waneBurn / bloodRitual(blockAllyPick lowest)` 与攻击附带 `alsoWeak / alsoVuln`；修复连携只加首段、`turnNo` 从 1 起、`act1EnergyBonus`；新增可选 `--ember=on` / `--blessing=hp|potion`。全量结果：**3 策略 × 24,000 = 72,000 局**（约 62.5 秒，超时 0），纯规则 greedy 全进阶 骑士 3.3% / 法师 7.2% / 使徒 6.7% / 行者 5.6%，A0 7.9 / 15.5 / 15.0 / 13.0；详见 `game/BALANCE.md`。
 - **#22 里程碑收口（2026-12-21 晚）**：`release-check.ps1` 全量 6/6 exit 0（`OK：v3.0.0 自检通过`）：`npm test` **273/273**、`e2e-fast` 7/7、`e2e-comprehensive` 78/78、`e2e-v2` 20/20、`e2e-v21` 49/49、`v21-a11y` 16/16、`pwa-v21` 10/10、`v21-touch` 6/6、`e2e-v22` 32 / `e2e-v23` 40 / `e2e-v24` 37 / `e2e-v25` 32 / `e2e-v26` 43 / `e2e-v27` 44 / `e2e-v30` 102 / `e2e-v31` 68 / `e2e-v31ui` 108 / `e2e-v31pace` 36 / `e2e-v31enemy` 20 / `e2e-v31en` 39 / `e2e-v31fix` 15、全量 `e2e` **342/342**。历史测试适配：`e2e.js`（敌 19、新数值 / 经济 / 首领遗物描述 / 每日轮换 / 图鉴 19 / 键盘与英文检查）、`e2e-v27` / `e2e-v30` / `e2e-v31-pace`（图鉴 15→19）、`e2e-v21-touch`（闭合 details 裁剪可见性 + `__CB_NO_STORY__`）。真实体验修复：切语言重绘战斗动态文案并二次同步 DOM；粗指针竖屏 `run-hud` 让出左右按钮列可换行（修复 500×900 HUD 热区压叠）。预览 `preview-v30` 38 张 + `preview-v31en` 20 张重拍 all clean；`desktop/build.ps1` 重建 `烬誓之旅.exe`（68,096 B），临时整包两阶段冒烟 phase1/phase2 均 PASS，前端 125/125 SHA-256 一致（`sw.js` 为浏览器 PWA 专用，未复制）；`烬誓之旅_PWA网页版_v3.0.0.zip` 重建（194 文件，35,310,145 B）；根目录开源文件 `LICENSE / LICENSE-ASSETS.md / README.md / .gitignore / .github/workflows/ci.yml`，`game/.github/workflows/ci.yml` 同步全量 342 与 273。历史边界：真实问卷 / 英语母语审校 / 真机帧率 / Tomcat+MySQL 联调 / Actions 远端触发未本地执行（不阻断）；Narrator 走查随后于 03 §0.10 完成。
@@ -133,7 +133,9 @@ cd game
 npm test                     # 273 条（14 套；v31-story 20 / v31-meta 14 / v31-enemy 6 / v31-en 9 / v31-fixes 10）
 npm run test:e2e:v30         # 102 条 v3.0 专项 E2E
 npm run test:e2e:v31         # 68 条 v3.1 规则 / 剧情 / 界面专项（含 K/L 段）
-npm run test:e2e:v31ui       # 108 条四档视口（1600×900 / 1366×768 / 500×900 / 360×640；V31UI_ONLY=360 只跑单视口）
+npm run test:e2e:v31ui       # 110 条四档视口（1600×900 / 1366×768 / 500×900 / 360×640；V31UI_ONLY=360 只跑单视口）
+npm run test:ui:v32          # 127 条 v3.2 四档视口审计
+node tests/preview-offline.js # 3 张单机收口设置高级页预览，输出 ..\预览图\单机去联网清理预览\
 npm run test:e2e:v31pace     # 36 条 #17 战斗节奏与弹层布局专项（1600×900 32 条 + 500×900 4 条）
 npm run test:e2e:v31enemy    # 20 条 #18 敌人机制下放专项（1600×900）
 npm run test:e2e:v31en       # 39 条 #19 英文通读专项
@@ -149,7 +151,24 @@ node scripts/font-floor.js --check
 - **#17 已验证（2026-12-21 晚）**：`npm test` **247/247**、`e2e-fast` 7/7、新增 `test:e2e:v31pace` **36/36**（1600×900 32 条 + 500×900 4 条：图鉴两栏 / 统计全屏与图表放大 / 试炼一屏 5 关 / 预设记忆与轻提示 / 敌方 1×≤2.5s 与 2×≤1s / 出牌合并 ≤4s / 跳过结算 / Boss 横幅 ≤600ms / 结局 ≤1.2s / 日志非模态）、`e2e-v30` **102/102**、`e2e-v31` **68/68**、`e2e-v31ui` **108/108**、`preview-v30` 38 张 all clean、`font-floor --check` 通过；**#17 定向回归**：`e2e-comprehensive` 78/78、`e2e-v23` 40/40、`e2e-v24` **37/37**（日志打开断言改为不抢焦点）、`e2e-v25` 32/32、`e2e-v26` 43/43、`e2e-v27` 44/44、`e2e-v2` 20/20。`e2e-v31-pace.js` / `test:e2e:v31pace` 已加入 `package.json`、`ci.yml`、`release-check.ps1`（未跑全量自检）。
 - **#18 已验证（2026-12-21 晚）**：`npm test` **273/273**（新增 `v31-enemy.test.js` 6 条）、`e2e-fast` 7/7、新增 `test:e2e:v31enemy` **20/20**（1600×900：熄灼 / 墓誓祭司 5 步仪轨含清灼痕与唤刃 / 泣血 HUD+药水 / 偷袭 / 噬魂 / 血月祭仪治疗+血纱护友 + 意图「护 8→友军」）、`e2e-v22` **32/32**（4 条旧数值断言适配 v3.1 平衡）、`e2e-v30` 102/102、`e2e-v31` 68/68、`e2e-v31ui` 108/108、`e2e-comprehensive` 78/78、`preview-v30` 38 张重拍 all clean、`font-floor --check` 通过（仅既有统计 2 处）。`e2e-v31-enemy.js` / `test:e2e:v31enemy` 已加入 `package.json`、`ci.yml`、`release-check.ps1`；预算 `rules.js` 148→156 KB、`battle.js` 100→104 KB。
 - **里程碑（2026-12-21 晚已完成）**：全量 E2E **342/342**、`release-check.ps1` 6 步通过；`sim.js` 72,000 局新基线写入 `game/BALANCE.md`；`preview-v30` 38 张 + `preview-v31en` 20 张重拍 all clean；exe 68,096 B 两阶段冒烟 PASS；PWA zip 重打；根目录 LICENSE / LICENSE-ASSETS / README / .gitignore / .github 已就绪。`03` §0.5–§0.9 记录完整过程（§0.9 为里程碑最终结果）；**§0.10 为随后完成的 Narrator 走查与补丁**。
-- **【未完成】真实环境项（非本地可验）**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率、Tomcat + MySQL 联调、GitHub Actions 远端实际触发（**Windows Narrator 全量走查已完成，见上 / 03 §0.10**）。评测方案 #16–#19/#24/#23/#22 本地范围已全部完成。
+- **【未完成】真实环境项（非本地可验）**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率（**Windows Narrator 全量走查已完成，见上 / 03 §0.10；GitHub Actions 已推送并远端触发，运行 #7 全部通过；Tomcat + MySQL 联调不加入——联网功能已移除，见 §0.3**）。评测方案 #16–#19/#24/#23/#22 本地范围已全部完成。
+
+---
+
+## 0.3 单机去联网清理（2026-12-22，现行最高优先）
+
+> 对外版本号保持 `3.0.0`，不提升版本号；本轮仅按迭代规则做本版代码、定向测试、受影响文档与本版预览，**不重建 exe / 不重打 PWA zip / 不跑全量 release-check / 全量 E2E / 历史专项 / 长局模拟 / 视觉矩阵**。
+
+- **硬约束（不加入联网功能）**：游戏为纯单机离线运行，**不加入**云端战绩开关、战绩自动上传、在线排行榜、云存档上传 / 下载、云端每日挑战、账号体系、联网埋点、任何 `fetch` / Cloud API；不部署服务器，不需要 Tomcat / MySQL / Servlet 后端。**保留**「在线 PWA 首次加载 / 更新」：仅用于本地部署后的安装与离线壳更新（`sw.js` 缓存名仍 `cb-shell-v3.0.0`，PRECACHE 129 项），不访问远程业务接口、不消耗额外云端资源。
+- **已删除文件**：`game/src/api.js`（`window.BattleApi`）、`game/server/` 全部（10 个文件：`CLOUD_CHECKLIST.md`、`README.md`、`db/schema.sql`、`pom.xml`、4 个 Servlet、`Db.java`、`web/WEB-INF/web.xml`）。
+- **已清理代码**：`rules.js normalizeSettings` 不再输出 `cloudEnabled / cloudNickname`（旧档旧字段安全忽略）；`save.js` 不再写云端字段、不再调用 `applyCloudSettings`；`battle.js` 删除 `submitCloudRun`；`flow/meta.js` 删除 5 个 cloud 状态与整段云端模块，仅保留 `currentDailyChallenge() { return RULES.dailyChallenge(null); }`，移除 `syncCloudDaily / cloudBoardOpen / applyCloudSettings` 与云端控件同步；`fx.js` 移除 `cloudBoardView`；`v26.js` 移除 Esc 关闭 `cloudBoardOpen`；`v30.js` 移除高级页云端行分拣、`v31CloudFold`、重置 `setCloud`，并在高级页顶部插入纯单机说明（不写进 i18n，使用 `data-v31-zh/en`）。
+- **已清理界面 / 样式**：`index.html` 删除 `#setCloudRow`、`#cloudBoardView`、`src/api.js`、云端事件监听与调试接口；`theme.css` 删除 `.set-row.set-cloud / #cloudStatus / #cloudBoardView / .cloud-board-*`，`theme-v21.css` 移除 `.cloud-board-list` 滚动条规则，`theme-v27.css` 移除 `.set-cloud` 响应式规则；`theme.css` 保留单机说明注释。高级页现为「顶部单机说明 → 语言 → 界面缩放 → 底部恢复默认说明 → 恢复默认 / 关闭」，仍 5 个可见控件，无空白孤行、无溢出；英文页无中文残留。
+- **文案口径**：`i18n.js` 删除云端词条，祝福文案去掉云端排行表述；`ember.js view` 注释去掉云端排行；高级页说明固定为：
+  - 中文：`纯单机离线运行：无账号、云存档或在线排行榜，全部数据保存在本机。`
+  - 英文：`Offline single-player: no account, cloud saves or online leaderboards; all data stays on this device.`
+- **测试口径**：`npm test` **273/273**（`v2-features` 删除 `require('../src/api.js')`，R7 改为单机收口静态断言；`rules` 深比较移除 cloud 字段；`comprehensive` 脚本顺序 14→13 并增补无 `api.js` / `server/` 与无云端入口断言；`v27-rules` PRECACHE 129；`pwa-v21` want 去 `api.js`；`v31-en` V31EN-08 改为静态无云端断言）；定向 E2E：`e2e-v2` **20/20**（R7 五条改为 DOM / API / 存储无云端断言，保持计数）、`e2e-v31-ui` **110/110**（每视口仍 27 条，高级页 marks 改为 `#langOpts` + `#scaleOpts`，折叠组仅 `v31FxFold / v31KeyFold` 并断言无云端入口）、`e2e-v31-en` **39/39**（EN-08～10 改为单机收口三条，英文无 CJK）、`e2e-v31-fixes` **15/15**、`e2e-fast` **7/7**、`pwa-v21` **10/10**（PRECACHE 129 含 95 美术）、`ui-v32-audit` **127/127**、`e2e-v21` **49/49**。
+- **本版预览**：`node tests/preview-offline.js` 输出 `预览图/单机去联网清理预览/` 3 张：`01_settings-adv-1600.png`、`02_settings-adv-500.png`、`03_settings-adv-en-1600.png`。几何：1600 面板 1180×324、高级面板 1124×180；500 面板 480×287 @ (10,307)、高级面板 460×158；三档 `boxOverflow` / `paneOverflow` 均为 0、`docOverflowX=false`、`leaked=[]`。
+- **工程同步**：`package.json` description 改为纯单机；`scripts/release-check.ps1` 语法列表移除 `src/api.js`，并新增检查 `src/api.js` / `server/` 不存在与 `index.html` 不含 `api.js` / 云端入口；`game/README.md` / `game/RELEASE.md` / `game/网页端使用说明.txt` / `desktop/README.md` / 根 `README.md` 同步为不加入联网功能口径。发布物 `发布物/烬誓之旅_PWA网页版_v3.0.0.zip` 与 `烬誓之旅/` 桌面版仍为上一里程碑打包，按约定待版本末期重建 / 重打；源码 `game/` 为最新纯单机版。
 
 ---
 
@@ -158,7 +177,7 @@ node scripts/font-floor.js --check
 - **读什么**：改规则 / 数值 / 数据先读 01 §0.2、§0.3、§3、§10 与本文 §0.2（优先）、§0.1、§5；改界面读本文 §6；改测试读本文 §9 与 03 §0 / §0.5；查历史只读 03 §6。
 - **文档优先级**：`01 事实与数据 > 02 现行规范（§0.2 续修 > §0.1 v3.0 > 正文） > 03 测试报告（§0 / §0.5） > 03 §6 历史归档`；冲突以高优先级为准。
 - **当前版本**：v3.0.0（含 v3.1 续修）；角色 4 / 卡 53 / 敌 19 / 遗物 16 / 药水 7 / 成就 38 / 试炼 5 / 三幕 / 4 支线 / 4 结局。旧 37 卡 / 12 敌 / 3 角色 / 旧遗物药水事件基础数值与种子 12345 冻结（v3.1 例外见 §0.2）。
-- **不做**：v3.0 之后规划与特性；进阶 6–10 未启用（上限仍为 5）；试炼占位「双生镜像 / 精简牌组」不可进入；生产后端运维、账号 / 付费 / 在线 PvP、第三方框架重写。
+- **不做**：v3.0 之后规划与特性；**不加入联网功能**（云端战绩 / 排行榜 / 云存档 / 云端每日挑战 / 账号 / 联网埋点 / 后端部署均已下线，见 §0.3）；进阶 6–10 未启用（上限仍为 5）；试炼占位「双生镜像 / 精简牌组」不可进入；付费 / 在线 PvP、第三方框架重写。
 - **维护**：新规则 / 新设定先写 01 数据表与本节规范并补用例；长篇实现过程与旧版本细节只进 04，不往主文档回灌；不保留已实装功能的“未来规划”表述。
 
 ---
@@ -167,36 +186,36 @@ node scripts/font-floor.js --check
 
 | 项 | 现状 |
 |---|---|
-| 可运行产物 | 网页单机 `game\index.html`（**123,286 字节 ≤184,320 红线（180 KB），余 61,034 字节**）+ 分层 CSS（`theme.css`、`theme-v21`～`v27`、`theme-v30.css`）+ `src/` 脚本；双击即玩、无构建、无外网请求。Windows 单机 `烬誓之旅\烬誓之旅.exe`（68,096 B，前端 125/125 SHA-256 一致）与 PWA 离线包 `发布物\烬誓之旅_PWA网页版_v3.0.0.zip`（195 文件，按最终源码 + Narrator 补丁重建）。 |
-| 技术栈与加载顺序 | 原生 HTML/CSS/JS；`theme.css → theme-v21.css → … → theme-v27.css → theme-v30.css → v30-data.js → rules.js → ember.js → save.js → audio.js → api.js → render.js → fx.js → i18n.js → input.js → flow/meta.js → flow/battle.js → ui/v24.js → v25.js → v26.js → v27.js → v30-story.js → v31-story.js → v30.js → index.html 内联主脚本`；音效 / BGM / 场景音景 WebAudio 实时合成。 |
-| 版本 | `package.json` 3.0.0；01 v5.6 / 02 v12.2 / 03 v6.6（原 04 / 05 / 06 原文在项目 `文档\`）；`cb-shell-v3.0.0`（126 项 = 31 核心壳 + 95 美术）；根目录已就绪 `LICENSE`（MIT）/ `LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）/ `README.md` / `.gitignore` / `.github/workflows/ci.yml`。 |
+| 可运行产物 | 网页单机 `game\index.html`（**120,622 字节 ≤184,320 红线（180 KB），余 63,698 字节**）+ 分层 CSS（`tokens.css`、`components.css`、`theme.css`、`theme-v21`～`v27`、`theme-v30.css`）+ `src/` 脚本；双击即玩、无构建、无外网请求。Windows 单机 `烬誓之旅\烬誓之旅.exe`（旧里程碑 68,096 B，按约定待版本末期重建）与 PWA 离线包 `发布物\烬誓之旅_PWA网页版_v3.0.0.zip`（旧里程碑 195 文件，待版本末期重打）；源码 `game/` 已是最新纯单机版。 |
+| 技术栈与加载顺序 | 原生 HTML/CSS/JS；`tokens.css → theme.css → theme-v21.css → … → theme-v27.css → theme-v30.css → components.css → v30-data.js → rules.js → ember.js → save.js → audio.js → render.js → fx.js → i18n.js → input.js → flow/meta.js → flow/battle.js → ui/v24.js → v25.js → v26.js → v27.js → v30-story.js → v31-story.js → v30.js → v32-ui.js → index.html 内联主脚本`（**无 `api.js`**）；音效 / BGM / 场景音景 WebAudio 实时合成。 |
+| 版本 | `package.json` 3.0.0；01 v5.7 / 02 v12.3 / 03 v6.8（原 04 / 05 / 06 原文在项目 `文档\`）；`cb-shell-v3.0.0`（**129 项 = 34 核心壳 + 95 美术**）；根目录已就绪 `LICENSE`（MIT）/ `LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）/ `README.md` / `.gitignore` / `.github/workflows/ci.yml`。 |
 | 内容规模 | **4 角色**（烬誓骑士 78 HP / 灰烬法师 80 HP / 骸骨使徒 63 HP / 灰烬行者 70 HP）、6 档进阶（0–5，`ASCENSION_LADDER`）、**三幕各 7 层 17 节点**（第三幕含 4 支线）、**53 卡**（旧 37 + 新 16）、**19 敌人**（旧 12 + 新 6，含三阶段无昼之王 260 HP）、**16 遗物**（12 普通 + 4 首领）、**7 药水**、第三幕 5 事件、**38 成就**（4 分组）、17 项收藏外观、**5 试炼 + 2 占位**、**4 支线 + 4 结局**、**8 页图鉴**（卡 53 / 遗物 16 / 药水 7 / 敌 19 / 关键词 5 / 角色 4 / 收藏 18 / 剧情与结局 19 条）、历史 v3 20 局、每日 A0–A2 + 三角色轮换 + 5 取 3 词缀、存档槽 3 + 可购第 4 槽、`cb.story.v1` / `cb.story.act3.v1` / `cb.story.v31.v1` / `cb.ember.v1` / `cb.tips.v1`。 |
-| 测试基线 | **里程碑最终（2026-12-21 晚）**：`release-check.ps1` 全量 6/6 exit 0（`OK：v3.0.0 自检通过`）；`npm test` **273/273**（14 套）；`e2e-fast` 7；`comprehensive` 78；`v2` 20；`v21` 49；`a11y` 16；`pwa` 10；`touch` 6/6 状态；`v22` 32；`v23` 40；`v24` 37；`v25` 32；`v26` 43；`v27` 44；`v30` 102；`v31` 68；`v31ui` 108；`v31pace` 36；`v31enemy` 20；`v31en` 39；`v31fix` 15；全量 `e2e` **342/342**；`preview-v30` 38 张 + `preview-v31en` 20 张 all clean；`sim.js` 72,000 局新基线写入 `BALANCE.md`。详见 §0.2 与 03 §0.9。 |
+| 测试基线 | **单机收口（2026-12-22）**：`npm test` **273/273**；`e2e-fast` 7；`e2e-v2` 20；`e2e-v31-ui` **110**；`e2e-v31-en` 39；`e2e-v31-fixes` 15；`pwa` 10（PRECACHE 129）；`ui-v32-audit` 127；`e2e-v21` 49。**里程碑历史基线（2026-12-21 晚）**：`release-check.ps1` 全量 6/6 exit 0；`comprehensive` 78；`a11y` 16；`touch` 6/6 状态；`v22` 32；`v23` 40；`v24` 37；`v25` 32；`v26` 43；`v27` 44；`v30` 102；`v31` 68；`v31pace` 36；`v31enemy` 20；全量 `e2e` **342/342**；`preview-v30` 38 张 + `preview-v31en` 20 张 all clean；`sim.js` 72,000 局新基线写入 `BALANCE.md`。详见 §0.3、§0.2 与 03 §0.9 / §10。 |
 | 素材 | 95 资源：背景 1（+`demon.png` 1）；角色立绘 4（含 `ash_wanderer.png`）；敌人立绘 19 名（含 `noctking_p1/p2/p3`）；卡图 53（**统一 768×768 WebP 纯插画**，v3.0 16 新卡图为 AI 重绘）；`assets/story/` 15 张（幕间 3 张 1024×576 + 第三幕 / 支线 / 结局 12 张 1280×720）；PWA 图标 192/512。 |
 
 ### 1.1 目录与脚本（`game/`）
 
 ```text
 game/
-├─ index.html            界面壳 + 内联主脚本（123,286 字节 ≤184,320；v3 新 DOM 由 v30.js / v30-story.js / v31-story.js 动态注入）
-├─ manifest.webmanifest + sw.js  cb-shell-v3.0.0；PRECACHE 126（31 核心壳含 theme-v30.css / v30-data.js / ember.js / v30.js / v30-story.js / v31-story.js + 95 美术）
+├─ index.html            界面壳 + 内联主脚本（120,622 字节 ≤184,320；v3 新 DOM 由 v30.js / v30-story.js / v31-story.js 动态注入）
+├─ manifest.webmanifest + sw.js  cb-shell-v3.0.0；PRECACHE 129（34 核心壳含 theme-v30.css / v30-data.js / ember.js / v30.js / v30-story.js / v31-story.js / v3.2 精修资源 + 95 美术；已移除 api.js）
 ├─ src/core/rules.js     规则与数值唯一来源（零 DOM，Node 可 require）；src/core/v30-data.js  v3 纯数据（UMD）；src/core/ember.js  v3.1 余烬残忆 / 祝福；src/core/save.js
-├─ src/flow/meta.js      标题 / 设置 / 图鉴 / 成就 / 历史 / 种子 / 云端；src/flow/battle.js  战斗 / 结算 / 奖励 / 牌堆 / 退出 / 余烬 / 剧情节拍
-├─ src/ui/               render.js · fx.js · i18n.js · input.js · v24.js～v27.js · v30.js · v30-story.js · v31-story.js · theme*.css
-├─ src/audio/audio.js · src/api.js
+├─ src/flow/meta.js      标题 / 设置 / 图鉴 / 成就 / 历史 / 种子（纯单机，无联网模块）；src/flow/battle.js  战斗 / 结算 / 奖励 / 牌堆 / 退出 / 余烬 / 剧情节拍
+├─ src/ui/               render.js · fx.js · i18n.js · input.js · v24.js～v27.js · v30.js · v30-story.js · v31-story.js · v32-ui.js · theme*.css / tokens.css / components.css
+├─ src/audio/audio.js    （不包含 src/api.js；不加入联网功能）
 ├─ assets/               bg_hall.jpg · 立绘 4 · enemies/*.png（含三阶段）· cards/*.webp×53（768×768）· story/*.webp×15 · icon-192/512.png
 ├─ tests/                白盒 273（rules 90 + comprehensive 26 + v2 6 + v22 9 + v23 14 + v24 5 + v25 9 + v26 10 + v27 10 + v30 34 + v31-story 20 + v31-meta 14 + v31-enemy 6 + v31-en 9 + v31-fixes 10）
 │                        + e2e.js(342) · e2e-fast(7) · e2e-comprehensive(78) · e2e-v2(20) · e2e-v21(49) · a11y(16) · pwa(10) · touch(6 状态)
-│                        + e2e-v22(32) · e2e-v23(40) · e2e-v24(37) · e2e-v25(32) · e2e-v26(43) · e2e-v27(44) · e2e-v30(102) · e2e-v31(68) · e2e-v31-ui(108)
+│                        + e2e-v22(32) · e2e-v23(40) · e2e-v24(37) · e2e-v25(32) · e2e-v26(43) · e2e-v27(44) · e2e-v30(102) · e2e-v31(68) · e2e-v31-ui(110) · ui-v32-audit(127)
 │                        + e2e-v31-pace(36) · e2e-v31-enemy(20) · e2e-v31-en(39) · e2e-v31-fixes(15)
-│                        + serve-game.js · visual-v21.js · preview-v21～v30.js · preview-v31-en.js · sim.js · BALANCE.md
-├─ scripts/release-check.ps1 · font-floor.js · gen-v30-assets.py · server/（可选后端骨架）· README.md · RELEASE.md · BALANCE.md · .github/workflows/ci.yml
+│                        + serve-game.js · visual-v21.js · preview-v21～v30.js · preview-v31-en.js · preview-offline.js · sim.js · BALANCE.md
+├─ scripts/release-check.ps1 · font-floor.js · gen-v30-assets.py · README.md · RELEASE.md · BALANCE.md · .github/workflows/ci.yml（**无 server/**）
 └─ package.json          version 3.0.0；test / test:e2e / test:e2e:fast / test:e2e:comprehensive / test:e2e:v2 / test:e2e:v21 / test:e2e:v21:a11y / test:e2e:v21:pwa / test:e2e:v21:touch / test:e2e:v22 / test:e2e:v23 / test:e2e:v24 / test:e2e:v25 / test:e2e:v26 / test:e2e:v27 / test:e2e:v30 / test:e2e:v31 / test:e2e:v31ui / test:e2e:v31pace / test:e2e:v31enemy / test:e2e:v31en / test:e2e:v31fix / test:preview:v23～v30 / test:preview:v21 / test:preview:v31en / test:visual:v21 / sim
 ```
 
-> 注：以上计数以 03 §0.9 里程碑最终结果为准；v30 为 102，v31 为 68，v31ui 为 108（四档视口），v31pace 36，v31enemy 20，v31en 39，v31fix 15，全量 e2e 342。
+> 注：里程碑最终结果以 03 §0.9 为准；单机收口（2026-12-22）以 03 §10 为准：`e2e-v2` 20（R7 改为单机收口五条）、`e2e-v31-ui` **110**，`e2e-v31-en` **39**（EN-08～10 单机收口）、`e2e-v31-fixes` 15、`pwa-v21` 10（PRECACHE 129）、`ui-v32-audit` 127，其他未动专项沿用里程碑计数。
 
-**预览图与验收清单**：当前预览统一放 `..\预览图\v3.0预览图\`（38 张）+ `..\预览图\v3.0预览图\英文通读\`（20 张）；旧版 v2.1（40 文件）、v2.3–v2.7（v2.5 14 / v2.6 13 / v2.7 18 张）已归档到 `..\发布物\历史预览图_v2.0-v2.7.zip`（145 文件，含 v2.0 / v2.2 / 归档预览图）；项目根目录不再保留旧版预览文件夹。验收清单见 `..\文档\现行文档\03_全面测试报告_卡牌战斗.md` §1–§2 / §0.9；云端联调见 `game/server/CLOUD_CHECKLIST.md`。
+**预览图与验收清单**：当前预览：`..\预览图\v3.0预览图\`（38 张）+ `..\预览图\v3.0预览图\英文通读\`（20 张）+ `..\预览图\v3.2界面精修预览\`（13 张）+ `..\预览图\单机去联网清理预览\`（3 张，`tests/preview-offline.js`）；旧版 v2.1（40 文件）、v2.3–v2.7（v2.5 14 / v2.6 13 / v2.7 18 张）已归档到 `..\发布物\历史预览图_v2.0-v2.7.zip`（145 文件，含 v2.0 / v2.2 / 归档预览图）；项目根目录不再保留旧版预览文件夹。验收清单见 `..\文档\现行文档\03_全面测试报告_卡牌战斗.md` §1–§2 / §0.9 / §10；**不加入联网功能，无云端联调清单**。
 
 ---
 
@@ -208,9 +227,9 @@ game/
 
 ### 2.2 范围与不做清单
 
-- **做（已全部实装）**：标题选角 / 难度 / 每日 → 三幕分支地图（含第三幕支线）→ 战斗（单敌 / 多敌编队、4 角色、53 卡、19 敌、三阶段首领、意图数值与阶段条）→ 奖励（首战策展三选一 + 第 3 层精英保底）/ 遗物 16 / 药水 7（保底）/ 商店 / 篝火 / 奇遇 / 升级 / 删牌 → 38 成就 / 8 页图鉴（剧情 19 条）/ 18 收藏外观 / 5 试炼 / 历史 v3 统计 / 存档槽 3 + 可购第 4 槽 / 导入导出 / 每日轮换词缀 / 4 步引导 / 微教学 / 余烬残忆与祝福 → 设置（音量、动画、中英、色盲、缩放、主题、字号、键位、剧情速度）→ 可选 Servlet 后端（默认关闭）→ Windows `.exe` 与 PWA。
+- **做（已全部实装）**：标题选角 / 难度 / 每日 → 三幕分支地图（含第三幕支线）→ 战斗（单敌 / 多敌编队、4 角色、53 卡、19 敌、三阶段首领、意图数值与阶段条）→ 奖励（首战策展三选一 + 第 3 层精英保底）/ 遗物 16 / 药水 7（保底）/ 商店 / 篝火 / 奇遇 / 升级 / 删牌 → 38 成就 / 8 页图鉴（剧情 19 条）/ 18 收藏外观 / 5 试炼 / 历史 v3 统计 / 存档槽 3 + 可购第 4 槽 / 导入导出 / 每日轮换词缀 / 4 步引导 / 微教学 / 余烬残忆与祝福 → 设置（音量、动画、中英、色盲、缩放、主题、字号、键位、剧情速度；无任何云端控件）→ 纯单机（不加入联网功能，无后端）→ Windows `.exe` 与本地 PWA。
 - **v3.0 新增内容**：见 §0.1、01 §0.2 与 01 §11–§14；**v3.1 续修与 #19/#24/#23/#22 里程碑内容**：见 §0.2、01 §0.3 与 03 §0.9。旧 v2.1–v2.7 的逐版本功能清单只在 03 §6.1 与 01 §10 保留摘要，不再在本文重复。
-- **不做**：生产环境后端部署与运维（`server/` 仅骨架）、强制联网 / 账号体系、抽卡养成、付费 / 广告、在线 PvP、第三方框架重写；评测方案第 4/5 章、联网埋点、商业化与云排行；进阶 6–10 未启用（上限 5）；试炼「双生镜像 / 精简牌组」占位不可进入；不包含任何 v3.0 之后规划或特性（评测方案 #16–#19/#24/#23/#22 本地范围已全部完成）。
+- **不做**：**不加入联网功能**（云端战绩 / 排行榜 / 云存档 / 云端每日挑战 / 账号体系 / 联网埋点 / 后端部署均已下线，`src/api.js` 与 `server/` 已删除，见 §0.3）；抽卡养成、付费 / 广告、在线 PvP、第三方框架重写；评测方案第 4/5 章、商业化与云排行；进阶 6–10 未启用（上限 5）；试炼「双生镜像 / 精简牌组」占位不可进入；不包含任何 v3.0 之后规划或特性（评测方案 #16–#19/#24/#23/#22 本地范围已全部完成）。
 - **严禁做进游戏的视频叠层**：评测标题卡、弹幕、UP 水印、播放器 UI、录屏浮标、手绘箭头、「横屏 / 竖屏」「✓ 适配正常」后期字幕、手牌区放大运镜（见 01 §1）。
 
 ### 2.3 验收标准（现行 v3.0.0）
@@ -220,27 +239,27 @@ game/
 | 规则与数值 | 种子 12345 与结算顺序 / RNG 不变；v3 灼痕 / 引爆 / 余烬护盾 / 碎盾、无昼之王三阶段、结局判定、支线门槛、38 成就、历史 / 统计筛选、旧档兼容；v3.1 余烬残忆 / 祝福 / 新进阶阶梯 / 每日轮换 / 首战策展 / 药水保底 / 经济数值 / 第一幕调整 / 精英保底 / 余烬残页 / 额外槽位牌背；#18 池敌独有规则 / 墓誓祭司步进仪轨 / 血月祭仪变体 / 每幕小队 / 泣血治疗减半 | `npm test` **273/273**（14 套，含 v31-en 9 + v31-fixes 10） |
 | 核心与全量交互 | 标题 4 角色、三幕地图、战斗 / 奖励 / 商店 / 篝火 / 奇遇 / 图鉴 8 页签 / 成就 38 / 历史统计 / 存档槽 3+1 / 每日 / 引导 / 设置 / 退出续局，全程零运行期错误 | `test:e2e:fast` 7/7；`test:e2e:comprehensive` 78/78；全量 `test:e2e` **342/342**（里程碑最终） |
 | v3.0 专项 | 灰烬行者选角与锁定、第三幕 17 节点与支线、4 旁白、终局 4 结局（含隐藏「彼岸无王」）、剧情图鉴 19 条、标题进度板与 3.0.0 公告、HUD 护盾 / 灼痕 / 阶段条 / 新机制音画、历史 `endingId / sideDone`、`cb.story.act3.v1`、中英无 CJK | `test:e2e:v30` **102/102**；`test:preview:v30` 38 张 all clean |
-| v3.1 专项 | 第一 / 二幕剧情、第三幕支线重排、视角层、余烬残忆与祝福、灰烬行者解锁、每日轮换、38 成就、微教学、意图详情、阶段条、字号下限、四档视口布局、战斗节奏、敌人机制、英文通读、精英保底 / 残页 / 牌背 / 窄屏气泡 | `test:e2e:v31` **68/68**；`v31ui` **108/108**；`v31pace` **36/36**；`v31enemy` **20/20**；`v31en` **39/39**；`v31fix` **15/15**；`font-floor.js --check` |
+| v3.1 专项 | 第一 / 二幕剧情、第三幕支线重排、视角层、余烬残忆与祝福、灰烬行者解锁、每日轮换、38 成就、微教学、意图详情、阶段条、字号下限、四档视口布局、战斗节奏、敌人机制、英文通读、精英保底 / 残页 / 牌背 / 窄屏气泡 | `test:e2e:v31` **68/68**；`v31ui` **110/110**；`v31pace` **36/36**；`v31enemy` **20/20**；`v31en` **39/39**；`v31fix` **15/15**；`ui:v32` **127/127**；`font-floor.js --check` |
 | 旧版回归 | 各版本流程无回归；v2.4 / v2.5 / v2.6 / v2.7 改样式后触屏 44px 与既有选择器契约不回归 | 里程碑：`v2` 20、`v21` 49、`a11y` 16、`pwa` 10、`touch` 6/6、`v22` 32、`v23` 40、`v24` 37、`v25` 32、`v26` 43、`v27` 44 全部通过 |
-| 界面与可访问性 | 1600×900 / 1366×768 / 500×900 / 360×640 不溢出 / 不重叠；中英切换无 CJK；色盲 / 缩放 / 动画三档 / 减少动态 / 键盘焦点闭圈 / aria-live 正常；全站字号 ≥12px；粗指针竖屏 HUD 不与固定按钮压叠 | `e2e-v31ui` 108/108；里程碑 `a11y` 16、`touch` 6/6（含 `theme-v21.css` 粗指针 `run-hud` 让位修复） |
+| 界面与可访问性 | 1600×900 / 1366×768 / 500×900 / 360×640 不溢出 / 不重叠；中英切换无 CJK；色盲 / 缩放 / 动画三档 / 减少动态 / 键盘焦点闭圈 / aria-live 正常；全站字号 ≥12px；粗指针竖屏 HUD 不与固定按钮压叠 | `e2e-v31ui` 110/110；里程碑 `a11y` 16、`touch` 6/6（含 `theme-v21.css` 粗指针 `run-hud` 让位修复）；单机收口后高级页 1600 / 500 / 英文三档预览复核通过（`预览图/单机去联网清理预览/`） |
 | 数值平衡 | `tests/sim.js` 默认三策略 72,000 局（3 × 24,000），超时 0；纯规则 greedy 全进阶 骑士 3.3% / 法师 7.2% / 使徒 6.7% / 行者 5.6%；A0 7.9 / 15.5 / 15.0 / 13.0；`--ember=on` / `--blessing=hp` 对比与节点通关率详见 `game/BALANCE.md` | `BALANCE.md` 2026-12-21 新基线（指纹 `sha256:a5f2109e96933043`） |
-| 资源、文档与发布物 | 95 资源；`index.html` 123,286 ≤184,320；SW 126 项；`preview-v30` 38 张 + `preview-v31en` 20 张；exe 68,096 B（Narrator 补丁后重建，未复跑冒烟）；PWA zip 195 文件；01 v5.6 / 02 v12.2 / 03 v6.6 / README / RELEASE / BALANCE 已同步；根目录 LICENSE / LICENSE-ASSETS / README / .gitignore / .github | `release-check.ps1` 全量 6/6 exit 0（§0.9 基线）；`e2e-v31narrator` 14/14；03 §0.10 |
-| 未执行环境项 | 真实试玩问卷样本、英语母语审校、Tomcat 9 + MySQL 8 联调、GitHub Actions 远端实际触发、真实手机 / 平板与低端真机帧率（Windows Narrator 全量走查已完成，03 §0.10） | 沿用历史记录，不阻断单机开源交付 |
+| 资源、文档与发布物 | 95 资源；`index.html` 120,622 ≤184,320；SW 129 项（已移除 `api.js`）；`preview-v30` 38 张 + `preview-v31en` 20 张 + v3.2 13 张 + 单机收口 3 张；exe 68,096 B（旧里程碑，待版本末期重建）；PWA zip 旧里程碑 195 文件（待版本末期重打）；01 v5.7 / 02 v12.3 / 03 v6.8 / 05 验收清单 / README / RELEASE / BALANCE 已同步；根目录 LICENSE / LICENSE-ASSETS / README / .gitignore / .github | 单机定向测试见 §0.3 与 03 §10；`e2e-v31narrator` 14/14；03 §0.10 |
+| 未执行 / 不加入项 | 未执行：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率（Windows Narrator 已完成；GitHub Actions 已推送并远端触发，运行 #7 全部通过）。**不加入**：Tomcat 9 + MySQL 8 联调与任何联网功能（已移除，见 §0.3） | 沿用历史记录，不阻断单机开源交付 |
 
 ---
 
 ## 3. 硬规则与关键约束
 
-- **规则层纪律**：`src/core/rules.js` 是数值唯一来源且零 DOM（禁止读取 `document` / `window`）；`v30-data.js` 只放纯数据；界面不写魔法数字。DOM 渲染进 `render.js`，声音进 `audio.js`，特效进 `fx.js`，存档 / 设置进 `save.js`，输入进 `input.js`，翻译进 `i18n.js`，可选接口进 `api.js`，元进度流程进 `flow/meta.js`，战斗流程进 `flow/battle.js`，`index.html` 只保留界面壳与装配。
+- **规则层纪律**：`src/core/rules.js` 是数值唯一来源且零 DOM（禁止读取 `document` / `window`）；`v30-data.js` 只放纯数据；界面不写魔法数字。DOM 渲染进 `render.js`，声音进 `audio.js`，特效进 `fx.js`，存档 / 设置进 `save.js`，输入进 `input.js`，翻译进 `i18n.js`，元进度流程进 `flow/meta.js`，战斗流程进 `flow/battle.js`，`index.html` 只保留界面壳与装配（**不加入联网功能：无 `api.js` / 无 `fetch` / 无后端**）。
 - **已冻结内容（只做加法）**：旧 11 卡 A/B 数值、骸骨魔王七步意图、牌名 / 效果 / 风味 / 招式名 / 按钮 / 标签等界面原文案；旧种子 `12345` 保持单敌旧分布与数值；旧 37 卡 / 12 敌 / 3 角色 / 旧遗物药水事件基础数值不改。**v3.1 例外（已获准）**：第一幕 3 敌（幽铠守卫 80HP / 莫尔葛 168HP / 薇尔移第二幕）、灵泉涌动 / 灵魂汲取 / 破甲重刺、进阶阶梯、经济与掉落、灰烬行者解锁条件（见 §0.2）。
 - **运行形态**：纯经典脚本（`file://` 可运行，不用 ES Module / 构建工具 / 外链）；核心游玩不请求外网；新增脚本 / 样式必须同步 `index.html` 加载顺序、`sw.js` PRECACHE 与 `scripts/release-check.ps1` 语法 / 存在检查。
-- **文件规模**：`index.html` ≤**180 KB（184,320 B，v3.1 上调 50%）**、任意单文件 ≤150 KB（`index.html` 例外 180 KB）；当前 `index.html` **123,286 字节**（余 61,034）；v3 新样式写 `theme-v30.css`，逻辑写 `src/ui/v30.js` / `v30-story.js` / `v31-story.js`，**禁止**继续向 `index.html` 堆叠标签 / 文本 / 样式；字号不得低于 12px（`node scripts/font-floor.js --check`）。
+- **文件规模**：`index.html` ≤**180 KB（184,320 B，v3.1 上调 50%）**、任意单文件 ≤150 KB（`index.html` 例外 180 KB）；当前 `index.html` **120,622 字节**（余 63,698）；v3 新样式写 `theme-v30.css`，逻辑写 `src/ui/v30.js` / `v30-story.js` / `v31-story.js`，**禁止**继续向 `index.html` 堆叠标签 / 文本 / 样式；字号不得低于 12px（`node scripts/font-floor.js --check`）。
 - **界面层级契约**：标题 `#titleScreen` 1040 < 主菜单弹层 1050 < 设置 `.settings-view` 1060 < 退出确认 `#exitView` 1070 < 过场演出 1080；v3 公告 / 剧情浮层按其 CSS 层级，不得压过 `#exitView` 或遮住关键按钮；基础样式必须在主题覆盖层之前。
 - **弹层与焦点契约**：弹层打开时焦点移入、`Tab` 循环、关闭归还触发按钮；`Esc` 优先关当前子流程，退出确认一律等价「继续游戏」；`#pileView` 只读不改牌序；空药水槽 `data-potion-empty`，不可用原因 `data-reason` + `.card-reason`。
 - **性能与动效契约**：动画强度 `full / lite / off` 与 `prefers-reduced-motion` 打通；`full` 标题粒子 ≤60、`lite` ≤24、`off` = 0；同屏飘字上限 12；页面隐藏或弹层 / 结算打开时暂停环境 `requestAnimationFrame`；大范围 `backdrop-filter` 已降级，转场可跳过。
 - **舞台立绘契约**：`#playerActor img` 由 `render.js` `syncPlayerActor(S)` 按 `S.player.portrait / charId` 同步 `src / alt / data-char`，不得写死单一角色立绘；新角色同步加入 `fx.js` `preloadPortraits`。
 - **多敌约束**：`enemies[]` 为多敌状态并保留 `enemy === enemies[0]` 别名；仅偶数种子 `kind === 'battle'` 启用编队；召唤上限 1 只 / 敌（v3 无昼之王 `maxMinions=2` 例外）、场上最多 5 敌、满场 +6 护甲；范围牌 `aoe: true` 对全部存活敌人结算；死亡目标跳过且不重复结算；奇数种子 12345 单敌冻结。
-- **可选后端约束**：`BattleApi` 默认关闭；仅 `enabled && nickname && http(s) && fetch` 可用，`file://` / exe 自动禁用；3.5s 超时；失败 / 非 2xx / 异常静默返回 null/false，不 throw、不阻塞本地游玩与存档。
+- **单机去联网约束（§0.3）**：**不加入联网功能**；禁止新增 `fetch` / `XMLHttpRequest` / WebSocket / 远程字体 / CDN / 云 API 调用；禁止恢复 `src/api.js`、`server/`、云端战绩、排行榜、云存档、云端每日挑战或账号入口；`normalizeSettings` 不得再输出 `cloudEnabled / cloudNickname`，旧存档旧字段静默忽略；本地存档、本地每日挑战、本地记录与本地部署 PWA 首次加载 / 更新保持原有逻辑。
 - **存档兼容**：`cb.save.v1` 保持 `schemaVersion: 2`；`cb.history.v1` 为 version 3（v3 增 `endingId / sideDone`）并兼容 v1/v2；旧档 / 损坏档 / 缺字段自动回落默认；`localStorage` 不可用静默降级；随机全部由种子确定性驱动（`mulberry32`）。
 - **文案与资源**：新增界面文本同步 `i18n.js` 中英词条，切英文无 CJK 残留、切回中文完整还原（含 `data-reason` 属性）；卡图统一 `.webp`；资源全部本地，新增资源同步 `sw.js` PRECACHE。
 - **流程纪律**：任何视频没有的新设定先进 01 §10、§0.3 与本文 §0.1 / §0.2 / §10 决策表，写清默认值与切换方式，不能只存在于代码里；不得加入 v3.0 之后的内容。
@@ -254,7 +273,7 @@ game/
 | 文件 | 职责 | 关键入口 |
 |---|---|---|
 | `index.html` 主脚本 | 界面壳与装配、共享状态、输入 / 弹层调度与 `__battle` 适配 | `bootWithSave / showTitleScreen / startFromTitle / startRun`；流程函数合并到 `__battle` |
-| `src/flow/meta.js` | 标题、选角、设置、图鉴、成就、历史、自定义种子、云端排行榜、继续征程 | `window.BattleFlowMeta` |
+| `src/flow/meta.js` | 标题、选角、设置、图鉴、成就、历史、自定义种子、本地每日挑战、继续征程（纯单机，无联网模块） | `window.BattleFlowMeta` |
 | `src/flow/battle.js` | 战斗流程、回合结算、奖励、牌堆查看、退出确认、v3 第三幕节点 / 支线 / 终局 | `window.BattleFlowBattle`；`openPileView / closePileView` |
 | `rules.js` + `v30-data.js` | 纯规则与数据（零 DOM）：`DEFAULT_CONFIG`、`CHARACTERS` 4、`ENEMIES` 18、`CARDS` 53、`ACT_MAX=3`、`MAP_ROW_KINDS_ACT3`、`RELICS` 16、`POTIONS` 7、`EVENTS`、`ACHIEVEMENTS` 32、`TRIAL`、`ACT3`、每日 / 多敌 / 结局 / 历史统计纯函数 | `window.BattleRules` / `window.V30_DATA` |
 | `save.js` | 存档与设置持久化、3 槽、导入导出、`cb.story.act3.v1` 清洗 | `window.CardSave` |
@@ -264,7 +283,7 @@ game/
 | `render.js` | 面板 / 手牌（键盘 + aria）/ 多敌槽位 / HUD / 牌组 / 奖励 / 商店 / 篝火 / 奇遇 / 选牌 / 三幕地图 / 标题 / 结算 / 图鉴 / 历史 / 统计 | `BattleUI`；`renderAchievements / renderCodex / renderHistory` |
 | `fx.js` | 飘字 / 环 / 星爆 / 刀光 / 屏震 / 破甲 / 粒子 / 转场 / 预加载；v3 余烬护盾 / 灼痕 / 阶段特效 | `window.BattleFX`；`getFxState()` |
 | `ui/v24.js`～`v27.js`、`v30.js`、`v30-story.js` | 观测演出 / 收藏试炼 / 主题可访问性 / 序章与第三幕预示 / v3 界面与剧情播放器 | `V24 / V25 / V26 / V27 / V30 / V30Story` |
-| `api.js` | 可选后端适配 | `window.BattleApi` |
+| ~~`api.js`~~ | **已删除（§0.3）**：不加入联网功能，无 `window.BattleApi` | — |
 | `__battle` | 调试钩子：只读状态 + 调纯函数，不自己算数 | `startRun / startRunMap / selectMapNode / pickReward / jumpToAct3 / openCodex / getShareCode / getHistory / getAudio` 等 |
 
 ### 4.2 关键设计取舍
@@ -287,7 +306,7 @@ game/
 | 标题 / 局内退出 / 舞台立绘 | `render.js` `renderTitle / syncPlayerActor`；主脚本 `openExitConfirm / closeExitConfirm / exitRunToTitle / battleEpoch`；`fx.js` `preloadPortraits` |
 | 音效 / BGM | `audio.js`；v3 BGM 在 `setBgmStyle` / `setScene` |
 | 界面 / 主题 / 可访问性 / 剧情浮层 | `theme*.css`、`ui/v24–v30.js`、`v30-story.js`、`input.js`、`i18n.js` |
-| 可选云端 / 启动参数 | `src/api.js`、`save.js`、`flow/meta.js`、`index.html` `readLaunchQuery / applyLaunchParams` |
+| 启动参数（单机收口后无云端） | `save.js`、`flow/meta.js`、`index.html` `readLaunchQuery / applyLaunchParams`（只解析 `skipNotice` 等本地参数，无 `syncCloudDaily`） |
 
 ### 4.4 代码风格与红线
 
@@ -339,11 +358,13 @@ game/
 - **每日 / 引导 / 商店 / 奖励 / 奇遇 / 药水**：`DAILY_VERSION=1 / DAILY_ASCENSION=3`；`dateKeyOf → dailySeed (FNV-1a) → dailyChallenge`；词缀池 5 取 3；成绩独立存 `cb.daily.v1`；`TUTORIAL_STEPS=4`，`cb.tutorial.v1` 只自动弹一次；`rollShop` `(seed+4241*(floor+1))`，删牌 30；`rollRewards` `(seed+7777*(floor+1))` 3 抽 3 不重复；`rollEvent` `(seed+5351*(floor+1))`；药水掉落 `(seed+8663*(floor+1)+…)` 普通 35% / 精英 65%。
 - **v3 规则**：`act3BattleProfile` / `applyAct3Side` / `canChooseEnding` / `applyEndingChoice` / `recordEnding` / `setStatsFilter` 见 §0.1；完整卡表 / 敌人 / 遗物 / 事件 / 试炼 / 结局数值以 `01 §0.2`、01 §12 与 `tests/v30-rules.test.js` 为准。
 
-### 5.5 可选后端（v2.0 R7，默认关闭）
+### 5.5 单机去联网（v2.0 R7 已下线，**不加入此功能**；2026-12-22 §0.3）
 
-- `src/api.js` 挂 `window.BattleApi` + `module.exports`；默认 disabled；仅 `enabled && nickname && http/https && fetch` 可用，`file://` 自动禁用；`AbortController` 3.5s 超时；失败 / 非 2xx / 损坏数据返回 null/false，不 throw；排行榜截断前 20 条。
-- `save.js` settings 含 `cloudEnabled:false`、`cloudNickname:''`（trim ≤32）；设置页有「云端战绩（可选）」行与 `#cloudBoardView`；`?daily=1` / `?seed=1` 启动参数由主脚本解析。
-- `server/` 接口：`POST/GET /api/run`、`GET /api/leaderboard`、`GET /api/daily`、`GET/POST /api/save`；不部署不影响游戏。真实 Tomcat 9 + MySQL 8 联调见 `server/CLOUD_CHECKLIST.md`（待环境）。
+- **决定**：本作纯单机离线运行，**不加入**云端战绩、战绩自动上传、在线排行榜、云存档、云端每日挑战、账号、埋点及任何联网接口；`src/api.js`、`server/` 已整体删除，不再部署或联调 Tomcat / MySQL。
+- **保留**：`?daily=1` / `?seed=1` 等本地启动参数仍由主脚本解析；本地每日挑战由 `RULES.dailyChallenge(null)` 驱动；本地存档 / 设置 / 历史 / 成就 / 试炼全部可用。
+- **旧存档兼容**：`cb.settings.v1` 中历史 `cloudEnabled / cloudNickname` 字段被 `normalizeSettings` 丢弃，不报错、不回写。
+- **PWA**：`sw.js` 仅做本地资源预缓存与更新（`cb-shell-v3.0.0`，129 项，已移除 `./src/api.js`），属于本地部署安装能力，不访问远程业务接口。
+- **回归守护**：`v2-features` R7、`e2e-v2` R7 五条、`comprehensive` 脚本顺序与删除断言、`e2e-v31-ui` 高级页与折叠组、`e2e-v31-en` EN-08～10、`v31-en.test.js` V31EN-08、`release-check.ps1` 静态检查共同防止云端入口回流。
 
 ### 5.6 存储键
 
@@ -394,7 +415,7 @@ game/
 
 - **标题**：`#titleScreen`、`#charOpts`（4 正式 `.char-opt`）、`#ascOpts`（6 档 `.asc-opt`）+ `#v31AscDesc`、`#titleStart`、`#titleResume` + `#titleResumeMeta`、底部辅助栏（`#titleDaily` / `#titleSettings` / `#titleMoreBtn`）；**第二层抽屉** `#titleMorePanel`（`#titleMoreExtra`：`#titleStats` / `#dailyAffixBar` / `#v30TitleProgress`；`#titleMoreGrid`：`#titleTutorial / #titleAch / #titleCodex / #titleGallery / #titleTrials / #titleHistory / #statsBtn / #titleSeed / #v30EmberBtn / #v27TitlePrologue / #titleNotice`）；v3 `#v30Notice` 3.0.0 公告弹层、灰烬行者锁定卡条件；v2.7 `#v27TitlePrologue`、`#titleNotice` 仍可回看序章 / 2.7 更新说明。
 - **战斗内**：多敌槽位 / 密集面板 / 意图徽章 / 关键词 chip / 多意图条 / 目标箭头 / 守护连线；`#playerActor img` 随角色同步；v3 新增余烬护盾条、灼痕 chip、引爆提示、无昼之王阶段条与三阶段立绘（`noctking_p1/p2/p3`）。
-- **弹层**：`#deckView`、`#pickView`、`#pileView`（只读）、`#savePrompt`、`#exitView`、`#tutorial`、`#settings`（v3.1 #16：`#v31SetTabs` 四页签「画面 / 音频 / 辅助 / 高级」+ `#v31SetPanes` 4 面板；折叠组 `#v31FxFold` / `#v31KeyFold` / `#v31CloudFold`；页脚 `#v31SetReset` 恢复默认；保留 v2.6 主题 / 预设 / 字号 / 键位 / 音景与 v3 剧情行）、`#achView`、`#codexView` 8 页签（卡 53 / 遗物 16 / 药水 7 / 敌 19 / 关键词 5 / 角色 4 / 收藏 18 / 剧情与结局 19 条）、`#historyView`、`#statsView`、`#seedView`、`#cloudBoardView`、`#galleryView`、`#trialHall`、`#v27NoticeView`、`#v27PrologueView`、`#v27CharView`、`#v27StressView` / `#v27Toast`、`#v30StoryView`（旁白 / 支线 / 结局 / 终局选择）。
+- **弹层**：`#deckView`、`#pickView`、`#pileView`（只读）、`#savePrompt`、`#exitView`、`#tutorial`、`#settings`（v3.1 #16：`#v31SetTabs` 四页签「画面 / 音频 / 辅助 / 高级」+ `#v31SetPanes` 4 面板；折叠组仅 `#v31FxFold` / `#v31KeyFold`，§0.3 已移除 `#v31CloudFold`；页脚 `#v31SetReset` 恢复默认；保留 v2.6 主题 / 预设 / 字号 / 键位 / 音景与 v3 剧情行；高级页顶部有单机说明）、`#achView`、`#codexView` 8 页签（卡 53 / 遗物 16 / 药水 7 / 敌 19 / 关键词 5 / 角色 4 / 收藏 18 / 剧情与结局 19 条）、`#historyView`、`#statsView`、`#seedView`、`#galleryView`、`#trialHall`、`#v27NoticeView`、`#v27PrologueView`、`#v27CharView`、`#v27StressView` / `#v27Toast`、`#v30StoryView`（旁白 / 支线 / 结局 / 终局选择）；**无 `#cloudBoardView` / 任何云端弹层**。
 - **结算**：胜负文案 + 统计 + 最佳 + 成就 + 分享码 + 结局语气（v3）+ 回顾 / 返回；`showResult` 清对应槽。
 
 ---
@@ -440,7 +461,7 @@ game/
 | 发版自检 | `pwsh -File scripts\release-check.ps1` | 6 步；里程碑最终全量 **6/6 exit 0**（`OK：v3.0.0 自检通过`）；已纳入 v31pace / v31enemy / v31en / v31fix |
 | 字号工具 | `node scripts/font-floor.js --check` | 校验 `src/ui/*.css` + `index.html` 内联 `<style>` 无 <12px 字号（幂等，已通过；仅统计规则 2 处既有例外） |
 | 单机 exe 冒烟 | `烬誓之旅.exe --smoke-test=<可写临时目录> --smoke-phase=1/2` | 两阶段均 PASS（程序已跳过公告与 v3.1 开场 / 续局剧情层）；存档只写包内 `save-data` |
-| 人工 / 环境项 | 见 `..\文档\现行文档\03_全面测试报告_卡牌战斗.md` §0.10 / §2 / `server/CLOUD_CHECKLIST.md` | 真实试玩问卷、英语母语审校、Tomcat + MySQL、真机帧率等未执行，不阻断单机开源交付（Narrator 已完成） |
+| 人工 / 环境项 | 见 `..\文档\现行文档\03_全面测试报告_卡牌战斗.md` §0.10 / §10 / §2 | 真实试玩问卷、英语母语审校、真机帧率未执行，不阻断单机开源交付（Narrator 已完成；CI 远端已运行；**不加入联网功能，无 Tomcat/MySQL 联调**） |
 
 **原则**：新增规则行为必须补用例；有意改变已测行为同步改用例；测试结论与缺陷 / 风险清单见 03 §0；历史调试日志只查 03 §6。
 
@@ -464,7 +485,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 - 1600×1000 / 1366×768 / 1000×640 / 500×900 检查标题、地图、各弹层、多敌 HUD、竖屏手牌无溢出；英文无 CJK；色盲 / 缩放 / 动画三档正常；听感（BGM 变体、半血合唱、胜负短句、环境底噪）与 PWA 离线刷新人工确认。
 - 无头 Chrome 最小宽约 500px；不推进 CSS/WAAPI 动画，截图前 `document.getAnimations().forEach(a=>a.finish())` 并移除 `#intro.show/out`；`im.decode()` 虚拟时间下不返回（用 `onload`）；E2E 用 `waitUntil`；真实时间截图用 CDP。
 - v2.x 契约坑保留：`#statsBtn` 与 `#titleStats` 不可同 id；`#exitView` 需高优先级 z-index；`startFromTitle()` 不拦旧档（续局走 `#titleResume`）；多敌 `Tab` 循环 vs Shift+Tab 切 A/B；`KeyboardEvent` 必须带 `code`；v25 试炼选择器排除 `.v27-trial-card`；`V26` 字号只调根字号禁止叠乘；`V27` 禁用同名 `animLevel()`、改语言需同步 v24/v26/v27/v30；`theme-v30.css` 不放进 `node --check` 列表。
-- v3.0 坑：公告 / 序章默认不阻塞旧 E2E（`?skipNotice=1` 或 headless 默认跳过）；`#v30StoryText` / `#v30StoryChoice` 关闭时必须清空；图鉴第 8 页签加 `data-v30` 防 `v27.js` 覆盖；`requestAnimationFrame` / 主题过渡在 `animLevel=off` 直接终态；灰烬行者英文名 `Ash Wanderer`、试炼占位文案已补英文；改动 `index.html` 前先看当前体积（123,286 字节）与 184,320 字节红线（180 KB，余 61,034）。
+- v3.0 坑：公告 / 序章默认不阻塞旧 E2E（`?skipNotice=1` 或 headless 默认跳过）；`#v30StoryText` / `#v30StoryChoice` 关闭时必须清空；图鉴第 8 页签加 `data-v30` 防 `v27.js` 覆盖；`requestAnimationFrame` / 主题过渡在 `animLevel=off` 直接终态；灰烬行者英文名 `Ash Wanderer`、试炼占位文案已补英文；改动 `index.html` 前先看当前体积（120,622 字节）与 184,320 字节红线（180 KB，余 63,698）；单机收口：不加入联网功能，勿恢复 `api.js` / `server/` / 云端入口，旧 settings 中 cloud 字段被忽略。
 - v3.1 #16 坑：`ensureSettingsLayout` 对 `#v26SetBlock` 做 `host.innerHTML=''` 后原行脱离文档，取 `#v26HC / #v26Ambience / #v26Fx*` 必须从保存的 `rowToggles` 引用找；`titleMorePanel` 默认 `hidden`，`#titleScreen.innerText` 不再包含抽屉文本（读 `dailyAffixBar.textContent` 或先点开），但元素仍在 DOM，旧测试 `.click()` 不失效；每日挑战角色按日期从 `knight / pyromancer / bonewalker` 轮换，E2E 不得写死「当日必为骑士」；无头 Chrome 关闭的 `<details>` 子元素 `getBoundingClientRect()` 仍非零，判定可见性须排除 `details:not([open])` 后代；`svg / 容器` 上 `getAnimations(true)` 传布尔无效，需逐元素 `getAnimations()`；`[data-v31-zh]` 只能标在纯文本节点（整段 `textContent` 替换），按钮 / 页签条本身不可挂。
 
 ### 9.4 演示与调试入口
@@ -489,8 +510,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 | v3 关键词与终局 | 灼痕 ≤5、引爆、余烬护盾 ≤12、碎盾；无昼之王三阶段（1 / 0.66 / 0.33）；4 结局 + 隐藏「彼岸无王」（`sideDone>=4` 且序章记住约定） | `v30-data.js` / `rules.js` 结局 API / 01 §12 |
 | 长线系统 | 每日词缀 5 取 3（`elite_guard / reward_shift / opening_surge / opening_thorns / opening_armor`）仅每日生效；存档槽 3 + 可购第 4 槽 + JSON 导入导出；历史 v3；评级（旧 S/A/B/C，三幕 S=HP≥90% 且 ≤75 回合、A=HP≥55% 或 ≤90 回合） | `DAILY_MODS / save.js / resultRating` |
 | 成就 / 图鉴 / 收藏 / 试炼 | 38 成就 4 分组（隐藏 3）；图鉴 8 页签（含剧情 19 条）；18 项收藏外观（6 牌背）；5 试炼 + 2 占位；分享码 `CB1.<seed36>.<k\|p\|b\|a><asc>` | `ACHIEVEMENTS / V30.act3CodexEntries / V25 / V30` |
-| 设置 / 可访问性 | 四页签（画面：主题 / 字号 / 高对比 / 折叠特效预设与 5 开关 / 动画 / 演出一键与伤害合并；音频：音景 / 3 音量 / 静音；辅助：剧情文本速度 / 已读快进 / 折叠键位 / 色盲；高级：语言 / 缩放 / 折叠云端）+ 恢复默认（不删存档）；三轨音量、`anim(full/lite/off)`、`lang(zh/en)`、`uiScale 0.85/1/1.15`、`mergeDmg`、3 主题、字号 100/110/120%、9 键位、`lastSeenVersion`、`textSpeed`、`skipReadStory` | `normalizeSettings` / `V26` / `V27` / `V30` / `__battle` |
-| 可选云端 | 默认关闭；仅开启 + 昵称 + http(s) 可用；`file://` / exe 自动禁用；失败静默回落本地 | `BattleApi` / `cb.settings.v1` |
+| 设置 / 可访问性 | 四页签（画面：主题 / 字号 / 高对比 / 折叠特效预设与 5 开关 / 动画 / 演出一键与伤害合并；音频：音景 / 3 音量 / 静音；辅助：剧情文本速度 / 已读快进 / 折叠键位 / 色盲；高级：纯单机说明 + 语言 / 缩放，无云端折叠）+ 恢复默认（不删存档）；三轨音量、`anim(full/lite/off)`、`lang(zh/en)`、`uiScale 0.85/1/1.15`、`mergeDmg`、3 主题、字号 100/110/120%、9 键位、`lastSeenVersion`、`textSpeed`、`skipReadStory` | `normalizeSettings` / `V26` / `V27` / `V30` / `__battle` |
+| 单机（不加入联网） | **不加入**云端战绩 / 排行榜 / 云存档 / 云端每日挑战 / 账号 / 联网埋点；无 `api.js`、无 `fetch`、无 `server/`；旧档 cloud 字段忽略；保留本地功能与本地 PWA 首次加载 / 更新 | `rules.js` / `save.js` / `index.html` / `sw.js` |
 
 ---
 
@@ -504,7 +525,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 范围：只动 <文件/函数>，不改 <不能动的东西>
 约束：
 - 规则/数值只改 src/core/rules.js（v3 数据在 v30-data.js）；界面数值从 rules.js 取，禁止魔法数字
-- rules.js 不得读取 document/window；DOM 改 render.js，声音改 audio.js，特效改 fx.js，存档/设置改 save.js，输入改 input.js，翻译改 i18n.js，可选接口改 api.js，元进步进 flow/meta.js，战斗流程 flow/battle.js，index.html 只保留界面壳与装配
+- rules.js 不得读取 document/window；DOM 改 render.js，声音改 audio.js，特效改 fx.js，存档/设置改 save.js，输入改 input.js，翻译改 i18n.js，元进步进 flow/meta.js，战斗流程 flow/battle.js，index.html 只保留界面壳与装配；**不加入联网功能**（无 api.js / server / fetch / 云端接口）
 - 卡图统一 .webp；新增脚本/样式必须 file:// 可加载，并同步 index.html 顺序、sw.js PRECACHE、release-check.ps1；CSS 不进 node --check
 - 不实现 §2.2 范围外系统；旧 37 卡 / 12 敌 / 3 角色 / 旧遗物药水事件基础数值、七步意图、原文案、种子 12345 冻结；已实装勿重做
 - 保持双击 index.html 与 烬誓之旅.exe 可玩：无构建、无外链、无强制网络；存档只写 烬誓之旅\save-data（测试用临时包）
@@ -529,6 +550,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 | v11.8 | 2026-12-21 晚 #16 标题两层与设置四页签同步：§0.2 增界面口径（标题首屏预算 / 更多抽屉 11 入口 / 设置四页签与控件预算 7·5·5·5 / 恢复默认 / 英文同步）与坑位；§6.1 / §6.3 / §9.1 / §9.3 / §10 更新；`e2e-v31ui` 36 → **108**（每视口 27 条 × 4），`preview-v30` 38 张重拍（04 抽屉 / 08 辅助页）；文档版本 02 v11.8 / 03 v6.2。 |
 | v11.5 | 2026-12-20 v2.7.0 实装同步。 |
 | v11.4 及以前 | 见 03 §6.1 与 §6.2（细节原文见 `文档\历史归档\04_历史归档_卡牌战斗.md`）。 |
+| v12.3 | 2026-12-22 单机去联网清理：新增 §0.3；同步 01 §0.4 / 03 §10 / 05 §3.6 与工程文档；不加入联网功能，删除 `src/api.js` / `server/` 与全部云端入口；PRECACHE 129、`index.html` 120,622 B；定向测试全通过，新增 `preview-offline.js` 3 张预览。 |
 
 ---
 

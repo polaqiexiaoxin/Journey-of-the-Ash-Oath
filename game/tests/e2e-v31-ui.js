@@ -257,7 +257,7 @@ const HARNESS = `
         { id: 'graphics', name: '画面', marks: ['.v26-theme-opt', '#v31FxFold'] },
         { id: 'audio', name: '音频', marks: ['#setSfx', '#v26Ambience'] },
         { id: 'aux', name: '辅助', marks: ['.v30-set-story', '#v31KeyFold'] },
-        { id: 'adv', name: '高级', marks: ['#langOpts', '#v31CloudFold'] }
+        { id: 'adv', name: '高级', marks: ['#langOpts', '#scaleOpts'] }
       ];
       var switchBad = [], ctlLine = [], badTxt = [], clipTxt = [];
       tabDefs.forEach(function (def) {
@@ -280,10 +280,11 @@ const HARNESS = `
       ok('设置四页签：各页可见控件数 4–8（' + ctlLine.join(' / ') + '）', ctlLine.length === 4 && ctlLine.every(function (s) { var n = parseInt(s.replace(/[^0-9]/g, ''), 10); return n >= 4 && n <= 8; }), ctlLine.join(' '));
       ok('设置各页：可见文本字号全部 ≥' + FLOOR + 'px 且无裁切', badTxt.length === 0 && clipTxt.length === 0, 'bad=' + badTxt.slice(0, 5).join(' | ') + ' clip=' + clipTxt.slice(0, 5).join(' | '));
 
-      var foldIds = ['v31FxFold', 'v31KeyFold', 'v31CloudFold'];
+      var foldIds = ['v31FxFold', 'v31KeyFold'];
       var foldState = foldIds.map(function (id) { var f = $(id); return f ? (id + ':' + (f.open ? 'open' : 'closed') + ',innerVisible=' + (!!f.querySelector('button,input,select') && visRect(f.querySelector('button,input,select')))) : (id + ':missing'); });
-      var foldsOk = foldIds.every(function (id) { var f = $(id); return f && f.tagName === 'DETAILS' && f.open === false && !(f.querySelector('button,input,select') && visRect(f.querySelector('button,input,select'))); });
-      ok('设置折叠组：视觉特效 / 键位重绑 / 云端战绩 默认全部收起', foldsOk, foldState.join(' '));
+      foldState.push('cloudFold=' + !!$('v31CloudFold') + ',cloudRow=' + !!$('setCloudRow'));
+      var foldsOk = foldIds.every(function (id) { var f = $(id); return f && f.tagName === 'DETAILS' && f.open === false && !(f.querySelector('button,input,select') && visRect(f.querySelector('button,input,select'))); }) && !$('v31CloudFold') && !$('setCloudRow') && !!$('langOpts') && !!$('scaleOpts');
+      ok('设置折叠组：视觉特效 / 键位重绑 默认全部收起，云端折叠与入口已移除', foldsOk, foldState.join(' '));
 
       /* 8. 恢复默认设置 */
       try { if (window.V26 && V26.applySettings) V26.applySettings({ themeId: 'frost', fontScale: 120, highContrast: true, visualPreset: 'minimal' }); } catch (e) {}

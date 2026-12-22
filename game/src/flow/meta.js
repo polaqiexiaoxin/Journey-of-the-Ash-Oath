@@ -1,5 +1,5 @@
 /**
- * 烬誓之旅 · 流程脚本 1/3：状态、工具、元进度、标题、退出、引导、云端与设置
+ * 烬誓之旅 · 流程脚本 1/3：状态、工具、元进度、标题、退出、引导与设置（纯单机，无联网模块）
  * v2.1 从 index.html 内联主脚本拆出（经典脚本，file:// 可运行）；加载顺序：meta.js → battle.js → index.html 内联启动脚本。
  */
 /* =========================================================
@@ -170,12 +170,7 @@ let uiScaleVal = 1;           // v1.7 R6：界面缩放 0.85 / 1 / 1.15（写入
 let pendingActAdvance = false; // v1.6：第一幕首领已击败，领完幕间奖励后晋级第二幕
 let pendingBossRelics = null; // 待三选一的首领遗物候选 id 数组
 let pendingPotion = null;     // 本场胜利掉落的药水 id（奖励页展示）
-/* v2.0 R7：可选云端战绩 / 云存档 / 排行榜（默认关闭，file:// 单机自动禁用；失败静默回落本地） */
-let cloudEnabled = false;
-let cloudNickname = '';
-let cloudBoardOpen = false;
-let cloudStatusMsg = '';
-let cloudDaily = null;
+/* 单机版不使用云端状态；全部记录、存档与每日挑战均保存在本机 */
 let launchParams = { daily: false, seed: false, applied: false };
 /* v2.3：统计 / 存档槽 / 导入导出 / 成就高亮 / 余烬横幅队列 */
 let statsOpen = false;
@@ -766,7 +761,6 @@ function titleToggleDaily() {
   if (!titleOpen) return false;
   titleDailyMode = !titleDailyMode;
   showTitleScreen();
-  if (titleDailyMode) syncCloudDaily();
   if (animLevel !== 'off') Sound.tone(titleDailyMode ? 760 : 520, 0.08, 'triangle', 0.03);
   return true;
 }
@@ -893,146 +887,9 @@ function tutorialGo(delta) {
   return true;
 }
 
-/* ---------- v2.0 R7：云端模块（BattleApi 渐进增强；失败/离线回落本地） ---------- */
-function cloudProtocolOk() {
-  return location.protocol === 'http:' || location.protocol === 'https:';
-}
-function cloudActive() {
-  return !!(window.BattleApi && cloudEnabled && cloudNickname && cloudProtocolOk());
-}
-function setCloudStatus(msg) {
-  cloudStatusMsg = msg || '';
-  const el = $('cloudStatus');
-  if (el) el.textContent = cloudStatusMsg;
-}
-function applyCloudSettings(s) {
-  cloudEnabled = !!(s && s.cloudEnabled);
-  cloudNickname = (s && typeof s.cloudNickname === 'string') ? s.cloudNickname.trim().slice(0, 32) : '';
-  if (window.BattleApi) window.BattleApi.configure({ enabled: cloudActive(), nickname: cloudNickname });
-  syncSettingsUI();
-}
-function setCloudEnabled(v) {
-  cloudEnabled = !!v;
-  persistSettings();
-  if (window.BattleApi) window.BattleApi.configure({ enabled: cloudActive(), nickname: cloudNickname });
-  syncSettingsUI();
-  return cloudEnabled;
-}
-function setCloudNickname(v) {
-  cloudNickname = String(v == null ? '' : v).trim().slice(0, 32);
-  persistSettings();
-  if (window.BattleApi) window.BattleApi.configure({ enabled: cloudActive(), nickname: cloudNickname });
-  syncSettingsUI();
-  return cloudNickname;
-}
+/* 单机版每日挑战固定使用本地规则生成的当日种子（不请求服务器） */
 function currentDailyChallenge() {
-  const local = RULES.dailyChallenge(null);
-  if (cloudDaily && cloudDaily.date === local.date && typeof cloudDaily.seed === 'number' && isFinite(cloudDaily.seed)) {
-    return Object.assign({}, local, {
-      seed: cloudDaily.seed,
-      ascension: (typeof cloudDaily.ascension === 'number' && isFinite(cloudDaily.ascension)) ? Math.min(RULES.ASCENSION_MAX, Math.max(0, cloudDaily.ascension | 0)) : local.ascension,
-      charId: RULES.CHARACTERS[cloudDaily.charId] ? cloudDaily.charId : local.charId
-    });
-  }
-  return local;
-}
-async function syncCloudDaily() {
-  if (!cloudActive() || !window.BattleApi) return null;
-  const local = RULES.dailyChallenge(null);
-  try {
-    const r = await window.BattleApi.fetchDaily(local.date);
-    if (r && r.date === local.date && typeof r.seed === 'number' && isFinite(r.seed)) {
-      cloudDaily = r;
-      setCloudStatus('每日挑战已与服务器同步');
-      if (titleOpen) UI.renderTitle(Records, titleSelectedAsc, RULES.unlockedAscension(Records.wins || 0), RULES.ASCENSION_MAX, titleSelectedChar, titleDailyMode, Daily, currentDailyChallenge());
-      return r;
-    }
-  } catch (e) { /* 静默回落本地每日挑战 */ }
-  setCloudStatus('服务器不可用，已回落本地每日挑战');
-  return null;
-}
-function submitCloudRun(result, st) {
-  if (!cloudActive() || !Run || !window.BattleApi) return false;
-  const payload = {
-    nickname: cloudNickname,
-    charId: Run.charId || 'knight',
-    result: result === 'win' ? 'win' : 'lose',
-    turns: (st && st.turns) || 0,
-    dmgDealt: (st && st.dmgDealt) || 0,
-    maxHit: (st && st.maxHit) || 0,
-    ascension: Run.ascension || 0,
-    seed: Run.seed || 0,
-    dailyDate: Run.daily || null
-  };
-  try {
-    Promise.resolve(window.BattleApi.submitRun(payload)).then((ok) => {
-      if (ok) setCloudStatus('战绩已同步');
-    }).catch(() => {});
-  } catch (e) { /* 离线回落 */ }
-  return true;
-}
-async function cloudPushSaveNow() {
-  if (!cloudActive() || !window.BattleApi) { setCloudStatus('云端同步未启用（默认离线）'); return false; }
-  const save = readSave();
-  if (!save) { setCloudStatus('暂无本地存档可上传'); return false; }
-  try {
-    const ok = await window.BattleApi.pushSave(cloudNickname, save);
-    setCloudStatus(ok ? '存档已上传云端' : '上传失败，已回落本地存档');
-    return !!ok;
-  } catch (e) { setCloudStatus('上传失败，已回落本地存档'); return false; }
-}
-async function cloudPullSaveNow() {
-  if (!cloudActive() || !window.BattleApi) { setCloudStatus('云端同步未启用（默认离线）'); return false; }
-  try {
-    const remote = await window.BattleApi.pullSave(cloudNickname);
-    if (!remote) { setCloudStatus('云端无存档或读取失败'); return false; }
-    const norm = RULES.normalizeSave(remote);
-    if (!norm) { setCloudStatus('云端存档损坏，已忽略'); return false; }
-    const slot = CardSave.getActiveSlot();
-    const imp = CardSave.importSaveToSlot(JSON.stringify(norm), slot);
-    if (!imp.ok) { setCloudStatus('云端存档写入失败，已保留本地存档'); return false; }
-    setCloudStatus(`已读取云存档到存档槽 ${slot}，下次启动/续局生效`);
-    return true;
-  } catch (e) { setCloudStatus('读取失败，已保留本地存档'); return false; }
-}
-function closeCloudBoard() {
-  cloudBoardOpen = false;
-  const el = $('cloudBoardView');
-  if (el) el.classList.remove('show');
-}
-async function openCloudBoard(scope) {
-  const box = $('cloudBoardView');
-  if (!box) return false;
-  cloudBoardOpen = true;
-  box.classList.add('show');
-  const listEl = $('cloudBoardList');
-  const subEl = $('cloudBoardSub');
-  const isDaily = scope === 'daily';
-  if (subEl) subEl.textContent = cloudActive() ? (isDaily ? '每日挑战榜 · 前 20 名' : '全服总榜 · 前 20 名') : '云端同步未启用（默认离线，可回退本地游玩）';
-  if (!cloudActive() || !window.BattleApi) {
-    if (listEl) listEl.innerHTML = '<div class="cloud-board-empty">未开启云端战绩：设置 → 云端战绩（可选）开启并填写昵称后可用；单机/离线不受影响。</div>';
-    return false;
-  }
-  if (listEl) listEl.innerHTML = '<div class="cloud-board-empty">读取中…</div>';
-  try {
-    const items = await window.BattleApi.getLeaderboard(isDaily ? { daily: currentDailyChallenge().date } : { all: true });
-    if (!Array.isArray(items)) throw new Error('bad');
-    if (!items.length) {
-      if (listEl) listEl.innerHTML = '<div class="cloud-board-empty">暂无上榜记录。</div>';
-      return true;
-    }
-    if (listEl) {
-      listEl.innerHTML = items.map((it, i) => {
-        const nm = String((it && it.nickname) || '匿名').slice(0, 32);
-        const ch = RULES.CHARACTERS[it && it.charId] ? RULES.CHARACTERS[it.charId].short : '骑士';
-        return `<div class="cloud-board-row"><span class="cb-rank">#${i + 1}</span><span class="cb-nick">${nm.replace(/[<>&]/g, '')}</span><span class="cb-meta">${ch} · 进阶 ${(+it.ascension || 0)} · ${(+it.turns || 0)} 回合 · ${(+it.dmgDealt || 0)} 伤害</span></div>`;
-      }).join('');
-    }
-    return true;
-  } catch (e) {
-    if (listEl) listEl.innerHTML = '<div class="cloud-board-empty">排行榜读取失败，已保留本地游玩。</div>';
-    return false;
-  }
+  return RULES.dailyChallenge(null);
 }
 
 function readLaunchQuery() {
@@ -1048,7 +905,6 @@ function applyLaunchParams() {
   if (q.daily) {
     if (!titleOpen) showTitleScreen();
     if (!titleDailyMode) titleToggleDaily();
-    syncCloudDaily();
   } else if (q.seed) {
     if (!titleOpen) showTitleScreen();
     openSeedDialog();
@@ -1104,22 +960,6 @@ function syncSettingsUI() {
     if (langMode === 'en') b.textContent = b.dataset.scale === '0.85' ? 'Compact' : b.dataset.scale === '1' ? 'Standard' : 'Large';
     else b.textContent = b.dataset.scale === '0.85' ? '紧凑' : b.dataset.scale === '1' ? '标准' : '放大';
   });
-  const cloudBtn = $('setCloud');
-  if (cloudBtn) {
-    cloudBtn.textContent = langMode === 'en' ? (cloudEnabled ? 'On' : 'Off') : (cloudEnabled ? '开启' : '关闭');
-    cloudBtn.classList.toggle('on', !!cloudEnabled);
-    cloudBtn.setAttribute('aria-label', (langMode === 'en' ? 'Cloud records: ' : '云端战绩：') + (cloudEnabled ? (langMode === 'en' ? 'On' : '开启') : (langMode === 'en' ? 'Off' : '关闭')));
-  }
-  const nickEl = $('setCloudNick');
-  if (nickEl && document.activeElement !== nickEl && nickEl.value !== cloudNickname) nickEl.value = cloudNickname;
-  const noteEl = $('cloudNote');
-  if (noteEl) {
-    noteEl.textContent = cloudActive() ? '已开启：战绩 / 排行榜 / 云存档走可选 Servlet 后端，失败自动回落本地'
-      : (!cloudProtocolOk() ? '本地单机模式：file:// 下自动禁用云端，全部数据保存在本机'
-      : '默认关闭：仅 http/https 部署且开启并填写昵称后启用；离线或失败自动回落本地');
-  }
-  const statusEl = $('cloudStatus');
-  if (statusEl) statusEl.textContent = cloudStatusMsg;
   if (window.V24 && typeof window.V24.syncUI === 'function') window.V24.syncUI();
   if (window.V26 && typeof window.V26.syncUI === 'function') window.V26.syncUI();
 }
@@ -1198,6 +1038,6 @@ function reducedMotion() {
   return animLevel === 'off' || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function isBusyOverlay() {
-  return exitOpen || mapOpen || titleOpen || settingsOpen || tutorialOpen || achOpen || codexOpen || historyOpen || seedOpen || cloudBoardOpen || statsOpen || slotsOpen || saveIOOpen || !!shop || !!camp || !!eventState || !!picker || rewards || (typeof pileOpen !== 'undefined' && pileOpen) ||
+  return exitOpen || mapOpen || titleOpen || settingsOpen || tutorialOpen || achOpen || codexOpen || historyOpen || seedOpen || statsOpen || slotsOpen || saveIOOpen || !!shop || !!camp || !!eventState || !!picker || rewards || (typeof pileOpen !== 'undefined' && pileOpen) ||
     $('reward').classList.contains('show') || $('savePrompt').classList.contains('show') || $('bossRelic').classList.contains('show');
 }

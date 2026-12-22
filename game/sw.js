@@ -13,7 +13,6 @@ var PRECACHE = [
   './src/core/rules.js',
   './src/core/ember.js',
   './src/core/save.js',
-  './src/api.js',
   './src/audio/audio.js',
   './src/ui/render.js',
   './src/ui/tokens.css',

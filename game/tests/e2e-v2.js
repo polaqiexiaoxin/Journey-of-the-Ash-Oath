@@ -1,5 +1,5 @@
 /**
- * 卡牌战斗 · v2.0 R3 多敌人 / R7 云端设置 / ISSUE-01 启动参数 无头浏览器验证
+ * 卡牌战斗 · v2.0 R3 多敌人 / R7 单机收口 / ISSUE-01 启动参数 无头浏览器验证
  */
 'use strict';
 const fs = require('fs');
@@ -134,27 +134,24 @@ const MAIN_HARNESS = `
         document.querySelectorAll('#enemyPanel .enemy-panel-item').length === 2 && document.querySelectorAll('.stage .actor.enemy').length === 2,
         JSON.stringify({ enemies: s.enemies.map(function (e) { return e.uid + ':' + e.id + ':' + e.hp + ':' + e.maxHp; }), panels: document.querySelectorAll('#enemyPanel .enemy-panel-item').length }));
 
-      /* ---------- R7 云端渐进增强（file:// 默认禁用 + 失败回落） ---------- */
+      /* ---------- R7 单机收口：云端战绩 / 排行榜 / 云存档已全部移除 ---------- */
       b.openSettings(); await sleep(30);
-      var hasControls = !!$('setCloud') && !!$('setCloudNick') && !!$('cloudPushSave') && !!$('cloudPullSave') && !!$('cloudBoardBtn') && !!$('cloudStatus');
-      b.setCloudEnabled(true); b.setCloudNickname('测试员'); await sleep(30);
-      var cs = b.getCloudState();
-      ok('R7 云端设置：控件齐全；file:// 下开启+昵称后自动禁用（不访问网络）',
-        hasControls && cs.enabled === true && cs.nickname === '测试员' && cs.active === false && cs.protocolOk === false && cs.hasApi === true &&
-        $('setCloud').textContent === '开启' && $('cloudNote').textContent.indexOf('file://') >= 0 && window.BattleApi.isAvailable() === false,
-        JSON.stringify(cs) + '|' + $('cloudNote').textContent);
+      var cloudIds = ['setCloudRow', 'setCloud', 'setCloudNick', 'cloudNote', 'cloudPushSave', 'cloudPullSave', 'cloudBoardBtn', 'cloudStatus', 'cloudBoardView', 'v31CloudFold'];
+      var leakedIds = cloudIds.filter(function (id) { return !!document.getElementById(id); });
+      ok('R7 单机收口：DOM 无云端战绩 / 排行榜 / 云存档入口', leakedIds.length === 0, leakedIds.join(','));
+      ok('R7 单机收口：window.BattleApi 与云端调试接口已移除',
+        typeof window.BattleApi === 'undefined' && typeof b.getCloudState === 'undefined' && typeof b.cloudLeaderboard === 'undefined',
+        typeof window.BattleApi + '|' + typeof b.getCloudState);
       var savedSt = JSON.parse(localStorage.getItem('cb.settings.v1') || '{}');
-      ok('R7 云端设置：cloudEnabled / cloudNickname 写入 localStorage 设置',
-        savedSt.cloudEnabled === true && savedSt.cloudNickname === '测试员', JSON.stringify(savedSt));
-      var pushed = await b.cloudPushSave();
-      var pulled = await b.cloudPullSave();
-      ok('R7 云存档：离线时上传/下载返回 false 且状态提示（不抛错）',
-        pushed === false && pulled === false && $('cloudStatus').textContent.length > 0, pushed + '|' + pulled + '|' + $('cloudStatus').textContent);
-      var boardOk = await b.cloudLeaderboard('all'); await sleep(30);
-      ok('R7 排行榜：离线弹层打开并提示未开启，不阻塞本地游玩',
-        boardOk === false && $('cloudBoardView').classList.contains('show') && $('cloudBoardList').textContent.indexOf('未开启云端战绩') >= 0);
-      b.closeCloudBoard(); await sleep(20);
-      ok('R7 排行榜：关闭后移除 show', !$('cloudBoardView').classList.contains('show'));
+      ok('R7 单机收口：设置持久化不写入 cloudEnabled / cloudNickname',
+        !Object.prototype.hasOwnProperty.call(savedSt, 'cloudEnabled') && !Object.prototype.hasOwnProperty.call(savedSt, 'cloudNickname'), JSON.stringify(savedSt));
+      var advPane = document.getElementById('v31SetPane-adv');
+      var advTxt = advPane ? advPane.textContent : '';
+      ok('R7 单机收口：高级页保留语言 / 缩放并注明纯单机离线',
+        !!document.getElementById('langOpts') && !!document.getElementById('scaleOpts') && advTxt.indexOf('纯单机离线运行') >= 0 && advTxt.indexOf('无账号、云存档或在线排行榜') >= 0,
+        advTxt.replace(/\\s+/g, ' ').slice(0, 100));
+      ok('R7 单机收口：页面不加载 api.js 且无云端脚本',
+        document.querySelectorAll('script[src*="api.js"]').length === 0 && typeof window.BattleApi === 'undefined', '');
       ok('v2.0 E2E：零运行期报错 / 零未捕获 Promise', errors.length === 0, errors.join(' | '));
     } catch (e) { errors.push(String(e && e.stack || e)); }
     finish();

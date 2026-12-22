@@ -211,7 +211,7 @@ test('v2.7 静态接线：index ≤120KB、CSS / JS / hooks / 3 张 WebP / SW cb
   const pre = sw.match(/var PRECACHE = \[([\s\S]*?)\];/);
   assert.ok(pre, 'SW PRECACHE 可解析');
   const entries = pre[1].match(/'\.\/[^']*'/g) || [];
-  assert.strictEqual(entries.length, 130, 'PRECACHE 130 项（v2.7 基线 83 + v3.0 新增 41 + v3.1 剧情包 1 + 余烬残忆规则 1 + v3.2 界面精修 4：tokens.css / components.css / 衬线子集字体 / v32-ui.js）');
+  assert.strictEqual(entries.length, 129, 'PRECACHE 129 项（v2.7 基线 83 + v3.0 新增 41 + v3.1 剧情包 1 + 余烬残忆规则 1 + v3.2 界面精修 4 - 单机收口移除 api.js 1）');
   assert.strictEqual(pkg.version, '3.0.0');
   assert.ok(pkg.scripts.test.includes('tests/v27-rules.test.js'));
   assert.ok(pkg.scripts['test:e2e:v27'] && pkg.scripts['test:preview:v27']);

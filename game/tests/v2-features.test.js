@@ -1,11 +1,12 @@
 /**
- * 卡牌战斗 · v2.0 R3 多敌人 / 召唤 / 范围牌 + R7 BattleApi + ISSUE-01～04 回归测试
+ * 卡牌战斗 · v2.0 R3 多敌人 / 召唤 / 范围牌 + R7 单机收口 + ISSUE-01～04 回归测试
  */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const R = require('../src/core/rules.js');
-const Api = require('../src/api.js');
 
 test('v2.0 R3 多敌人编队：奇数种子保持经典单敌，偶数种子中后段出现护卫 / 召唤配置', () => {
   const odd3 = R.mapBattleProfile('battle', 3, 12345, 1);
@@ -134,8 +135,8 @@ test('v2.0 ISSUE-03 规则层防御性修复：restHeal / addGold / resolveDamag
   assert.strictEqual(R.normalizeSettings({ colorblind: 'yes' }).colorblind, false);
   assert.strictEqual(R.normalizeSettings({ colorblind: 1 }).colorblind, true);
   const cs = R.normalizeSettings({ cloudEnabled: true, cloudNickname: '  abcdefghijklmnopqrstuvwxyz0123456789  ' });
-  assert.strictEqual(cs.cloudEnabled, true);
-  assert.strictEqual(cs.cloudNickname.length, 32);
+  assert.strictEqual(cs.cloudEnabled, undefined);
+  assert.strictEqual(cs.cloudNickname, undefined);
   assert.deepStrictEqual([R.decayStatus({ weak: -2, vulnerable: -1 }).weak, R.decayStatus({ weak: -2, vulnerable: -1 }).vulnerable], [0, 0]);
   const ach = R.evaluateAchievements(R.emptyAchievements(), 'win', { charId: 'knight', ascension: 0, daily: null, chapter: 2, deck: [], relics: [], gold: 0, battlesWon: 0, stats: { turns: 20, dmgDealt: 0, maxHit: 0 }, hp: 78, maxHp: 78 }, { at: -5 });
   assert.strictEqual(ach.achievements.unlocked.first_win, 0);
@@ -159,62 +160,15 @@ test('v2.0 ISSUE-02 历史对局：HISTORY_VERSION 兼容 v1/v2（v2.3 升至 3�
   assert.ok(entryBad === null || entryBad.daily === undefined || entryBad.daily === '2026-12-19');
 });
 
-test('v2.0 R7 BattleApi：默认关闭 / file:// 禁用 / 配置后请求与失败静默回落', async () => {
-  // 默认关闭
-  Api.configure({ enabled: false, nickname: '', fetchImpl: null });
-  assert.strictEqual(Api.isAvailable(), false);
-  assert.strictEqual(await Api.submitRun({ result: 'win' }), false);
-  assert.strictEqual(await Api.getLeaderboard({ all: true }), null);
-  assert.strictEqual(await Api.fetchDaily('2026-12-19'), null);
-  assert.strictEqual(await Api.pullSave('x'), null);
-  assert.strictEqual(await Api.pushSave('x', { a: 1 }), false);
-  // 未填昵称不启用
-  Api.configure({ enabled: true, nickname: '' });
-  assert.strictEqual(Api.isAvailable(), false);
-  // mock fetch 正常路径
-  const calls = [];
-  const mockFetch = async (url, init) => {
-    calls.push({ url, method: init.method, body: init.body });
-    if (url.indexOf('/api/run') >= 0) return { ok: true, json: async () => ({ ok: true }) };
-    if (url.indexOf('/api/leaderboard') >= 0) return { ok: true, json: async () => ({ ok: true, items: [{ nickname: 'A', charId: 'pyromancer', turns: 12, dmgDealt: 300, maxHit: 40, ascension: 2 }, null] }) };
-    if (url.indexOf('/api/daily') >= 0) return { ok: true, json: async () => ({ ok: true, date: '2026-12-19', seed: 42, ascension: 3, charId: 'knight' }) };
-    if (url.indexOf('/api/save') >= 0 && init.method === 'GET') return { ok: true, json: async () => ({ ok: true, save: { schemaVersion: 2, run: { deck: [] } } }) };
-    if (url.indexOf('/api/save') >= 0 && init.method === 'POST') return { ok: true, json: async () => ({ ok: true }) };
-    return { ok: false, json: async () => ({}) };
-  };
-  Api.configure({ enabled: true, nickname: ' 测试玩家 ', baseUrl: 'http://example.test/', fetchImpl: mockFetch });
-  assert.strictEqual(Api.getConfig().nickname, '测试玩家');
-  assert.strictEqual(Api.isAvailable(), true);
-  assert.strictEqual(await Api.submitRun({ nickname: '测试玩家', charId: 'knight', result: 'win', turns: 8.9, dmgDealt: '120', maxHit: 30, ascension: 1, seed: 12345, dailyDate: '2026-12-19' }), true);
-  assert.strictEqual(calls[0].url, 'http://example.test/api/run');
-  assert.strictEqual(calls[0].method, 'POST');
-  const sent = JSON.parse(calls[0].body);
-  assert.strictEqual(sent.turns, 8);
-  assert.strictEqual(sent.dmgDealt, 120);
-  assert.strictEqual(sent.result, 'win');
-  const board = await Api.getLeaderboard({ all: true });
-  assert.strictEqual(calls[1].url, 'http://example.test/api/leaderboard?all=1');
-  assert.ok(Array.isArray(board) && board.length === 2);
-  assert.strictEqual(board[1].nickname, '匿名');
-  const dailyBoard = await Api.getLeaderboard({ daily: '2026-12-19' });
-  assert.strictEqual(calls[2].url, 'http://example.test/api/leaderboard?daily=2026-12-19');
-  assert.ok(Array.isArray(dailyBoard));
-  const daily = await Api.fetchDaily('2026-12-19');
-  assert.strictEqual(daily.seed, 42);
-  assert.strictEqual(await Api.fetchDaily('2026-13-99'), null);
-  const pulled = await Api.pullSave('测试玩家');
-  assert.strictEqual(pulled.schemaVersion, 2);
-  assert.strictEqual(await Api.pushSave('测试玩家', { a: 1 }), true);
-  assert.deepStrictEqual(JSON.parse(calls[calls.length - 1].body), { nickname: '测试玩家', save: { a: 1 } });
-  // 失败场景静默返回 null/false（含网络 throw / 非 2xx / 超时 abort）
-  Api.configure({ fetchImpl: async () => { throw new Error('offline'); } });
-  assert.strictEqual(await Api.submitRun({ result: 'win' }), false);
-  assert.strictEqual(await Api.getLeaderboard({ all: true }), null);
-  assert.strictEqual(await Api.fetchDaily('2026-12-19'), null);
-  assert.strictEqual(await Api.pullSave('x'), null);
-  assert.strictEqual(await Api.pushSave('x', { a: 1 }), false);
-  Api.configure({ fetchImpl: async () => ({ ok: false, json: async () => ({ ok: false }) }) });
-  assert.strictEqual(await Api.submitRun({ result: 'lose' }), false);
-  assert.strictEqual(await Api.getLeaderboard({ all: true }), null);
-  Api.configure({ enabled: false, nickname: '', fetchImpl: null, baseUrl: '' });
+test('v2.0 R7 单机收口：云端适配脚本与后端已移除，设置忽略旧 cloud 字段', () => {
+  const ROOT = path.resolve(__dirname, '..');
+  assert.strictEqual(fs.existsSync(path.join(ROOT, 'src/api.js')), false, 'src/api.js 应已删除');
+  assert.strictEqual(fs.existsSync(path.join(ROOT, 'server')), false, 'server/ 应已删除');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!/src\/api\.js/.test(html), 'index 不应再加载 api.js');
+  assert.ok(!/cloudBoardView|setCloudRow|setCloudNick|cloudPushSave|cloudPullSave/.test(html), 'index 不应残留云端 UI');
+  const cs = R.normalizeSettings({ cloudEnabled: true, cloudNickname: '旧昵称', preset: 'B' });
+  assert.strictEqual(cs.preset, 'B');
+  assert.strictEqual(cs.cloudEnabled, undefined);
+  assert.strictEqual(cs.cloudNickname, undefined);
 });

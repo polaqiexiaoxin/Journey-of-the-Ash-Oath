@@ -555,7 +555,7 @@
         (b.win ? tr(' · 通关 +20', ' · win +20') : '') + tr('）· 可用 ', ') · available ') + settle.state.memory + '</div>';
     }
     if (blessed) {
-      html += '<div class="result-bless" id="resultBless">' + tr('守誓者的祝福局：本局不计入成就、最佳记录、评级与云端排行。', "Oathkeeper's Blessing run: not counted for achievements, records, rating or leaderboards.") + '</div>';
+      html += '<div class="result-bless" id="resultBless">' + tr('守誓者的祝福局：本局不计入成就、最佳记录与评级。', "Oathkeeper's Blessing run: not counted for achievements, records or rating.") + '</div>';
       var rb = byId('resultRating');
       var lb = rb && rb.querySelector ? rb.querySelector('.rating-label') : null;
       if (lb) lb.textContent = tr('祝福局不计评级', 'Blessing run: no rating');
@@ -672,7 +672,7 @@
         mk('hp', tr('最大生命 +10%', 'Max HP +10%')) +
         mk('potion', tr('开局额外 1 瓶药水', '+1 potion at start')) +
         (bl.enabled ? '<button type="button" class="v30-em-btn" data-v30-em="bless" data-kind="">' + tr('关闭祝福', 'Turn off') + '</button>' : '') +
-        '</div><p class="v30-em-note">' + tr('开启后本局不计入成就、最佳记录、评级与云端排行；可随时关闭。', 'While on, the run does not count for achievements, records, rating or leaderboards; turn it off anytime.') + '</p>';
+        '</div><p class="v30-em-note">' + tr('开启后本局不计入成就、最佳记录与评级；可随时关闭。', 'While on, the run does not count for achievements, records or rating; turn it off anytime.') + '</p>';
     }
     host.innerHTML =
       '<div class="v30-em-sec"><h3>' + tr('起始备选牌', 'Starter Sidegrade') + '（' + C.starter + '）</h3>' +
@@ -1447,22 +1447,14 @@
       else if (row.querySelector('#langOpts')) d.appendChild(row);
       else if (row.querySelector('#setColorblind')) x.appendChild(row);
       else if (row.querySelector('#scaleOpts')) d.appendChild(row);
-      else if (row.id === 'setCloudRow' || row.classList.contains('set-cloud')) { /* 下方统一折叠 */ }
       else if (row.classList.contains('v30-set-story')) x.appendChild(row);
       else a.appendChild(row);
     });
-    // 云端战绩（高级页，默认折叠）
-    var cloudRow = byId('setCloudRow');
-    if (cloudRow) {
-      var cloudFold = fold('v31CloudFold', '云端战绩（实验性 · 可选，单机默认不用）', 'Cloud records (experimental · optional, off by default)');
-      if (cloudRow.parentNode) cloudRow.parentNode.removeChild(cloudRow);
-      cloudFold.appendChild(cloudRow);
-      d.appendChild(cloudFold);
-    }
 
     // 5) 各页说明与底部恢复默认
     a.appendChild(note('拖动滑块调节音效 / 音乐 / 环境音量，或一键静音；修改立即生效。', 'Drag sliders for SFX / music / ambience volume, or mute; changes apply immediately.'));
     x.insertBefore(note('色盲友好配色、剧情文本速度与已读快进；键位重绑可展开自定义。', 'Colorblind-safe palette, story text speed and skip-read; expand to rebind keys.'), x.firstChild);
+    d.insertBefore(note('纯单机离线运行：无账号、云存档或在线排行榜，全部数据保存在本机。', 'Offline single-player: no account, cloud saves or online leaderboards; all data stays on this device.'), d.firstChild);
     d.appendChild(note('恢复默认会重置画面、音频、辅助选项与键位，不会删除存档、成就与战绩。', 'Reset restores display, audio, accessibility options and key bindings without deleting saves, achievements or records.'));
     var foot = view.querySelector('.settings-foot');
     if (foot && !byId('v31SetReset')) {
@@ -1493,7 +1485,6 @@
     var zh = document.querySelector('#langOpts [data-lang="zh"]'); if (zh) zh.click();
     var cbBtn = byId('setColorblind'); if (cbBtn && cbBtn.classList.contains('on')) cbBtn.click();
     var scaleStd = document.querySelector('#scaleOpts [data-scale="1"]'); if (scaleStd) scaleStd.click();
-    var cloud = byId('setCloud'); if (cloud && cloud.classList.contains('on')) cloud.click();
     try { if (typeof root.persistSettings === 'function') root.persistSettings(); } catch (e3) { /* 忽略 */ }
     if (root.V26 && root.V26.syncUI) { try { root.V26.syncUI(); } catch (e4) { /* 忽略 */ } }
     syncSettingsTabs();

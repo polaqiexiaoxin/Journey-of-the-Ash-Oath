@@ -586,8 +586,6 @@ body.portrait #fxPresetBtn { top: calc(20% + 1.1vh + 150px); }
   #settings .settings-box .set-val { font-size:12px; }
   #settings .settings-box .settings-foot { margin-top: 1px; }
   #settings .settings-box .settings-foot button { font-size:12px; padding: 5px 16px; }
-  #settings .set-row.set-cloud input#setCloudNick { font-size:12px; padding: 2px 6px; max-width: 45%; }
-  #settings .set-row.set-cloud .cloud-actions button { font-size:12px; padding: 2px 7px; }
 
   #v26SetBlock {
     display: flex; flex-direction: column; gap: 3px;

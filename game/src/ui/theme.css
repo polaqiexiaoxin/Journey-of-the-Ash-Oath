@@ -1344,36 +1344,10 @@ body.portrait .stage.multi-enemy .actor.enemy{left:var(--slot-left,70%)}
 #enemyPanel.multi .panel-head{width:100%}
 
 /* =========================================================
-   v2.0 R7：可选云端设置 / 排行榜弹层
+   单机版：不包含云端设置 / 排行榜弹层（相关入口与样式已移除）
    ========================================================= */
-.set-row.set-cloud{flex-wrap:wrap;align-items:center;gap:.45vh .6vw}
-.set-row.set-cloud input#setCloudNick{
-  flex:1 1 120px;min-width:96px;max-width:220px;padding:.34vh .5vw;border-radius:8px;
-  background:rgba(8,6,18,.85);border:1px solid rgba(210,170,96,.38);color:#f0e4cc;font-size:max(12px,1.05vh);
-}
-.set-row.set-cloud input#setCloudNick:focus{outline:none;border-color:#ffd98a;box-shadow:0 0 0 2px rgba(255,196,90,.16)}
-.set-row.set-cloud .cloud-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.35vh .4vw;width:100%}
-.set-row.set-cloud .cloud-actions button{
-  padding:.3vh .65vw;border-radius:8px;font-size:max(12px,.95vh);cursor:pointer;
-  background:linear-gradient(165deg,rgba(40,32,74,.95),rgba(16,12,32,.96));
-  border:1px solid rgba(210,170,96,.45);color:#f2e2c2;
-}
-.set-row.set-cloud .cloud-actions button:hover{border-color:#ffd98a;color:#fff3d8}
-.set-row.set-cloud .cloud-actions button:disabled{opacity:.45;cursor:not-allowed}
-#cloudStatus{font-size:max(12px,.85vh);color:#d9c79e;min-height:1em}
-#cloudBoardView .meta-box{max-width:min(680px,92vw);width:100%}
-.cloud-board-list{display:flex;flex-direction:column;gap:.5vh;max-height:50vh;overflow:auto;margin:.6vh 0 .2vh;padding-right:4px}
-.cloud-board-row{
-  display:flex;align-items:center;gap:.6vw;padding:.45vh .6vw;border-radius:9px;
-  background:rgba(14,10,28,.72);border:1px solid rgba(210,170,96,.22);font-size:max(12px,1vh);color:#ecdfc8;
-}
-.cloud-board-row .cb-rank{flex:0 0 2.2em;color:#ffd98a;font-weight:800}
-.cloud-board-row .cb-nick{flex:0 0 auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.cloud-board-row .cb-meta{margin-left:auto;color:#c8b990;font-size:max(12px,.88vh);text-align:right}
-.cloud-board-empty{padding:2vh 1vw;text-align:center;font-size:max(12px,1vh);color:#c9bb9e;background:rgba(12,9,24,.55);border:1px dashed rgba(210,170,96,.26);border-radius:10px}
 body.portrait .enemy-panel-list{gap:.4vh .6vw}
 body.portrait .enemy-panel-item.panel{min-width:32vw;max-width:none;flex:1 1 42%}
-body.portrait .set-row.set-cloud input#setCloudNick{max-width:none}
 
 
 /* ==========================================================================

@@ -243,21 +243,22 @@ async function main() {
 
     /* 7. 云同步标记：设置高级页默认折叠 + 实验性/可选文案（中英） */
     await evalJS(cdp, "window.__battle.setLang('zh'); window.__battle.openSettings(); document.getElementById('v31SetTab-adv').click();"); await sleep(260);
-    const cloudZh = await evalJS(cdp, `(function(){
-      var fold = document.getElementById('v31CloudFold'); var row = document.getElementById('setCloudRow');
-      var sum = fold ? fold.querySelector('summary') : null;
-      var label = document.getElementById('setCloud');
-      return { hasFold: !!fold, open: !!(fold && fold.open), sum: sum ? sum.textContent.trim() : '', inRow: !!(fold && row && fold.contains(row)), checked: !!(label && label.checked), label: document.querySelector('label[for="setCloudNick"]') ? document.querySelector('label[for="setCloudNick"]').textContent.trim() : '' };
+    const singleZh = await evalJS(cdp, `(function(){
+      var ids = ['v31CloudFold', 'setCloudRow', 'setCloud', 'setCloudNick', 'cloudPushSave', 'cloudPullSave', 'cloudBoardBtn', 'cloudStatus', 'cloudBoardView'];
+      var leaked = ids.filter(function (id) { return !!document.getElementById(id); });
+      var pane = document.getElementById('v31SetPane-adv');
+      return { leaked: leaked, hasLang: !!document.getElementById('langOpts'), hasScale: !!document.getElementById('scaleOpts'), note: pane ? pane.textContent : '', hasApi: typeof window.BattleApi !== 'undefined', hasCloudFn: typeof window.__battle.getCloudState !== 'undefined' };
     })()`);
-    ok('EN-08 云同步默认关闭且置于高级页折叠内', cloudZh.hasFold && !cloudZh.open && cloudZh.inRow && !cloudZh.checked, cloudZh.sum);
-    ok('EN-09 云同步文案明确标注「实验性 · 可选」', cloudZh.sum.includes('实验性') && cloudZh.sum.includes('可选') && cloudZh.label.includes('实验性') && cloudZh.label.includes('可选'), cloudZh.sum + ' / ' + cloudZh.label);
+    ok('EN-08 联网功能已移除：设置与 DOM 无云端战绩 / 排行榜 / 云存档入口', singleZh.leaked.length === 0 && !singleZh.hasApi && !singleZh.hasCloudFn, singleZh.leaked.join(',') + '|api=' + singleZh.hasApi);
+    ok('EN-09 高级页保留语言 / 缩放并显示纯单机离线说明', singleZh.hasLang && singleZh.hasScale && singleZh.note.indexOf('纯单机离线运行') >= 0 && singleZh.note.indexOf('无账号、云存档或在线排行榜') >= 0, singleZh.note.replace(/\\s+/g, ' ').slice(0, 100));
     await evalJS(cdp, "window.__battle.setLang('en');"); await sleep(300);
     await evalJS(cdp, "document.getElementById('v31SetTab-adv').click();"); await sleep(120);
-    const cloudEn = await evalJS(cdp, `(function(){
-      var fold = document.getElementById('v31CloudFold'); var sum = fold ? fold.querySelector('summary') : null;
-      return { sum: sum ? sum.textContent.trim() : '', label: document.querySelector('label[for="setCloudNick"]') ? document.querySelector('label[for="setCloudNick"]').textContent.trim() : '', bad: window.__enAuditVisible(document).slice(0, 4) };
+    const singleEn = await evalJS(cdp, `(function(){
+      var pane = document.getElementById('v31SetPane-adv');
+      var txt = pane ? pane.textContent.replace(/\\s+/g, ' ').trim() : '';
+      return { txt: txt, bad: window.__enAuditVisible(document).slice(0, 4), cloudUi: /Cloud records|Leaderboard · Top|experimental|optional/i.test(txt) };
     })()`);
-    ok('EN-10 云同步英文折叠标题/昵称标签标 experimental/optional 且无 CJK', /experimental/i.test(cloudEn.sum) && /optional/i.test(cloudEn.sum) && /experimental/i.test(cloudEn.label) && cloudEn.bad.length === 0, cloudEn.sum + ' / ' + cloudEn.label + (cloudEn.bad.length ? '；' + cloudEn.bad.join(' | ') : ''));
+    ok('EN-10 英文高级页单机说明完整、无云端入口文案且无 CJK', /Offline single-player/i.test(singleEn.txt) && /no account, cloud saves or online leaderboards/i.test(singleEn.txt) && !singleEn.cloudUi && singleEn.bad.length === 0, singleEn.txt.slice(0, 130) + (singleEn.bad.length ? '；' + singleEn.bad.join(' | ') : ''));
 
     /* 8. 全流程无脚本报错 */
     ok('EN-11 全程无脚本报错', cdp.errors.length === 0, cdp.errors.slice(0, 2).join(' | ').slice(0, 180));

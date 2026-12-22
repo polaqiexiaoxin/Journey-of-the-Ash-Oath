@@ -153,16 +153,18 @@ test('V31EN-07 v30-data 自动并入 i18n 词典（含意图/事件/关键词/�
   assert.ok(rules.includes("nameEn: 'Shed the Borrowed Form'"), 'rules veil_bound 二阶段缺少 nameEn');
 });
 
-test('V31EN-08 云同步默认关闭、置于高级页折叠并标注「实验性 · 可选」（中英）', () => {
+test('V31EN-08 单机收口：云端入口 / 接口 / 词条已删除，高级页保留语言缩放与纯单机说明', () => {
   const html = read('index.html');
   const v30 = read('src/ui/v30.js');
   const i18n = read('src/ui/i18n.js');
-  assert.ok(html.includes('云端战绩 · 昵称（实验性 · 可选）'), 'index 云端昵称标签未标注实验性/可选');
-  assert.ok(html.includes('实验性 · 可选：默认关闭，仅 http/https 部署且开启并填写昵称后启用；离线或失败自动回落本地'), 'index 云端说明未标注实验性/可选');
-  assert.ok(html.includes('<button type="button" class="set-toggle" id="setCloud">关闭</button>'), '云端开关默认应为关闭');
-  assert.ok(v30.includes("fold('v31CloudFold', '云端战绩（实验性 · 可选，单机默认不用）', 'Cloud records (experimental · optional, off by default)')"), '云端折叠标题缺失');
-  assert.ok(i18n.includes("'云端战绩（实验性 · 可选，单机默认不用）': 'Cloud records (experimental · optional, off by default)'"), 'i18n 云端折叠全文映射缺失');
-  assert.ok(i18n.includes("'云端战绩 · 昵称（实验性 · 可选）': 'Cloud Records · Nickname (experimental · optional)'"), 'i18n 云端昵称映射缺失');
+  for (const bad of ['setCloudRow', 'setCloudNick', 'cloudPushSave', 'cloudPullSave', 'cloudBoardBtn', 'cloudBoardView', 'src/api.js']) {
+    assert.ok(!html.includes(bad), 'index 不应残留 ' + bad);
+  }
+  assert.ok(html.includes('id="langOpts"') && html.includes('id="scaleOpts"'), '高级页应保留语言与缩放');
+  assert.ok(!v30.includes('v31CloudFold') && !v30.includes('setCloud'), 'v30 不应残留云端折叠 / 控件');
+  assert.ok(v30.includes('纯单机离线运行：无账号、云存档或在线排行榜，全部数据保存在本机。'), '高级页缺少纯单机离线说明');
+  assert.ok(!/云端战绩|排行榜|Cloud records|Cloud Records|Leaderboard/.test(i18n), 'i18n 不应残留云端 / 排行榜词条');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src/api.js')) && !fs.existsSync(path.join(ROOT, 'server')), 'api.js 与 server/ 应已删除');
 });
 
 test('V31EN-09 英文证据脚本与 20 张截图已纳入工程脚本', () => {

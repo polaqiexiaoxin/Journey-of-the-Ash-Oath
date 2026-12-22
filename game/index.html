@@ -1023,33 +1023,11 @@ button:focus:not(:focus-visible){outline:none}
 </div>
 <span class="set-note" id="scaleNote">整体缩放界面元素，触屏小屏设备可放大操作区</span>
 </div>
-<div class="set-row set-cloud" id="setCloudRow">
-<label for="setCloudNick">云端战绩 · 昵称（实验性 · 可选）</label>
-<button type="button" class="set-toggle" id="setCloud">关闭</button>
-<input type="text" id="setCloudNick" maxlength="32" placeholder="昵称（1–32 字）" autocomplete="off" spellcheck="false">
-<span class="set-note" id="cloudNote">实验性 · 可选：默认关闭，仅 http/https 部署且开启并填写昵称后启用；离线或失败自动回落本地</span>
-<div class="cloud-actions">
-<button type="button" id="cloudPushSave">上传存档</button>
-<button type="button" id="cloudPullSave">下载存档</button>
-<button type="button" id="cloudBoardBtn">排行榜</button>
-<span class="set-val" id="cloudStatus"></span>
-</div>
-</div>
 </div>
 <div class="settings-foot">
 <button type="button" id="settingsExit" hidden>返回主界面</button>
 <button type="button" id="settingsClose">关闭设置</button>
 </div>
-</div>
-</div>
-<div class="overlay meta-view" id="cloudBoardView" role="dialog" aria-modal="true" aria-label="排行榜">
-<div class="overlay-box meta-box">
-<div class="meta-head">
-<h2>排 行 榜</h2>
-<button type="button" class="meta-close" id="cloudBoardClose">关闭</button>
-</div>
-<p class="overlay-sub" id="cloudBoardSub"></p>
-<div class="cloud-board-list" id="cloudBoardList"></div>
 </div>
 </div>
 <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="标题界面">
@@ -1303,7 +1281,6 @@ button:focus:not(:focus-visible){outline:none}
 <script src="src/core/ember.js"></script>
 <script src="src/core/save.js"></script>
 <script src="src/audio/audio.js"></script>
-<script src="src/api.js"></script>
 <script src="src/ui/render.js"></script>
 <script src="src/ui/fx.js"></script>
 <script src="src/ui/i18n.js"></script>
@@ -1494,22 +1471,6 @@ $('exitCancel').addEventListener('click', closeExitConfirm);
 $('exitView').addEventListener('click', (e) => { if (e.target === $('exitView')) closeExitConfirm(); });
 $('titleResume').addEventListener('click', () => { if (titleOpen) continueSavedRun(); });
 $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
-
-if ($('setCloud')) $('setCloud').addEventListener('click', () => {
-setCloudEnabled(!cloudEnabled);
-if (cloudEnabled && !cloudNickname) setCloudStatus('请填写 1–32 字昵称后使用云端功能');
-else if (cloudEnabled && !cloudProtocolOk()) setCloudStatus('当前为 file:// 单机模式，云端功能自动禁用');
-else if (cloudEnabled) setCloudStatus('云端同步已开启');
-});
-if ($('setCloudNick')) {
-$('setCloudNick').addEventListener('change', (e) => setCloudNickname(e.target.value));
-$('setCloudNick').addEventListener('blur', (e) => setCloudNickname(e.target.value));
-}
-if ($('cloudPushSave')) $('cloudPushSave').addEventListener('click', () => { cloudPushSaveNow(); });
-if ($('cloudPullSave')) $('cloudPullSave').addEventListener('click', () => { cloudPullSaveNow(); });
-if ($('cloudBoardBtn')) $('cloudBoardBtn').addEventListener('click', () => { openCloudBoard('all'); });
-if ($('cloudBoardClose')) $('cloudBoardClose').addEventListener('click', closeCloudBoard);
-if ($('cloudBoardView')) $('cloudBoardView').addEventListener('click', (e) => { if (e.target === $('cloudBoardView')) closeCloudBoard(); });
 $('setSfx').addEventListener('input', (e) => {
 const v = clamp(+e.target.value || 0, 0, 2);
 Sound.setSfxVol(v);
@@ -1622,8 +1583,8 @@ $('saveDiscard').addEventListener('click', discardSaveAndStart);
 
 document.addEventListener('click', (e) => {
 if (deckOpen || pileOpen) return;
-if (routeOpen || mapOpen || titleOpen || settingsOpen || exitOpen || cloudBoardOpen || statsOpen || slotsOpen || saveIOOpen || shop || camp || eventState || picker || $('bossRelic').classList.contains('show')) return;
-if (e.target.closest && e.target.closest('#reward, #result, #deckView, #pileView, #mapView, #bossRelic, #titleScreen, #settings, #shop, #camp, #event, #pickView, #savePrompt, #cloudBoardView, #exitView, #statsView, #slotView, #saveIOView, #emberBanner')) return;
+if (routeOpen || mapOpen || titleOpen || settingsOpen || exitOpen || statsOpen || slotsOpen || saveIOOpen || shop || camp || eventState || picker || $('bossRelic').classList.contains('show')) return;
+if (e.target.closest && e.target.closest('#reward, #result, #deckView, #pileView, #mapView, #bossRelic, #titleScreen, #settings, #shop, #camp, #event, #pickView, #savePrompt, #exitView, #statsView, #slotView, #saveIOView, #emberBanner')) return;
 if (!S || S.over) { if (selectedUid) { clearSelect(); UI.renderHand(); } return; }
 const foeClick = e.target.closest && e.target.closest('.actor.enemy[data-uid], .enemy-panel-item[data-uid]');
 if (!selectedUid) {
@@ -1675,10 +1636,6 @@ if (slotsOpen) { if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) c
 if (statsOpen) { if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) closeStats(); } return; }
 if (achOpen || codexOpen || historyOpen || seedOpen) {
 if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) closeAllMetaViews(); }
-return;
-}
-if (cloudBoardOpen) {
-if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) closeCloudBoard(); }
 return;
 }
 if ($('savePrompt').classList.contains('show')) return;   // v1.2：续局提示打开时屏蔽其余快捷键
@@ -1744,7 +1701,6 @@ spawnTitleParticles();
 fitLayout();
 bootWithSave();   // v1.2 P4-2：有存档则弹「继续征程 / 重新开始」，否则直接开始第一战
 applyLaunchParams();   // v2.0 ISSUE-01：解析 PWA shortcuts ?daily=1 / ?seed=1
-if (cloudActive()) syncCloudDaily();
 preloadPortraits(); // v1.4 P4-6：空闲时预加载立绘，战斗切换不闪烁
 
 let swRegistered = false;
@@ -1778,14 +1734,6 @@ cycleTarget: (dir) => cycleTargetEnemy(dir),
 getPreview: () => (typeof collectCombatPreview === 'function' ? collectCombatPreview() : null),
 startBattleFormation: (ids, seed) => { hideTitleScreen(); newBattle({ seed: seed == null ? 12345 : seed, enemyId: Array.isArray(ids) ? ids[0] : ids, enemyIds: Array.isArray(ids) ? ids : [ids] }); },
 getLaunchParams: () => JSON.parse(JSON.stringify(launchParams)),
-getCloudState: () => ({ enabled: cloudEnabled, nickname: cloudNickname, active: cloudActive(), protocolOk: cloudProtocolOk(), status: cloudStatusMsg, hasApi: !!window.BattleApi }),
-setCloudEnabled: (v) => setCloudEnabled(v),
-setCloudNickname: (v) => setCloudNickname(v),
-cloudPushSave: () => cloudPushSaveNow(),
-cloudPullSave: () => cloudPullSaveNow(),
-cloudLeaderboard: (scope) => openCloudBoard(scope === 'daily' ? 'daily' : 'all'),
-closeCloudBoard: () => { closeCloudBoard(); return true; },
-syncCloudDaily: () => syncCloudDaily(),
 playCard: (idx) => playCard(S.hand[idx]),
 endTurn,
 setSeed: (n) => startRun(n, 0, { autoBattle: true }),

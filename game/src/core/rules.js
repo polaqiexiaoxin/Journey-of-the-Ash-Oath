@@ -1614,7 +1614,6 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   const bool = function (v) { return v === true || v === 'true' || v === 1; };
   const boolDef = function (v, d) { return v === undefined ? d : bool(v); };
   const scale = (UI_SCALES.indexOf(r.uiScale) >= 0) ? r.uiScale : 1;
-  const nick = (typeof r.cloudNickname === 'string') ? r.cloudNickname.trim().slice(0, 32) : '';
   return {
    preset: r.preset === 'B' ? 'B' : 'A',
    sfxVol: vol(r.sfxVol, 0.9),
@@ -1625,8 +1624,6 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    lang: r.lang === 'en' ? 'en' : 'zh',
    colorblind: bool(r.colorblind),
    uiScale: scale,
-   cloudEnabled: bool(r.cloudEnabled),
-   cloudNickname: nick,
    mergeDmg: boolDef(r.mergeDmg, true),
    themeId: THEME_IDS.indexOf(r.themeId) >= 0 ? r.themeId : 'gothic',
    fontScale: FONT_SCALES.indexOf(+r.fontScale) >= 0 ? +r.fontScale : 100,

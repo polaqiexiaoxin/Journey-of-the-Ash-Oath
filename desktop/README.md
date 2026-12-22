@@ -8,7 +8,7 @@
 
 - 输出目录：`..\烬誓之旅\`
   - `烬誓之旅.exe`（约 68 KB，窗口 / 导航拦截 / 全屏 / 测试钩子）
-  - `game\`（构建时从 `..\game` 复制的运行所需前端：`index.html`、`src\`（含 v2.0 `api.js`）、`assets\`、`manifest.webmanifest`）
+  - `game\`（构建时从 `..\game` 复制的运行所需前端：`index.html`、`src\`、`assets\`、`manifest.webmanifest`；纯单机，不含云端 `api.js`）
   - `Microsoft.Web.WebView2.Core.dll` / `Microsoft.Web.WebView2.WinForms.dll` / `WebView2Loader.dll`（WebView2 SDK 1.0.4402.50）
   - `app.ico`、`使用说明.txt`
 - 存档与用户数据：`..\烬誓之旅\save-data\`（WebView2 `UserDataFolder` 显式指定，位于 `卡牌战斗` 文件夹内；删除它即重置存档、设置、成就、历史）

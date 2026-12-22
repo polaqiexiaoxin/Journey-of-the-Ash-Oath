@@ -51,8 +51,6 @@ function collectSettings() {
   const v30 = (typeof window !== 'undefined' && window.V30 && typeof window.V30.collect === 'function') ? window.V30.collect() : null;
   const out = { preset: presetKey, sfxVol: mix.sfxVol, bgmVol: mix.bgmVol, ambVol: mix.ambVol, muted: mix.muted, anim: animLevel,
     lang: langMode, colorblind: colorblindMode, uiScale: uiScaleVal,
-    cloudEnabled: (typeof cloudEnabled !== 'undefined' ? !!cloudEnabled : false),
-    cloudNickname: (typeof cloudNickname !== 'undefined' ? String(cloudNickname || '') : ''),
     mergeDmg: (typeof dmgMergeOn !== 'undefined' ? dmgMergeOn !== false : true) };
   if (v26) Object.assign(out, v26);
   if (v27) Object.assign(out, v27);
@@ -234,7 +232,6 @@ function applySavedSettings(st) {
   applyLang(s.lang);
   applyColorblind(s.colorblind);
   applyUiScale(s.uiScale);
-  if (typeof applyCloudSettings === 'function') applyCloudSettings(s);   // v2.0 R7：云端开关/昵称（默认关闭）
   if (typeof window !== 'undefined' && window.V26 && typeof window.V26.applySettings === 'function') window.V26.applySettings(s);
   if (typeof window !== 'undefined' && window.V27 && typeof window.V27.applySettings === 'function') window.V27.applySettings(s);
   if (typeof window !== 'undefined' && window.V30 && typeof window.V30.applySettings === 'function') window.V30.applySettings(s);

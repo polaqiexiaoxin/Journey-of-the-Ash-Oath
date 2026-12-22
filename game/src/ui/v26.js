@@ -388,7 +388,6 @@
         if (typeof saveIOOpen !== 'undefined' && saveIOOpen) { e.preventDefault(); e.stopPropagation(); closeSaveIO(); return; }
         if (typeof slotsOpen !== 'undefined' && slotsOpen) { e.preventDefault(); e.stopPropagation(); closeSlots(); return; }
         if (typeof statsOpen !== 'undefined' && statsOpen) { e.preventDefault(); e.stopPropagation(); closeStats(); return; }
-        if (typeof cloudBoardOpen !== 'undefined' && cloudBoardOpen) { e.preventDefault(); e.stopPropagation(); closeCloudBoard(); return; }
       } catch (err5) { /* 忽略 */ }
     }
     if (isModalOpen()) return;

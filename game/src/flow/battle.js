@@ -2187,7 +2187,6 @@ function showResult(result) {
     }
     History = RULES.addHistoryEntry(History, RULES.makeHistoryEntry(result, Run, { at: Date.now() }));
     saveHistory();
-    if (!blessed) submitCloudRun(result, st);
   }
   $('resultRecords').innerHTML = UI.resultRecordsHTML(Records, newRecords);
   const extraEl = $('resultExtra');

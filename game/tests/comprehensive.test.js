@@ -874,14 +874,16 @@ test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
   eq(cardFiles.filter((f) => f.endsWith('.webp')).length, 53, '53 张 webp（旧 37 + v3.0 新增 16）');
   // 加载顺序
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const order = ['src/core/rules.js', 'src/core/save.js', 'src/audio/audio.js', 'src/api.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js'].map((s) => html.indexOf('src="' + s + '"'));
-  eq(order.length, 14); ok(order.every((p) => p > 0), 'index.html 含全部流程脚本');
+  const order = ['src/core/rules.js', 'src/core/save.js', 'src/audio/audio.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js'].map((s) => html.indexOf('src="' + s + '"'));
+  eq(order.length, 13); ok(order.every((p) => p > 0), 'index.html 含全部流程脚本');
   ok(html.indexOf('src="src/core/v30-data.js"') > 0 && html.indexOf('src="src/core/v30-data.js"') < html.indexOf('src="src/core/rules.js"'), 'v30-data.js 位于 rules.js 之前');
   ok(html.indexOf('src="src/ui/v30-story.js"') > html.indexOf('src="src/ui/v27.js"') && html.indexOf('src="src/ui/v30.js"') > html.indexOf('src="src/ui/v30-story.js"'), 'v30-story/v30 位于 v27 之后');
-  for (const s of ['src/core/save.js', 'src/audio/audio.js', 'src/api.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js']) {
+  for (const s of ['src/core/save.js', 'src/audio/audio.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js']) {
     const pos = html.indexOf('src="' + s + '"');
     ok(pos > 0, 'index.html 含 ' + s);
   }
+  ok(!fs.existsSync(path.join(ROOT, 'src/api.js')) && !fs.existsSync(path.join(ROOT, 'server')), '单机收口：api.js 与 server/ 已删除');
+  ok(!/cloudBoardView|setCloudRow|setCloudNick|cloudPushSave|cloudPullSave/.test(html), '单机收口：index 无云端入口 / 排行榜弹层');
   ok(order.every((p, i) => i === 0 || p > order[i - 1]), 'index.html 旧脚本相对顺序保持不变');
   ok(html.lastIndexOf('<script>') > html.indexOf('src="src/flow/battle.js"'), 'index.html 内联启动脚本位于流程脚本之后');
   ok(!/https?:\/\//.test(html.replace(/http:\/\/www\.w3\.org[^"']*/g, '')), 'index.html 无外网 URL（除 SVG 命名空间）');

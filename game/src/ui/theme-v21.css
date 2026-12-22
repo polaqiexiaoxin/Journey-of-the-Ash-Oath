@@ -57,10 +57,10 @@ button:disabled{opacity:.45 !important;cursor:not-allowed !important;filter:gray
 @keyframes v21PanelOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(6px) scale(.985)}}
 .v21-exit-ghost{position:fixed;z-index:1075;pointer-events:none;animation:v21PanelOut .12s ease-in both}
 .v21-exit-ghost>*{animation:v21PanelOut .12s ease-in both}
-.overlay-box,.meta-box,.deck-box,.deck-grid,.shop-box,.result-card,.cloud-board-list{scrollbar-width:thin;scrollbar-color:var(--v21-gold) rgba(8,6,20,.6)}
-.overlay-box::-webkit-scrollbar,.meta-box::-webkit-scrollbar,.deck-box::-webkit-scrollbar,.deck-grid::-webkit-scrollbar,.shop-box::-webkit-scrollbar,.result-card::-webkit-scrollbar,.cloud-board-list::-webkit-scrollbar{width:5px;height:5px}
-.overlay-box::-webkit-scrollbar-track,.meta-box::-webkit-scrollbar-track,.deck-box::-webkit-scrollbar-track,.deck-grid::-webkit-scrollbar-track,.shop-box::-webkit-scrollbar-track,.result-card::-webkit-scrollbar-track,.cloud-board-list::-webkit-scrollbar-track{background:rgba(8,6,20,.6);border-radius:4px}
-.overlay-box::-webkit-scrollbar-thumb,.meta-box::-webkit-scrollbar-thumb,.deck-box::-webkit-scrollbar-thumb,.deck-grid::-webkit-scrollbar-thumb,.shop-box::-webkit-scrollbar-thumb,.result-card::-webkit-scrollbar-thumb,.cloud-board-list::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--v21-gold-bright),var(--v21-gold));border-radius:4px;border:1px solid rgba(40,24,8,.55)}
+.overlay-box,.meta-box,.deck-box,.deck-grid,.shop-box,.result-card{scrollbar-width:thin;scrollbar-color:var(--v21-gold) rgba(8,6,20,.6)}
+.overlay-box::-webkit-scrollbar,.meta-box::-webkit-scrollbar,.deck-box::-webkit-scrollbar,.deck-grid::-webkit-scrollbar,.shop-box::-webkit-scrollbar,.result-card::-webkit-scrollbar{width:5px;height:5px}
+.overlay-box::-webkit-scrollbar-track,.meta-box::-webkit-scrollbar-track,.deck-box::-webkit-scrollbar-track,.deck-grid::-webkit-scrollbar-track,.shop-box::-webkit-scrollbar-track,.result-card::-webkit-scrollbar-track{background:rgba(8,6,20,.6);border-radius:4px}
+.overlay-box::-webkit-scrollbar-thumb,.meta-box::-webkit-scrollbar-thumb,.deck-box::-webkit-scrollbar-thumb,.deck-grid::-webkit-scrollbar-thumb,.shop-box::-webkit-scrollbar-thumb,.result-card::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--v21-gold-bright),var(--v21-gold));border-radius:4px;border:1px solid rgba(40,24,8,.55)}
 
 /* ---- D4 牌堆查看 / 手牌不可打出原因 / 致命意图 ---- */
 .pile-view{z-index:1025}
