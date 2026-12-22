@@ -1,0 +1,20 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 依赖与日志
+node_modules/
+*.log
+
+# 本地存档、WebView2 用户数据与测试临时页
+**/save-data/
+game/_e2e.html
+game/_*.html
+
+# 发布 / 归档压缩包（体积大，不入库；可由脚本或本地归档重建）
+*.zip
+
+# 本地构建的 Windows 桌面发布目录（可由 desktop/build.ps1 重建）
+烬誓之旅/

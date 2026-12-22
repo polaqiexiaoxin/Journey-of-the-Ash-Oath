@@ -1,0 +1,199 @@
+/* ==========================================================================
+   烬誓之旅 · v2.2 多敌 UI / 两排站位 / 目标交互 / 关键词与多目标特效
+   依赖 theme.css 与 theme-v21.css，必须最后加载
+   ========================================================================== */
+
+/* ---------- 1. 多敌站位：1–2 单排 / 3 单排展开 / 4–5 两排（上 2–3 + 下 2） ---------- */
+.stage.multi-enemy .actor.enemy{
+  bottom:var(--slot-bottom, 0);
+  height:var(--slot-height, 96%);
+  left:var(--slot-left, 72%);
+}
+body.portrait .stage.multi-enemy .actor.enemy{
+  bottom:var(--slot-bottom, 0);
+  height:var(--slot-height, 100%);
+  left:var(--slot-left, 70%);
+}
+.stage.multi-enemy .actor.enemy.two-row-top{z-index:4}
+.stage.multi-enemy .actor.enemy.two-row-front{z-index:6}
+.stage.multi-enemy .actor.enemy.two-row-top .intent{transform:scale(.76);transform-origin:0 0;left:-4%;top:0}
+body.portrait .stage.multi-enemy .actor.enemy.two-row-top .intent{transform:scale(.7)}
+
+/* 当前目标箭头与描边 */
+.target-arrow{
+  display:none;position:absolute;left:50%;top:-1.4vh;transform:translateX(-50%);
+  z-index:12;pointer-events:none;white-space:nowrap;
+  padding:.18em .6em;border-radius:999px;font-size:max(12px,1.05vh);letter-spacing:.08em;
+  color:#2a1703;font-weight:800;
+  background:linear-gradient(180deg,#ffe7a2,#f0b455);
+  border:1px solid rgba(255,241,202,.95);
+  box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 14px rgba(255,190,80,.65);
+  animation:v22TargetBob .9s ease-in-out infinite;
+}
+.stage.multi-enemy .actor.enemy.targeted:not(.dead) .target-arrow{display:block}
+.stage.multi-enemy .actor.enemy.targeted:not(.dead){outline:2px solid rgba(255,214,130,.55);outline-offset:3px;border-radius:14px}
+.stage.multi-enemy .actor.enemy.targeted:not(.dead) .intent{border-color:#ffd987}
+.enemy-panel-item.panel.targeted .hpbar{box-shadow:0 0 0 1px rgba(255,214,130,.55),0 0 12px rgba(255,180,70,.4)}
+.enemy-panel-item.panel.targeted .hpfill{background:linear-gradient(90deg,#ff8d5a,#ffd477)}
+.enemy-panel-item.panel.enraged::before{inset:auto;left:auto;bottom:auto;right:6px;top:-8px;width:auto;height:auto;z-index:6;opacity:1;font-size:12px;line-height:1;padding:2px 5px;border-radius:6px;background:#7a1d1d;border:1px solid #ff9a7a;color:#ffe0d0;box-shadow:0 0 10px rgba(255,90,60,.5)}
+.enemy-panel-item.panel.targeted::after{
+  inset:auto;left:auto;bottom:auto;width:auto;height:auto;z-index:6;
+  content:'◆ 目标';position:absolute;right:6px;top:-8px;font-size:12px;line-height:1;letter-spacing:1px;
+  padding:2px 5px;border-radius:6px;background:#5d3c10;border:1px solid #ffd98a;color:#ffecc4;
+  box-shadow:0 0 10px rgba(255,190,80,.45);pointer-events:none;
+}
+@keyframes v22TargetBob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-3px)}}
+
+/* 拖牌 / 选中范围牌：所有可命中目标高亮 */
+.stage.aoe-selecting .actor.enemy:not(.dead){filter:drop-shadow(0 0 18px rgba(255,168,74,.85)) drop-shadow(0 0 32px rgba(255,120,50,.4))}
+.stage.aoe-selecting .actor.enemy:not(.dead)::after{opacity:.95;background:radial-gradient(ellipse at 50% 72%,rgba(255,150,70,.48),transparent 70%)}
+body.aoe-selecting .enemy-panel-item.panel:not(.dead){border-color:rgba(255,178,82,.78);box-shadow:0 0 0 1px rgba(255,178,82,.3),0 0 18px rgba(255,140,60,.25)}
+.actor.enemy.drop-hover{filter:drop-shadow(0 0 20px rgba(255,236,170,.95)) drop-shadow(0 0 34px rgba(255,170,60,.55)) !important;outline-color:#fff0c2 !important}
+.enemy-panel-item.panel.drop-hover{border-color:#fff0c2 !important;box-shadow:0 0 0 1px rgba(255,240,194,.55),0 0 22px rgba(255,180,80,.5) !important}
+
+/* 击杀 / 荆棘反伤预览标记 */
+.actor.enemy.lethal-preview:not(.dead){filter:drop-shadow(0 0 18px rgba(255,92,76,.88)) drop-shadow(0 0 30px rgba(255,60,40,.4)) !important}
+.actor.enemy.lethal-preview .target-arrow{background:linear-gradient(180deg,#ffb3a6,#d84232);color:#2c0602;border-color:#ffd7cd}
+.enemy-panel-item.panel.lethal-preview{border-color:#ff6a58 !important;box-shadow:0 0 0 1px rgba(255,106,88,.4),0 0 16px rgba(255,72,52,.35)}
+.enemy-panel-item.panel.lethal-preview .pname::after{content:'可击杀';margin-left:.35em;font-size:max(12px,.72em);padding:0 .3em;border-radius:4px;background:#6d1710;border:1px solid #ff8b78;color:#ffe0dc}
+.enemy-panel-item.panel.thorns-preview .pname::before{content:'荆棘';margin-right:.3em;font-size:max(12px,.72em);padding:0 .3em;border-radius:4px;background:#1d3a22;border:1px solid #7fd694;color:#dcf7e2}
+
+/* 精英 / 首领金色边框 */
+.enemy-panel-item.panel.tier-elite{border-color:rgba(240,196,92,.82);box-shadow:0 0 0 1px rgba(240,196,92,.25),0 6px 16px rgba(0,0,0,.58),inset 0 0 18px rgba(255,190,80,.08)}
+.enemy-panel-item.panel.tier-boss{border-color:#ffcf6a;box-shadow:0 0 0 1px rgba(255,214,120,.45),0 0 22px rgba(255,160,50,.3),inset 0 0 18px rgba(255,190,80,.12)}
+.actor.enemy.tier-elite .intent{border-color:rgba(240,196,92,.85)}
+.actor.enemy.tier-boss .intent{border-color:#ffcf6a;box-shadow:0 0 0 1px rgba(5,4,12,.9),0 8px 18px rgba(0,0,0,.55),0 0 20px rgba(255,174,60,.48),inset 0 0 18px rgba(120,80,40,.35)}
+.actor.enemy.tier-elite::after{opacity:.9;background:radial-gradient(ellipse at 50% 72%,rgba(255,200,110,.34),transparent 70%)}
+.actor.enemy.tier-boss::after{opacity:1;background:radial-gradient(ellipse at 50% 72%,rgba(255,170,70,.48),transparent 72%)}
+.enemy-panel-item.panel.tier-boss .pname::before{content:'首领';margin-right:.35em;font-size:max(12px,.72em);padding:0 .3em;border-radius:4px;background:#5c2c08;border:1px solid #ffcf6a;color:#ffe9bd}
+.enemy-panel-item.panel.tier-elite .pname::before{content:'精英';margin-right:.35em;font-size:max(12px,.72em);padding:0 .3em;border-radius:4px;background:#3d2c0a;border:1px solid #e8bf68;color:#ffe9bd}
+
+/* 4–5 敌折叠面板：两列紧凑卡片 + 状态图标 +N */
+#enemyPanel.enemy-panel-wrap.multi.dense{padding:.35vh .45vw;max-width:min(39vw,430px)}
+.enemy-panel-wrap.dense .enemy-panel-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.34vh .4vw;width:100%}
+.enemy-panel-wrap.dense .enemy-panel-item.panel{
+  flex:none;min-width:0;max-width:none;width:auto;padding:.3vh .5vw;border-radius:9px;
+  flex-direction:row;align-items:center;gap:.4vw;min-height:0;
+}
+.enemy-panel-wrap.dense .enemy-panel-item .avatar{width:2.15vh;height:2.15vh;flex:0 0 2.15vh}
+.enemy-panel-wrap.dense .enemy-panel-item .pinfo{min-width:0;flex:1 1 auto}
+.enemy-panel-wrap.dense .enemy-panel-item .pname{font-size:max(12px,1vh);gap:.25em;display:flex;align-items:center}
+.enemy-panel-wrap.dense .enemy-panel-item .pname-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.enemy-panel-wrap.dense .enemy-panel-item .ptier{display:none}
+.enemy-panel-wrap.dense .enemy-panel-item .hpbar{height:.62vh}
+.enemy-panel-wrap.dense .enemy-panel-item .hpbar .hptxt{display:none}
+.enemy-panel-wrap.dense .enemy-panel-item .php{margin-left:auto;flex:0 0 auto;font-family:var(--font-ui);font-size:max(12px,.72vh);font-weight:700;color:#f0d9ae;letter-spacing:0;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.enemy-panel-wrap.dense .enemy-panel-item .thinbar{display:none}
+.enemy-panel-wrap.dense .enemy-panel-item .statusrow{height:auto;margin-top:1px;gap:2px;flex-wrap:nowrap;overflow:hidden}
+.enemy-panel-wrap.dense .enemy-panel-item .chip{font-size:max(12px,.68vh);padding:.08vh .2vw;height:auto;line-height:1.25}
+.enemy-panel-wrap.dense .enemy-panel-item .chip.more{background:rgba(255,196,90,.16);border-color:rgba(255,196,90,.45);color:#ffe6b0}
+.enemy-panel-wrap.dense .enemy-panel-item .chip.none{display:none}
+.enemy-panel-wrap.dense .enemy-panel-item .blockhex{width:2vh;height:2.2vh;flex:0 0 2vh;margin-left:0}
+.enemy-panel-wrap.dense .enemy-panel-item .blockhex .bnum{font-size:max(12px,.86vh)}
+.enemy-panel-wrap.dense .enemy-panel-item.panel.danger .hpfill{background:linear-gradient(90deg,#c73a2a,#ff8d66)}
+.enemy-panel-wrap.dense .enemy-panel-item.panel.is-minion{background:linear-gradient(165deg,rgba(24,26,44,.94),rgba(9,10,22,.96))}
+
+/* 面板里的意图摘要 */
+.pname{display:flex;align-items:center;gap:.35em;min-width:0}
+.pname-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pintent{
+  flex:0 0 auto;font-size:max(12px,.72em);line-height:1.25;padding:0 .32em;border-radius:4px;white-space:nowrap;
+  background:rgba(255,110,80,.14);border:1px solid rgba(255,128,96,.45);color:#ffc8b8;
+}
+.pintent[data-type="block"]{background:rgba(110,160,255,.14);border-color:rgba(130,170,255,.45);color:#c8dcff}
+.pintent[data-type="weak"]{background:rgba(176,124,255,.14);border-color:rgba(186,146,255,.45);color:#e0ccff}
+.pintent[data-type="summon"]{background:rgba(186,132,255,.2);border-color:rgba(196,150,255,.65);color:#eddcff}
+.pintent[data-type="attack"].lethal{background:rgba(255,80,60,.28);border-color:#ff8d78;color:#ffe0dc}
+
+/* 多意图浮层（多敌时并列在舞台顶部，悬停/聚焦高亮对应敌人） */
+.multi-intent-bar{display:none}
+.stage.multi-enemy:not(.compact-intents-hidden) .multi-intent-bar{
+  display:flex;position:absolute;left:50%;top:4.2vh;transform:translateX(-50%);
+  z-index:21;gap:.35vw;flex-wrap:wrap;justify-content:center;max-width:54vw;pointer-events:none;
+}
+.mi-item{
+  display:flex;align-items:center;gap:.35em;padding:.18em .55em;border-radius:7px;
+  font-size:max(12px,.95vh);background:rgba(10,8,22,.82);border:1px solid rgba(210,170,96,.32);
+  color:#f0e2c6;box-shadow:0 4px 12px rgba(0,0,0,.45);white-space:nowrap;
+  pointer-events:auto;cursor:default;
+}
+.mi-item b{font-weight:700;max-width:6.4em;overflow:hidden;text-overflow:ellipsis}
+.mi-item span.val{font-weight:800;color:#ffd487}
+.mi-item[data-type="attack"] span.val{color:#ff9a86}
+.mi-item[data-type="block"] span.val{color:#9dc0ff}
+.mi-item[data-type="weak"] span.val{color:#d3b4ff}
+.mi-item[data-type="summon"] span.val{color:#e5c8ff}
+.mi-item.lethal{border-color:#ff8d78;box-shadow:0 0 12px rgba(255,90,70,.5)}
+.multi-intent-bar.peek .mi-item{opacity:.55}
+.mi-item.peek{opacity:1 !important;border-color:#ffd98a;box-shadow:0 0 16px rgba(255,190,80,.55)}
+.actor.enemy.intent-peek, .enemy-panel-item.panel.intent-peek{border-color:#ffd98a !important;filter:drop-shadow(0 0 16px rgba(255,204,120,.8))}
+
+/* 守卫连线与关键词 chip */
+.ally-links{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:visible}
+.ally-links .guard-link{fill:none;stroke:rgba(255,206,120,.55);stroke-width:1.8;stroke-dasharray:5 4;filter:drop-shadow(0 0 5px rgba(255,190,90,.55));animation:v22GuardDash 2.2s linear infinite}
+.ally-links .link-arc{fill:none;stroke:rgba(255,170,90,.38);stroke-width:1.2;stroke-dasharray:2 5;animation:v22GuardDash 3s linear infinite reverse}
+@keyframes v22GuardDash{to{stroke-dashoffset:-36}}
+.chip.guard{background:rgba(255,196,90,.16);border-color:rgba(255,206,120,.55);color:#ffe6b0}
+.chip.link{background:rgba(255,150,90,.14);border-color:rgba(255,170,110,.5);color:#ffd3b4}
+
+/* 多目标特效：分叉光束 / 链式电弧 / 召唤裂隙 / 击杀余烬 / 护盾闪光 */
+.fxsvg .fx-branch{fill:none;stroke-linecap:round;stroke-dasharray:var(--len,700);stroke-dashoffset:var(--len,700);animation:v22BranchDraw .32s cubic-bezier(.2,.85,.3,1) forwards;filter:drop-shadow(0 0 8px rgba(255,196,110,.85))}
+.fxsvg .fx-branch.fx-hot{stroke:#fff0c4;stroke-width:2.4}
+.fxsvg .fx-branch.fx-core{stroke:#ffbc5e;stroke-width:1.3}
+.fxsvg .fx-branch.fx-ember{stroke:#ff7a4a;stroke-width:1}
+@keyframes v22BranchDraw{0%{stroke-dashoffset:var(--len,700);opacity:0}12%{opacity:1}75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.fxsvg .fx-chain{fill:none;stroke:#ffe0a2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:160;stroke-dashoffset:160;animation:v22ChainDraw .42s ease-out forwards;filter:drop-shadow(0 0 8px rgba(255,170,70,.9))}
+@keyframes v22ChainDraw{0%{stroke-dashoffset:160;opacity:0}18%{opacity:1}65%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.v22-rift{position:absolute;left:50%;bottom:2%;width:70%;height:14%;transform:translateX(-50%);pointer-events:none;z-index:1;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,rgba(190,130,255,.75),rgba(90,40,160,.42) 45%,transparent 72%);
+  filter:blur(3px);animation:v22RiftOpen .55s ease-out forwards}
+@keyframes v22RiftOpen{0%{opacity:0;transform:translateX(-50%) scale(.3,.2)}35%{opacity:1;transform:translateX(-50%) scale(1.1,1.15)}100%{opacity:0;transform:translateX(-50%) scale(1.3,.7)}}
+.v22-smoke{position:absolute;left:50%;bottom:5%;width:60%;height:30%;transform:translateX(-50%);pointer-events:none;z-index:7;
+  background:radial-gradient(ellipse at 50% 80%,rgba(140,100,190,.55),rgba(30,20,50,.35) 48%,transparent 72%);
+  filter:blur(6px);animation:v22SmokeRise .6s ease-out forwards}
+@keyframes v22SmokeRise{0%{opacity:0;transform:translate(-50%,18%) scale(.7)}30%{opacity:.9}100%{opacity:0;transform:translate(-50%,-26%) scale(1.25)}}
+.v22-shield-flash{position:absolute;left:50%;top:42%;width:74%;height:70%;transform:translate(-50%,-50%);pointer-events:none;z-index:11;
+  border-radius:50%;border:2px solid rgba(255,214,130,.9);
+  box-shadow:0 0 22px rgba(255,190,80,.85),inset 0 0 26px rgba(255,206,120,.45);
+  animation:v22ShieldFlash .45s ease-out forwards}
+@keyframes v22ShieldFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.16)}}
+.v22-kill-burst{position:absolute;inset:0;pointer-events:none;z-index:9}
+.v22-clear-flash{position:absolute;inset:0;pointer-events:none;z-index:12;background:radial-gradient(circle at 62% 46%,rgba(255,240,200,.85),rgba(255,170,80,.32) 38%,transparent 72%);animation:v22ClearFlash .42s ease-out forwards}
+@keyframes v22ClearFlash{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}
+
+/* 竖屏紧凑布局：多敌两排与意图条 */
+body.portrait .multi-intent-bar{top:3.2vh;max-width:92vw;gap:.6vw;flex-wrap:nowrap;overflow:hidden}
+body.portrait .mi-item{font-size:max(12px,.92vh);padding:.14em .45em}
+body.portrait .mi-item b{max-width:4.2em}
+body.portrait #enemyPanel.enemy-panel-wrap.multi{max-width:96vw}
+body.portrait .enemy-panel-wrap.dense .enemy-panel-list{gap:.3vh .8vw}
+body.portrait .enemy-panel-wrap.dense .enemy-panel-item.panel{padding:.25vh 1vw}
+body.portrait .enemy-panel-wrap.dense .enemy-panel-item .avatar{width:2.2vh;height:2.2vh;flex-basis:2.2vh}
+body.portrait .stage.multi-enemy .target-arrow{font-size:max(12px,.95vh);top:-1.2vh}
+body.portrait .enemy-panel-item.panel.targeted::after{font-size:12px;padding:1px 4px}
+
+/* 动画关闭 / 低强度 / 减少动态效果：不阻塞、不闪烁 */
+body[data-anim="off"] .target-arrow,
+body[data-anim="off"] .ally-links .guard-link,
+body[data-anim="off"] .ally-links .link-arc,
+body[data-anim="off"] .fxsvg .fx-branch,
+body[data-anim="off"] .fxsvg .fx-chain,
+body[data-anim="off"] .v22-rift,
+body[data-anim="off"] .v22-smoke,
+body[data-anim="off"] .v22-shield-flash,
+body[data-anim="off"] .v22-clear-flash{animation:none !important}
+body[data-anim="off"] .v22-rift,
+body[data-anim="off"] .v22-smoke,
+body[data-anim="off"] .v22-shield-flash,
+body[data-anim="off"] .v22-clear-flash,
+body[data-anim="off"] .fxsvg .fx-branch,
+body[data-anim="off"] .fxsvg .fx-chain{display:none !important}
+body[data-anim="lite"] .v22-rift,
+body[data-anim="lite"] .v22-smoke{display:none !important}
+body[data-anim="lite"] .fxsvg .fx-branch{animation-duration:.22s}
+body[data-anim="lite"] .fxsvg .fx-chain{animation-duration:.28s}
+body[data-anim="lite"] .ally-links .guard-link{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .target-arrow,.ally-links .guard-link,.ally-links .link-arc,
+  .fxsvg .fx-branch,.fxsvg .fx-chain,.v22-rift,.v22-smoke,.v22-shield-flash,.v22-clear-flash{animation:none !important}
+}

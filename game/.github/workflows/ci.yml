@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 规则单测 + 白盒综合 + v2/v2.2–v3.1 白盒（273 条，含 v31-story 20 / v31-meta 14 / v31-enemy 6 / v31-en 9 / v31-fixes 10）
+        working-directory: game
+        run: npm test
+      - name: 字号下限检查（12px）
+        working-directory: game
+        run: node scripts/font-floor.js --check
+      - name: 安装无头 Chrome 依赖（E2E 使用系统 Chrome）
+        run: sudo apt-get update && sudo apt-get install -y google-chrome-stable
+      - name: 全面黑盒综合 E2E（78 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:comprehensive
+      - name: 全量无头 E2E 回归（342 断言，含 #19 / #24 续修适配）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e
+      - name: v2 专项 E2E（20 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v2
+      - name: v2.1 专项 E2E（49 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v21
+      - name: v2.1 减少动态与读屏修复 a11y（16 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v21:a11y
+      - name: v3.0 Windows Narrator 走查修复回归（14 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31narrator
+      - name: v2.1 PWA 缓存与离线（10 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v21:pwa
+      - name: v2.1 触屏 44px 热区巡检（6 状态）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v21:touch
+      - name: v2.2 多敌与构筑纵深专项 E2E（32 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v22
+      - name: v2.3 长线目标、重玩性与记录专项 E2E（40 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v23
+      - name: v2.4 战斗演出深化与操作手感专项 E2E（37 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v24
+      - name: v2.5 收藏馆、外观与挑战模式专项 E2E（32 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v25
+      - name: v2.6 界面主题、声音与可访问性专项 E2E（43 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v26
+      - name: v2.7 第三幕正式口径与兼容回归专项 E2E（44 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v27
+      - name: v3.0 第三幕·烬海彼岸专项 E2E（102 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v30
+      - name: v3.1 续修规则 / 剧情 / 界面专项 E2E（68 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31
+      - name: v3.1 四档视口 UI 专项 E2E（108 条，含 #16 标题两层 / 设置四页签 72 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31ui
+      - name: v3.1 #17 战斗节奏与弹层布局专项 E2E（36 条，1600×900 / 500×900）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31pace
+      - name: v3.1 #18 敌人机制下放专项 E2E（20 条，1600×900）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31enemy
+      - name: v3.1 #19 英文通读专项 E2E（39 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31en
+      - name: v3.1 #24 续修补齐专项 E2E（15 条）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:v31fix

@@ -1,0 +1,25 @@
+-- 可选后端（P5）极简表结构：MySQL 8，utf8mb4
+CREATE DATABASE IF NOT EXISTS ember_oath DEFAULT CHARACTER SET utf8mb4;
+USE ember_oath;
+
+CREATE TABLE IF NOT EXISTS run_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  nickname VARCHAR(32) NOT NULL DEFAULT '匿名',
+  char_id VARCHAR(24) NOT NULL DEFAULT 'knight',
+  result VARCHAR(8) NOT NULL,
+  turns INT NOT NULL DEFAULT 0,
+  dmg_dealt INT NOT NULL DEFAULT 0,
+  max_hit INT NOT NULL DEFAULT 0,
+  ascension TINYINT NOT NULL DEFAULT 0,
+  seed INT UNSIGNED NOT NULL DEFAULT 0,
+  daily_date CHAR(10) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_board (daily_date, result, turns),
+  INDEX idx_nick (nickname, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS cloud_save (
+  nickname VARCHAR(32) PRIMARY KEY,
+  save_json MEDIUMTEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
