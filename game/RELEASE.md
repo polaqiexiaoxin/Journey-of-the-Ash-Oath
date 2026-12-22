@@ -12,7 +12,7 @@
 - 预览：`../预览图/v3.2预览图/01_核心界面/` **16 张**、`../预览图/v3.2预览图/02_主题同步/` **12 张**、`../预览图/v3.2预览图/04_英文通读/` **20 张** all clean、`../预览图/v3.2预览图/05_单机设置/` **3 张**；历史预览不重拍（归档在 `../发布物/历史预览图_v2.0-v2.7.zip`）。
 - 桌面：`烬誓之旅.exe` **68,096 B**，SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`；临时整包副本（不含 `save-data`）两阶段冒烟均 exit 0：phase1 `PASS|combined`（`phase1c:PASS|play=played errs=0`）、phase2 `PASS|save=true prompt=true resumed=true battle=true map=true settingsLang=zh errors=`。`game` ↔ `烬誓之旅/game` **131/131** SHA-256 一致；正式 `save-data` 未删除。
 - PWA：`发布物/烬誓之旅_PWA网页版_v3.2.0.zip` **35,552,462 B**、SHA-256 `f7f97fe196d8fe2b83db0d5b951b14c09e69f3a89a64310186c18752cbbd78cd`、**198 entries**，无 `src/api.js`、含 `game/package.json`；无 `_e2e.html` / `.log` / `save-data` / `node_modules`；旧 `v3.0.0.zip` 已移除，`发布物/` 仅保留最新 PWA 包。
-- 开源与文档：根 `LICENSE`（MIT）、`LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）、`README.md`、`.gitignore`、`.github/workflows/ci.yml`；01 v5.8 / 02 v12.4 / 03 v6.11 / 05 / 06 §7 / UI 方案 §16.4 / README / RELEASE / BALANCE / 使用说明同步 3.2.0。推送 GitHub `main` 后由 GitHub Actions 复核。
+- 开源与文档：根 `LICENSE`（MIT）、`LICENSE-ASSETS.md`（CC BY-NC-SA 4.0）、`README.md`、`.gitignore`、`.github/workflows/ci.yml`；01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单 / 06 UI 规范 / 07 候选池 / 历史总册 04（原 v3.0 方案与 UI 方案见附录 A–B）/ README / RELEASE / BALANCE / 使用说明同步 3.2.0。推送 GitHub `main` 后由 GitHub Actions 复核。
 - 不做（用户确认）：**需要真实设备 / 第二台设备**（Android Chrome + iOS Safari 真机录屏、安全区 / 地址栏、低端真机与核显帧率）与**需要真人 / 外部资源**（5–10 人可用性小测、真实试玩问卷、英语母语审校）两类**不做，不加入此功能**，见 03 §11.3 / §12.3、05 §2.3 / §3.8。
 
 ## v3.2 界面精修与布局修复（2026-12-22）
@@ -33,7 +33,7 @@
 ## 发版步骤（版本末期 / 用户明确要求时执行）
 
 1. 跑 `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1`（6 步：语法检查（含 `ember.js` / `v30*` / `v31*` / `e2e-v31-narrator.js`）→ 单测 273 → fast 7 → 综合 78 / 旧专项 / v30 102 / v31 68 / v31ui 110 / v31pace 36 / v31enemy 20 / v31en 39 / v31fix 15 / v31narrator 15 / a11y 16 / PWA 10 / 触屏 6 → 全量 E2E 344 + v21 49 → 版本与文档核对）；发版另跑 `npx` 等价命令 `npm run test:visual:v21`（24 组）/ `test:preview:v21`（48 状态）。
-2. 确认版本一致：`package.json` 3.2.0、`sw.js` `cb-shell-v3.2.0`（PRECACHE 129）、01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单、06 §7、UI 方案 §16.4、README / RELEASE / 使用说明；文档口径与代码一致（不加入联网功能）。
+2. 确认版本一致：`package.json` 3.2.0、`sw.js` `cb-shell-v3.2.0`（PRECACHE 129）、01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单、06 UI 规范、07 候选池、历史总册 04（附录 A–C 仅追溯）、README / RELEASE / 使用说明；文档口径与代码一致（不加入联网功能）。
 3. 预览图：`../预览图/v3.2预览图/05_单机设置/` 3 张 + `v3.2预览图/01_核心界面/` **16 张** + `v3.2预览图/02_主题同步/` **12 张** + `v3.2预览图/03_剧情与系统/` 38 张 + `v3.2预览图/04_英文通读/` 20 张（all clean）；历史预览归档在 `../发布物/历史预览图_v2.0-v2.7.zip`。
 4. 重建桌面版：`pwsh -NoProfile -ExecutionPolicy Bypass -File ..\desktop\build.ps1`；把整个 `烬誓之旅/` 复制到临时目录（**不复制正式 `save-data`**）运行 `烬誓之旅.exe --smoke-test=<临时输出目录> --smoke-phase=1/2` 两阶段冒烟，并比对 `game/` 与 `烬誓之旅/game/` 前端 SHA-256（保留 `save-data/`，测后清理临时副本与测试目录）。
 5. 打包 / 发布：打 tag 后推送；静态托管可上传 `game/`（纯单机，除 `tests/` 外全部静态文件，含 `tokens.css`、`components.css`、`v32-ui.js`、字体子集、`sw.js`；**无 `server/`、无 `api.js`**）；离线包 `Compress-Archive -Path game -DestinationPath ..\发布物\烬誓之旅_PWA网页版_v3.2.0.zip -CompressionLevel Optimal`。
@@ -51,5 +51,5 @@
 - Windows 单机版：`烬誓之旅/烬誓之旅.exe`（WebView2 独立窗口，存档在 `烬誓之旅/save-data`），最终 v3.2.0 重建 **68,096 B** / SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`，两阶段冒烟 PASS；`烬誓之旅/game` 与 `game` 前端 **131/131** SHA-256 一致。
 - 已知非阻断项：debug `addGold` 在全新地图 `S=null` 时既有 `renderRunHud` 空引用（调试路径，正常游玩不触发）；繁体中文词条包可选未启用；试炼 2 个占位不可进入；Narrator 走查已知限制（见 03 §0.10）；游戏内缩放 0.85 / 1 / 1.15；历史散落 z-index 未全部迁令牌。**不做（用户确认）**：真实试玩问卷样本、英语母语审校、真实手机 / 平板与低端真机帧率（需要真人 / 外部资源或真实设备 / 第二台设备）；Tomcat + MySQL 联调随联网功能不加入。
 - 人工验收结论见 `../文档/现行文档/03_全面测试报告_卡牌战斗.md` §12 与 §1–§2；验收清单见 `05_验收清单_卡牌战斗.md` §3.8。
-- 预览与文档：预览见上；文档现行 01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单 / 06 UI 规范 / 07 候选池；`方案与评测/` 仅目录说明（预留 v3.3 更新方案）；原 v3.0 三份旧方案在 `历史归档/`（06 §7、UI §16.4 等仅作追溯，索引见 04 §7）；`BALANCE.md` 为 72,000 局基线。
+- 预览与文档：预览见上；文档现行 01 v5.8 / 02 v12.4 / 03 v6.11 / 05 验收清单 / 06 UI 规范 / 07 候选池；`方案与评测/` 仅目录说明（预留 v3.3 更新方案）；历史归档仅 `历史归档/04_历史归档_卡牌战斗.md` 一份（附录 A–C 为原 v3.0 三份方案，仅作追溯，索引见 04 §7）；`BALANCE.md` 为 72,000 局基线。
 - 开源发布：根 `LICENSE`（MIT）与 `LICENSE-ASSETS.md`（美术 / 截图 CC BY-NC-SA 4.0）已就绪；仓库已推送至 GitHub 开源，不盈利、不上架平台；v3.2.0 提交推送后由 CI 复核。
