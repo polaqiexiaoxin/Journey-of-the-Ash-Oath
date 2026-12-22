@@ -95,8 +95,8 @@ const HARNESS = `
       var modOk = JSON.stringify(s.dailyMods) === JSON.stringify(mods) &&
         (!s.dailyMods || s.dailyMods.indexOf('opening_armor') < 0 || (s.player.block || 0) >= 6) &&
         (!s.dailyMods || s.dailyMods.indexOf('opening_thorns') < 0 || (s.player.status && s.player.status.thorns) >= 2) &&
-        (!s.dailyMods || s.dailyMods.indexOf('opening_surge') < 0 || s.energy === 5);
-      ok('v2.3 每日词缀开局生效：state.dailyMods 与今日一致（铁壁开局 +6 护甲 / 荆棘试炼 +2 荆棘 / 启程余烬 5 能量）',
+        (!s.dailyMods || s.dailyMods.indexOf('opening_surge') < 0 || s.energy === 4);
+      ok('v2.3 每日词缀开局生效：state.dailyMods 与今日一致（铁壁开局 +6 护甲 / 荆棘试炼 +2 荆棘 / 启程余烬 +1 能量=4）',
         modOk, JSON.stringify({ mods: s.dailyMods, block: s.player.block, thorns: s.player.status && s.player.status.thorns, energy: s.energy }));
       b.setAnim('off');
 
