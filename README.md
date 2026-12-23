@@ -137,7 +137,7 @@ $env:CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; pwsh -
 | **不做（用户确认）** | 真人 / 外部资源：真实试玩问卷、5–10 人可用性小测、英语母语审校 | 玩家问卷、可用性小测与英语母语者通读卡牌 / 剧情 / 界面需真人与外部资源；自动化仅验证英文无 CJK 残留、无截断溢出（英文通读 20 张 all clean），**不加入此功能，不阻断发布**。 |
 | **不加入（已移除）** | Tomcat 9 + MySQL 8 联调 / 云端战绩 / 排行榜 / 云存档 / 云端每日挑战 / 账号体系 / 联网埋点 / Cloud API | 按用户确认**不加入此功能**：2026-12-22 已删除 `game/server/` 与 `game/src/api.js`，全部数据保存在本机，无需部署服务器；仅保留本地部署的 PWA 首次加载 / 更新（`sw.js` `cb-shell-v3.2.1`，PRECACHE 129）。 |
 | **已完成** | Windows Narrator 全量走查 | 2026-12-21 实测完成并修复焦点 / 读屏缺陷（`e2e-v31narrator` 15/15）。 |
-| **已完成** | 发布收口与 GitHub Actions | `release-check 6/6`（`OK：v3.2.1 自检通过`）；exe 68,096 B / SHA-256 `c87ded252b6ee79e8542b1ef187a705078f30c62391aa0fe49f5f59b0c57b484` 两阶段冒烟 PASS；`烬誓之旅_PWA网页版_v3.2.1.zip` 35,559,185 B / 197 entries；提交推送后由 GitHub Actions 复核。 |
+| **已完成** | 发布收口与 GitHub Actions | `release-check 6/6`（`OK：v3.2.1 自检通过`）；exe 68,096 B / SHA-256 `c87ded252b6ee79e8542b1ef187a705078f30c62391aa0fe49f5f59b0c57b484` 两阶段冒烟 PASS；`烬誓之旅_PWA网页版_v3.2.1.zip` 35,559,185 B / 197 entries；本地已提交 `c1ed984`；`git push origin main` 因本机到 github.com 连接重置待网络恢复后重试，推送后由 GitHub Actions 复核。 |
 
 ## 许可证与使用边界
 
