@@ -79,7 +79,7 @@ async function main() {
     const ready = await evalJs(cdp, sid, `(async function(){ try { var r=await Promise.race([navigator.serviceWorker.ready.then(function(){return true;}), new Promise(function(res){setTimeout(function(){res(false);},5000);})]); return r; } catch(e){ return false; } })()`);
     ok('http 下 Service Worker 注册并 ready', ready === true, ready);
     await sleep(1200);
-    const cacheInfo = await evalJs(cdp, sid, `(async function(){ try { var ks=await caches.keys(); var names=ks.slice(); var c=await caches.open('cb-shell-v3.2.0'); var reqs=await c.keys(); var urls=reqs.map(function(r){return new URL(r.url).pathname;}); return {names:names, count:urls.length, urls:urls.sort()}; } catch(e){ return {err:String(e)}; } })()`);
+    const cacheInfo = await evalJs(cdp, sid, `(async function(){ try { var ks=await caches.keys(); var names=ks.slice(); var c=await caches.open('cb-shell-v3.2.1'); var reqs=await c.keys(); var urls=reqs.map(function(r){return new URL(r.url).pathname;}); return {names:names, count:urls.length, urls:urls.sort()}; } catch(e){ return {err:String(e)}; } })()`);
     const want = ['./index.html', './manifest.webmanifest', './src/core/v30-data.js', './src/core/rules.js', './src/core/save.js', './src/audio/audio.js', './src/ui/render.js', './src/ui/theme.css', './src/ui/theme-v21.css', './src/ui/theme-v22.css', './src/ui/theme-v23.css', './src/ui/theme-v24.css', './src/ui/theme-v25.css', './src/ui/theme-v26.css', './src/ui/theme-v27.css', './src/ui/theme-v30.css', './src/ui/v24.js', './src/ui/v25.js', './src/ui/v26.js', './src/ui/v27.js', './src/ui/v30.js', './src/ui/v30-story.js', './src/ui/fx.js', './src/ui/i18n.js', './src/ui/input.js', './src/flow/meta.js', './src/flow/battle.js', './assets/story/prologue_gate.webp', './assets/story/prologue_wanderer.webp', './assets/story/prologue_throne.webp', './assets/icon-192.png', './assets/icon-512.png'];
     const gotSet = new Set((cacheInfo && cacheInfo.urls) || []);
     const missing = want.filter((w) => !gotSet.has('/' + w.replace(/^\.\//, '')) && !gotSet.has(w));
@@ -93,7 +93,7 @@ async function main() {
       }
     })(assetRoot);
     const missingAssets = allAssets.filter((u) => !gotSet.has(u));
-    ok('缓存 cb-shell-v3.2.0 包含全部核心壳与 ' + allAssets.length + ' 张美术资源', cacheInfo && cacheInfo.names && cacheInfo.names.indexOf('cb-shell-v3.2.0') >= 0 && missing.length === 0 && missingAssets.length === 0 && cacheInfo.count >= 120,
+    ok('缓存 cb-shell-v3.2.1 包含全部核心壳与 ' + allAssets.length + ' 张美术资源', cacheInfo && cacheInfo.names && cacheInfo.names.indexOf('cb-shell-v3.2.1') >= 0 && missing.length === 0 && missingAssets.length === 0 && cacheInfo.count >= 120,
       JSON.stringify({ count: cacheInfo && cacheInfo.count, missing, missingAssets: missingAssets.slice(0, 10), assetTotal: allAssets.length }));
     const man = await evalJs(cdp, sid, `(async function(){ var r=await fetch('./manifest.webmanifest'); var j=await r.json(); var ic=Array.isArray(j.shortcuts)?j.shortcuts:[]; return {ok:r.ok, name:j.name, short:j.short_name, start:j.start_url, display:j.display, icons:(j.icons||[]).length, shortcuts:ic.map(function(s){return {name:s.name,url:s.url};})}; })()`);
     ok('manifest 可访问且 shortcuts 抽检通过', man && man.ok && man.display === 'standalone' && man.icons >= 2 && man.shortcuts.length === 2 && man.shortcuts[0].url.indexOf('daily=1') >= 0 && man.shortcuts[1].url.indexOf('seed=1') >= 0, JSON.stringify(man));

@@ -46,8 +46,8 @@ const HARNESS = `
       if (b.closeTutorial) b.closeTutorial(true);
 
       /* ================= A. 启动与 3.2.0 更新公告 ================= */
-      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.2.0',
-        V30.VERSION === '3.2.0' && V30S.VERSION === 1 && DATA.VERSION === '3.2.0' && RULES.ACT_MAX === 3,
+      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.2.1',
+        V30.VERSION === '3.2.1' && V30S.VERSION === 1 && DATA.VERSION === '3.2.1' && RULES.ACT_MAX === 3,
         [V30.VERSION, V30S.VERSION, DATA.VERSION, RULES.ACT_MAX].join('/'));
       ok('v3.0 内容体量：4 角色 / 53 卡 / 19 敌 / 4 结局 / 38 成就 / 5 事件',
         Object.keys(RULES.CHARACTERS).length === 4 && Object.keys(RULES.CARDS).length === 53 && Object.keys(RULES.ENEMIES).length === 19 &&

@@ -273,9 +273,13 @@ const HARNESS = `
       $('statsReset').click(); await sleep(40);
       ok('v2.3 统计筛选：重置筛选 → mode/charId/ascension 全部回到 all，恢复 2 局',
         JSON.stringify(b.getStatsFilter()) === JSON.stringify({ mode: 'all', charId: 'all', ascension: 'all', chapter: 'all', endingId: 'all' }) && $('statsCount').textContent.indexOf('当前 2 局') >= 0);
-      var selC = $('statsChar'); selC.value = 'bonewalker'; selC.dispatchEvent(new Event('change', { bubbles: true })); await sleep(50);
-      ok('v2.3 统计筛选空态：角色筛选为未出战的骨行者 → 无数据空态文案 + 当前 0 局 / 总计 2 局 + 无指标卡',
-        b.getStatsFilter().charId === 'bonewalker' && $('statsBody').querySelector('.stats-empty') &&
+      /* 日期无关（2026-12-23）：每日挑战按日期在三名初始角色间轮换，固定选 bonewalker 会在轮换到骨行者当天失效 —— 改为动态取未出战角色 */
+      var usedChars = [];
+      try { usedChars = (JSON.parse(localStorage.getItem('cb.history.v1') || '{}').list || []).map(function (e) { return e.charId; }); } catch (e2) {}
+      var unusedChar = ['knight', 'pyromancer', 'bonewalker', 'ash_wanderer'].filter(function (id) { return usedChars.indexOf(id) < 0; })[0] || 'ash_wanderer';
+      var selC = $('statsChar'); selC.value = unusedChar; selC.dispatchEvent(new Event('change', { bubbles: true })); await sleep(50);
+      ok('v2.3 统计筛选空态：角色筛选为未出战角色（' + unusedChar + '）→ 无数据空态文案 + 当前 0 局 / 总计 2 局 + 无指标卡',
+        b.getStatsFilter().charId === unusedChar && $('statsBody').querySelector('.stats-empty') &&
         $('statsBody').querySelector('.stats-empty').textContent.indexOf('暂无对局数据') >= 0 &&
         $('statsCount').textContent.indexOf('当前 0 局 / 总计 2 局') >= 0 && qa('#statsBody .stats-cards').length === 0,
         $('statsCount').textContent);

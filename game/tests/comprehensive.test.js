@@ -862,7 +862,7 @@ test('WB-CORE-03 遭遇/奖励金币与分支事件种子偏移', () => {
 
 test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  eq(pkg.version, '3.2.0', 'package 版本 3.2.0（v3.0 三幕终章）');
+  eq(pkg.version, '3.2.1', 'package 版本 3.2.1（v3.2.0 QA 补丁）');
   ok(pkg.scripts.test && pkg.scripts['test:e2e'] && pkg.scripts['test:e2e:fast'] && pkg.scripts.sim, 'npm scripts 完整');
   // 所有卡图/立绘/背景存在
   for (const id of Object.keys(R.CARDS)) ok(fs.existsSync(path.join(ROOT, 'assets/cards', id + '.webp')), '卡图 ' + id + '.webp 存在');
@@ -898,7 +898,7 @@ test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
     eq(b.readUInt32BE(16) + 'x' + b.readUInt32BE(20), ic.sizes, '图标实际尺寸 ' + ic.src);
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok(sw.indexOf('cb-shell-v3.2.0') >= 0, 'SW 缓存名 v3.2.0');
+  ok(sw.indexOf('cb-shell-v3.2.1') >= 0, 'SW 缓存名 v3.2.1');
   for (const s of ['src/core/rules.js', 'src/core/save.js', 'src/audio/audio.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/theme.css', 'src/ui/theme-v21.css', 'src/ui/theme-v22.css', 'src/ui/theme-v23.css', 'src/ui/theme-v24.css', 'src/ui/theme-v25.css', 'src/ui/theme-v26.css', 'src/ui/theme-v27.css', 'src/ui/theme-v30.css', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js', 'src/ui/v30.js', 'src/ui/v30-story.js', 'src/core/v30-data.js', 'assets/story/prologue_gate.webp', 'assets/story/prologue_wanderer.webp', 'assets/story/prologue_throne.webp', 'index.html', 'manifest.webmanifest']) {
     ok(sw.indexOf("'./" + s + "'") >= 0, 'SW PRECACHE 包含 ' + s);
   }

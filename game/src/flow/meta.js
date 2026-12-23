@@ -788,7 +788,9 @@ function openExitConfirm() {
   if (titleOpen || exitOpen) return false;
   if (!Run) return false;
   const inBattle = !!(S && !S.over);
-  if (!inBattle && !mapOpen) return false;   // 仅进行中的战斗 / 分支地图可退出
+  // v3.2.1 BUG-08：商店 / 篝火 / 奇遇 / 选牌弹层同样允许退出（续局回到节点入口快照，与战斗同口径）
+  const inNode = !!(shop || camp || eventState || picker);
+  if (!inBattle && !mapOpen && !inNode) return false;
   closeSettings();                           // 从设置面板进入时收起设置（退出弹层 1070 仍盖在设置 1060 之上）
   exitOpen = true;
   const el = $('exitView');
@@ -815,8 +817,9 @@ function exitRunToTitle(save) {
   if (isTrialRun) {
     // 试炼独立记录于 cb.trials.v1，退出中途不写任何标准存档
   } else if (save) {
+    // v3.2.1 BUG-04/08：仅地图快照需要落盘；战斗内 / 节点内退出不再覆写 —— 开战（startBattleFromRun）与
+    // 进入非战斗节点（enterMapNode）时已写入快照，战斗内扣血与药水消耗、节点内未完成的改动统一回滚到快照。
     if (Run && mapOpen) saveRun();
-    else if (Run && S && !S.over) saveRun();
   } else {
     clearSave();
   }

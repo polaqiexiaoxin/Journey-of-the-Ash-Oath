@@ -4,7 +4,7 @@
  * 注意：file:// 下不注册；仅在 http/https 部署时生效。
  */
 'use strict';
-var CACHE_NAME = 'cb-shell-v3.2.0';
+var CACHE_NAME = 'cb-shell-v3.2.1';
 var PRECACHE = [
   './',
   './index.html',

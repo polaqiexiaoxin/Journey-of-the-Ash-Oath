@@ -168,7 +168,17 @@ function predictOnFoe(card, foe) {
   const hpLoss = Math.max(0, total - absorbed);
   const guardRed = (card.type === 'attack' && !card.pierceGuard && typeof RULES !== 'undefined') ? RULES.guardReductionFor(S, foe) : 0;
   const thorns = (card.type === 'attack' && typeof RULES !== 'undefined') ? RULES.thornsOf(foe) : 0;
-  const reflect = thorns * hits;
+  // v3.2.1 BUG-09：反伤只结算「命中后目标仍存活」的段数（与 resolveCard 一致）——
+  // 致死段不反伤，目标死后剩余段不再结算；用「护甲 + 生命」折算实际生效段数。
+  let effHits = hits;
+  if (thorns > 0 && foe.hp > 0) {
+    if (per > 0) {
+      const killHit = Math.ceil((foe.hp + blockAfter) / per);
+      effHits = Math.min(hits, killHit);
+      if (hpLoss >= foe.hp) effHits = Math.max(0, effHits - 1);
+    }
+  } else effHits = 0;
+  const reflect = thorns * effHits;
   return { per, hits, total, absorbed, hpLoss, guardRed, thorns, reflect, lethal: foe.hp > 0 && hpLoss >= foe.hp };
 }
 
@@ -394,7 +404,7 @@ function tipHTML(el) {
       '横扫': '横扫：范围攻击牌，对所有存活敌人结算同一伤害（分别计护甲、守护与荆棘）。',
       '破誓': '破誓：对受「守护」保护的目标额外 +3 伤害并无视守护减伤。',
       '破甲': '破甲：出牌时先削减目标最多 6 点护甲，再结算伤害。',
-      '猎卫': '猎卫：若击杀「守护」护卫，获得 1 点能量并抽 1 张牌。',
+      '猎卫': '猎卫：若击杀「守护」护卫，获得 1 点能量。',
       '换位': '换位：若还有其他存活敌人，攻击后自动切换到下一目标并抽 1 张牌。'
     };
     const t = tips[kw];

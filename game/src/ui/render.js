@@ -572,7 +572,7 @@
           if (card.sunder) parts.push(`First shatter up to <b>${card.sunder}</b> Block.`);
           if (card.slayGuard) {
             const sg = card.slayGuard;
-            parts.push(`If this kills a Guard warden, gain <b>${sg.energy || 0}</b> Energy and draw <b>${sg.draw || 0}</b> cards.`);
+            parts.push(`If this kills a Guard warden, gain <b>${sg.energy || 0}</b> Energy${sg.draw ? ` and draw <b>${sg.draw}</b> cards` : ''}.`);
           }
           if (card.swapAfter) parts.push(`If another enemy lives, switch target after attacking${card.multiDraw ? ` and draw <b>${card.multiDraw}</b> cards` : ''}.`);
         }
@@ -610,7 +610,7 @@
         if (card.sunder) parts.push(`先击碎目标最多 <b>${card.sunder}</b> 点护甲。`);
         if (card.slayGuard) {
           const sg = card.slayGuard;
-          parts.push(`若击杀「守护」护卫，获得 <b>${sg.energy || 0}</b> 点能量并抽 <b>${sg.draw || 0}</b> 张牌。`);
+          parts.push(`若击杀「守护」护卫，获得 <b>${sg.energy || 0}</b> 点能量${sg.draw ? `并抽 <b>${sg.draw}</b> 张牌` : ''}。`);
         }
         if (card.swapAfter) parts.push(`若还有其他存活敌人，攻击后切换目标${card.multiDraw ? `并抽 <b>${card.multiDraw}</b> 张牌` : ''}。`);
       }
@@ -791,18 +791,20 @@
           `<button type="button" class="run-deck" id="runDeckBtn" title="${enT ? 'View Deck (D)' : '查看牌组（D）'}">${enT ? 'Deck' : '牌组'} ${Run.deck ? Run.deck.length : 0}</button>`;
         return;
       }
-      const total = S.floorTotal || 7;
-      const floor = S.floor || 0;
+      // v3.2.1 BUG-11：S 可能为 null（商店/篝火/奇遇里刷新 HUD，如调试钩子 addGold），逐项做空值防护
+      const total = (S && S.floorTotal) || 7;
+      const floor = (S && S.floor) || (Run && Run.floor) || 0;
       let pips = '';
       for (let i = 0; i < total; i++) {
         pips += `<i class="run-pip${i < floor ? ' done' : i === floor ? ' on' : ''}"></i>`;
       }
       const deckN = Run ? Run.deck.length : '-';
-      const tier = S.enemy.tier ? ` · ${S.enemy.tier}` : '';
-      const totalFoes = (S.enemies && S.enemies.length) ? S.enemies.length : 1;
-      const aliveFoes = (S.enemies && S.enemies.length) ? S.enemies.filter((u) => u && u.hp > 0).length : (S.enemy && S.enemy.hp > 0 ? 1 : 0);
+      const curEnemy = (S && S.enemy) ? S.enemy : null;
+      const tier = (curEnemy && curEnemy.tier) ? ` · ${curEnemy.tier}` : '';
+      const totalFoes = (S && S.enemies && S.enemies.length) ? S.enemies.length : 1;
+      const aliveFoes = (S && S.enemies && S.enemies.length) ? S.enemies.filter((u) => u && u.hp > 0).length : (curEnemy && curEnemy.hp > 0 ? 1 : 0);
       const foeCount = aliveFoes || 1;
-      const foeName = totalFoes > 1 ? `${S.enemy.name} 等 ${totalFoes} 名敌人` : S.enemy.name;
+      const foeName = totalFoes > 1 ? `${curEnemy ? curEnemy.name : ''} 等 ${totalFoes} 名敌人` : (curEnemy ? curEnemy.name : '');
       const remainTxt = totalFoes > 1 ? ` · 剩余 <b>${foeCount}</b> 敌` : '';
       const gold = Run ? `<span class="run-gold" title="金币：商店购买用">◆ <b>${Run.gold || 0}</b></span>` : '';
       const asc = (Run && Run.ascension) ? `<span class="run-asc" title="进阶难度：敌人生命 +7%/级、每 3 级攻击 +1">进阶 <b>${Run.ascension}</b></span>` : '';
@@ -838,11 +840,11 @@
       const actTag = en
         ? `<span class="run-act" title="Act ${act} / ${actMax}">Act ${act}/${actMax}</span>`
         : `<span class="run-act" title="当前幕：${act} / ${actMax}">第 <b>${act}</b>/${actMax} 幕</span>`;
-      const foeTxtEn = totalFoes > 1 ? `${S.enemy.name} +${totalFoes - 1} · ${foeCount} foes left` : `${S.enemy.name}${tier}`;
-      const foeTxtZh = totalFoes > 1 ? `${foeName}${remainTxt}` : `${S.enemy.name}${tier}`;
+      const foeTxtEn = totalFoes > 1 ? `${curEnemy ? curEnemy.name : ''} +${totalFoes - 1} · ${foeCount} foes left` : `${curEnemy ? curEnemy.name : ''}${tier}`;
+      const foeTxtZh = totalFoes > 1 ? `${foeName}${remainTxt}` : `${curEnemy ? curEnemy.name : ''}${tier}`;
       const runTxt = en
-        ? `<span class="run-txt" title="Floor progress & encounter">Floor ${floor + 1}/${total} · ${foeTxtEn}</span>`
-        : `<span class="run-txt" title="层数进度与当前遭遇">第 <b>${floor + 1}</b>/${total} 层 · ${foeTxtZh}</span>`;
+        ? `<span class="run-txt" title="Floor progress & encounter">Floor ${floor + 1}/${total}${foeTxtEn ? ' · ' + foeTxtEn : ''}</span>`
+        : `<span class="run-txt" title="层数进度与当前遭遇">第 <b>${floor + 1}</b>/${total} 层${foeTxtZh ? ' · ' + foeTxtZh : ''}</span>`;
       el.innerHTML = `${actTag}<span class="run-pips">${pips}</span>${runTxt}${asc}${daily}${gold}${potions}${relics}<button type="button" class="run-deck" id="runDeckBtn" title="${en ? 'View Deck (D)' : '查看牌组（D）'}">${en ? 'Deck' : '牌组'} ${deckN}</button>`;
     },
 

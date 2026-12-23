@@ -198,7 +198,7 @@
       id: 'tide_market', name: '潮 下 遗 市', nameEn: 'Market Beneath the Tide', glyph: '🌊',
       text: '退潮后的礁石间挤满无名摊贩，他们只收金币与寿命，不问你从哪来。', textEn: 'When the tide recedes, nameless vendors crowd the rocks. They take only gold and years, and never ask where you came from.',
       options: [
-        { id: 'buy_potion', label: '支付 25 金币', labelEn: 'Pay 25 gold', note: '获得 1 瓶随机第三幕药水', noteEn: 'Gain 1 random Act III potion', effect: 'v30_potion', goldCost: 25 },
+        { id: 'buy_potion', label: '支付 25 金币', labelEn: 'Pay 25 gold', note: '获得 1 瓶随机第三幕药水（药水栏已满则退回 15 金币）', noteEn: 'Gain 1 random Act III potion (refunds 15 gold if potion slots are full)', effect: 'v30_potion', goldCost: 25 },
         { id: 'pay_life', label: '失去 5 点最大生命', labelEn: 'Lose 5 Max HP', note: '获得 1 件未拥有的普通遗物（最大生命最低保留 10）', noteEn: 'Gain an unowned common relic (Max HP cannot drop below 10)', effect: 'v30_relic_maxhp', maxHpCost: 5 },
         { id: 'leave', label: '离开', labelEn: 'Leave', note: '不交易，也不留下名字', noteEn: 'No deal, and no name left behind', effect: 'none' }
       ]
@@ -239,7 +239,7 @@
   };
 
   return {
-    VERSION: '3.2.0', KEYWORDS: KEYWORDS, CARDS: CARDS, ASH_DECK: ASH_DECK, CHARACTERS: CHARACTERS,
+    VERSION: '3.2.1', KEYWORDS: KEYWORDS, CARDS: CARDS, ASH_DECK: ASH_DECK, CHARACTERS: CHARACTERS,
     ENEMIES: ENEMIES, RELICS: RELICS, BOSS_RELICS: BOSS_RELICS, POTIONS: POTIONS,
     ACHIEVEMENTS: ACHIEVEMENTS, EVENTS: EVENTS, TRIAL: TRIAL, ACT3: ACT3, ELITE_OATH_GIFT: ELITE_OATH_GIFT
   };

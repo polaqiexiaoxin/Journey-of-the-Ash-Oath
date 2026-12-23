@@ -300,7 +300,7 @@ async function runViewport(browser, vp) {
     var aux = A.qa('.title-aux-bar button').filter(A.vis).map(function (b) { return { id: b.id, text: (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 12), rect: A.rect(b) }; });
     return {
       vw: innerWidth, vh: innerHeight,
-      v32: !!(window.V32 && window.V32.version === '3.2.0-ui'),
+      v32: !!(window.V32 && window.V32.version === '3.2.1-ui'),
       fontCheck: document.fonts ? document.fonts.check('700 20px "EmberOath Serif"') : false,
       fontLoaded: fonts.some(function (f) { return f.fam.indexOf('EmberOath') >= 0 && f.status === 'loaded'; }),
       logo: logo ? { font: getComputedStyle(logo).fontFamily, weight: getComputedStyle(logo).fontWeight, text: (logo.textContent || '').trim().slice(0, 20) } : null,
@@ -429,8 +429,8 @@ async function runViewport(browser, vp) {
     ok('战斗工具（桌面）：日志 / 演出预设 / 结束回合 高度均 ≥44', A_hit(c.endTurn) && c.endTurn.rect.h >= 43.5 && c.battleLog && c.battleLog.shown && c.battleLog.rect.h >= 43.5 && c.fxPresetBtn && c.fxPresetBtn.shown && c.fxPresetBtn.rect.h >= 43.5, 'endTurn=' + (c.endTurn ? c.endTurn.rect.h : 'n/a') + ' log=' + (c.battleLog ? c.battleLog.rect.h : 'n/a') + ' fx=' + (c.fxPresetBtn ? c.fxPresetBtn.rect.h : 'n/a'));
   } else {
     const c = battle.controls;
-    const toolsOk = A_hit(c.v32ToolsBtn) && A_hit(c.exitBtn) && A_hit(c.settingsBtn) && A_hit(c.soundBtn) && A_hit(c.presetBtn) && c.endTurn && c.endTurn.rect.h >= 43.5;
-    ok('竖屏战斗工具：≡ / 返回 / 设置 / 静音 / A组 ≥44×44，结束回合高 ≥44', toolsOk, ['v32ToolsBtn', 'exitBtn', 'settingsBtn', 'soundBtn', 'presetBtn', 'endTurn'].map((k) => k + '=' + (c[k] ? (c[k].shown ? c[k].rect.w + '×' + c[k].rect.h : 'hidden') : 'none')).join(' '));
+    const toolsOk = A_hit(c.v32ToolsBtn) && A_hit(c.exitBtn) && A_hit(c.settingsBtn) && A_hit(c.soundBtn) && c.endTurn && c.endTurn.rect.h >= 43.5;
+    ok('竖屏战斗工具：≡ / 返回 / 设置 / 静音 ≥44×44，结束回合高 ≥44；A/B 数值组已剥离（#presetBtn 隐藏）', toolsOk && !!c.presetBtn && c.presetBtn.shown === false, ['v32ToolsBtn', 'exitBtn', 'settingsBtn', 'soundBtn', 'presetBtn', 'endTurn'].map((k) => k + '=' + (c[k] ? (c[k].shown ? c[k].rect.w + '×' + c[k].rect.h : 'hidden') : 'none')).join(' '));
     // 打开 ≡ 工具菜单：日志 / 演出预设可见且 ≥44 高
     await js("(function(){var b=document.getElementById('v32ToolsBtn'); if(b) b.click();})()");
     await sleep(120);

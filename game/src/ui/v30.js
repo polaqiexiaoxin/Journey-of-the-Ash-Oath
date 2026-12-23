@@ -8,7 +8,8 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = '3.2.0';
+  var VERSION = '3.2.1';
+  var NOTICE_VERSION = '3.2.0';   // 公告内容仍是 3.2.0 大版本更新：已读判重沿用 3.2.0，避免 v3.2.1 补丁重复弹公告
   var NOTICE_KEY = 'lastSeenVersion';
   var settings = { textSpeed: 'normal', skipReadStory: false, lastSeenVersion: '' };
   var oldTitleOverride = null;
@@ -170,7 +171,7 @@
     if (el) el.classList.remove('show');
     document.body.classList.remove('v30-notice-open');
     if (mark !== false) {
-      settings.lastSeenVersion = VERSION;
+      settings.lastSeenVersion = NOTICE_VERSION;
       persistNow();
     }
   }
@@ -196,7 +197,7 @@
     }
   }
   function markSeenNoticeIfNeeded() {
-    if (settings.lastSeenVersion === VERSION) return false;
+    if (settings.lastSeenVersion === NOTICE_VERSION) return false;
     openNotice({});
     return true;
   }
@@ -897,12 +898,12 @@
       tries++;
       var title = byId('titleScreen');
       if (title && title.classList.contains('show')) {
-        if (settings.lastSeenVersion !== VERSION && !byId('v30Notice')?.classList.contains('show') && !document.body.classList.contains('v30-story-open')) {
+        if (settings.lastSeenVersion !== NOTICE_VERSION && !byId('v30Notice')?.classList.contains('show') && !document.body.classList.contains('v30-story-open')) {
           if (!(root.V27 && byId('v27Prologue') && byId('v27Prologue').classList.contains('show'))) {
             clearInterval(timer);
-            setTimeout(function () { if (settings.lastSeenVersion !== VERSION) openNotice({}); }, 520);
+            setTimeout(function () { if (settings.lastSeenVersion !== NOTICE_VERSION) openNotice({}); }, 520);
           }
-        } else if (settings.lastSeenVersion === VERSION) clearInterval(timer);
+        } else if (settings.lastSeenVersion === NOTICE_VERSION) clearInterval(timer);
       }
       if (tries > 120) clearInterval(timer);
     }, 500);
@@ -1583,8 +1584,8 @@
   var TIPS_KEY = 'cb.tips.v1';
   var TIP_DEFS = {
     guard: {
-      zh: '守护：带「守护」的敌人会替同伴挡下大部分伤害。先解决它，或用破甲、灼痕绕过。',
-      en: 'Guard: a guarding foe absorbs most damage dealt to its allies. Break it first, or bypass it with armor break or scorch.'
+      zh: '守护：带「守护」的护卫存活时，其他敌人受到的攻击牌伤害降低 25%（向下取整）；护卫自身不受影响。先解决它，或用无视守护的牌、灼痕等非攻击伤害绕过。',
+      en: 'Guard: while a guarding warden lives, other enemies take 25% less attack damage (rounded down); the warden itself is unaffected. Take it down first, or bypass it with guard-piercing cards or non-attack damage like Scorch.'
     },
     thorns: {
       zh: '荆棘：你每次用攻击牌打它，都会受到等同层数的反伤。先叠护甲，或改用技能牌。',
@@ -1595,8 +1596,8 @@
       en: 'Ember Shield: a shield layer separate from Block that does not expire at the start of your turn.'
     },
     scorch: {
-      zh: '灼痕：每回合结束对敌人造成等同层数的伤害，层数会逐回合衰减。',
-      en: 'Scorch: deals damage equal to its stacks at the end of the turn, then decays.'
+      zh: '灼痕：最多 5 层；敌方回合结束时自动引爆——每层造成 2 点无视护甲的余烬伤害，随后清零。',
+      en: 'Scorch: up to 5 stacks; at the end of the enemy turn it auto-detonates — each stack deals 2 Ember damage that ignores Block, then all stacks reset to 0.'
     },
     detonate: {
       zh: '引爆：把敌人身上的灼痕一次性结算成伤害，层数越高越痛。',

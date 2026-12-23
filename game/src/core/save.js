@@ -223,7 +223,8 @@ function openSavePrompt(slot) {
 function applySavedSettings(st) {
   if (!st) return;
   const s = RULES.normalizeSettings(st);
-  if (s.preset !== presetKey) applyPreset(s.preset, true);
+  // v3.2.1 Q4：A/B 数值组已从正式 HUD 剥离，旧存档 settings.preset='B' 不再生效（统一 A 组；仅调试钩子 __battle.setPreset 可临时切换）
+  if (presetKey !== 'A') applyPreset('A', true);
   Sound.setSfxVol(s.sfxVol);
   Sound.setBgmVol(s.bgmVol);
   Sound.setAmbVol(s.ambVol);

@@ -1,8 +1,8 @@
-# 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.2.0
+# 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.2.1
 
-> 文档版本：v12.4（2026-12-22 **v3.2.0 发布收口**：对外版本号 3.2.0，`package.json` 3.2.0 / `cb-shell-v3.2.0` / PRECACHE 129，含 v3.0 主体 + v3.1 续修 + v3.2 界面收口 + 单机去联网，exe / PWA zip 重建；v12.3 为单机去联网清理 §0.3；v12.2 为 Windows Narrator 走查；v12.1 为 v3.1 续修里程碑；原 v11.6 为 v3.0.0 实装同步）
-> **适用游戏版本：v3.2.0（`package.json` 3.2.0 / `cb-shell-v3.2.0` / PRECACHE 129）。** 数量 / 流程 / 界面 / 存档口径以 §0.4（v3.2.0 发布收口与版本现状，最高优先）→ §0.3（单机去联网清理）→ §0.2（v3.1 续修）→ §0.1（v3.0 主体）为准；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（原 v3.2 界面收口方案与评审见 `../历史归档/01_附录/02_UI优化方案_诊断与设计.md`、`03_UI优化方案_验收与落地.md`，原附录 B1/B2）；不新增任何 v3.2.0 之后的规划或特性。
-> 上游事实与 v3.0 方案：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.8；§0.2 v3.0 实装、§0.3 续修与里程碑、§0.4 单机去联网清理）· 测试 / 验收 / 历史归档：`03_全面测试报告_卡牌战斗.md`（v6.11，§0.10 为 Narrator 走查、§10 为单机收口、§11 为 v3.2、§12 为发布收口）· 数值：`game/BALANCE.md` · 运行 / 发版：`game/README.md` / `game/RELEASE.md`；文档已按类别整理到项目 `文档\`（`现行文档\` / `方案与评测\`（预留后续版本）/ `历史归档\`，不压缩）
+> 文档版本：v12.6（2026-12-23 **v3.2.1 QA 补丁 + 版本末期收口**：`package.json` 3.2.1 / `cb-shell-v3.2.1` / `index.html` 122,949 B / `rules.js` 153,369 B；修复 QA 报告 BUG-01～11，Q1–Q10 全部按推荐口径（含 Q4：A/B 数值组从正式 HUD 剥离）；v12.6 补齐 `tests/qa-regression.test.js` 至 10 条（QA-R9 Q2 存档全字段深比较、QA-R10 Q10 四结局 + 无昼之王三阶段阈值，`npm test` 283/283）、`release-check.ps1` 全量 6/6、全量 `e2e` 345/345、exe / PWA zip 重建并冒烟、`烬誓之旅/game` 131/131、89 张预览重拍 + `visual-v21` 24/24；口径变更见 §0.4.1；v12.5 为 v3.2.1 QA 补丁（8 条白盒 281/281）；v12.4 为 v3.2.0 发布收口；v12.3 为单机去联网清理 §0.3；v12.2 为 Windows Narrator 走查；v12.1 为 v3.1 续修里程碑；原 v11.6 为 v3.0.0 实装同步）
+> **适用游戏版本：v3.2.1（`package.json` 3.2.1 / `cb-shell-v3.2.1` / PRECACHE 129）；发布物 exe 与 PWA zip 已于 2026-12-23 按 v3.2.1 重建收口（见 §0.4.1 / `03` §13.6）。** 数量 / 流程 / 界面 / 存档口径以 §0.4（v3.2.0 发布收口与 v3.2.1 补丁现状，最高优先）→ §0.3（单机去联网清理）→ §0.2（v3.1 续修）→ §0.1（v3.0 主体）为准；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（原 v3.2 界面收口方案与评审见 `../历史归档/01_附录/00_历史附录合订本_卡牌战斗.md` 附录 B1/B2）；不新增任何 v3.2.1 之后的规划或特性。
+> 上游事实与 v3.0 方案：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.10；§0.2 v3.0 实装、§0.3 续修与里程碑、§0.4 单机去联网清理）· 测试 / 验收 / 历史归档：`03_全面测试报告_卡牌战斗.md`（v6.13，§0.10 为 Narrator 走查、§10 为单机收口、§11 为 v3.2、§12 为 v3.2.0 发布收口、§13 为 v3.2.1 QA 缺陷修复与 §13.6 版本末期收口）· 数值：`game/BALANCE.md` · 运行 / 发版：`game/README.md` / `game/RELEASE.md`；文档已按类别整理到项目 `文档\`（`现行文档\` / `方案与评测\`（预留后续版本）/ `历史归档\`，不压缩）
 
 ## 0.1 v3.0.0 主体增量（2026-12-21 历史基线，覆盖 v2.7 口径；现行版本号 / 体积 / 发布物见 §0.4）
 
@@ -157,7 +157,7 @@ node scripts/font-floor.js --check
 
 ## 0.3 单机去联网清理（2026-12-22，硬约束继续有效；发布收口最终见 §0.4）
 
-> 本节记录清理时的迭代期口径（当时对外 3.0.0、按约定未重建发布物）；最终版本号已升级 **3.2.0**，exe / PWA zip 已重建并全量自检通过，见 §0.4。
+> 本节记录清理时的迭代期口径（当时对外 3.0.0、按约定未重建发布物）；最终版本号已升级 **3.2.1**，exe / PWA zip 已重建并全量自检通过，见 §0.4.1 与 `03 §13.6`。
 
 - **硬约束（不加入联网功能）**：游戏为纯单机离线运行，**不加入**云端战绩开关、战绩自动上传、在线排行榜、云存档上传 / 下载、云端每日挑战、账号体系、联网埋点、任何 `fetch` / Cloud API；不部署服务器，不需要 Tomcat / MySQL / Servlet 后端。**保留**「在线 PWA 首次加载 / 更新」：仅用于本地部署后的安装与离线壳更新（`sw.js` 缓存名清理时 `cb-shell-v3.2.0`，v3.2.0 已升级 `cb-shell-v3.2.0`，PRECACHE 129 项），不访问远程业务接口、不消耗额外云端资源。
 - **已删除文件**：`game/src/api.js`（`window.BattleApi`）、`game/server/` 全部（10 个文件：`CLOUD_CHECKLIST.md`、`README.md`、`db/schema.sql`、`pom.xml`、4 个 Servlet、`Db.java`、`web/WEB-INF/web.xml`）。
@@ -181,7 +181,14 @@ node scripts/font-floor.js --check
 - **预览**：`预览图/v3.2预览图/01_核心界面/` 16 张（重拍）、`v3.2预览图/02_主题同步/` 12 张（重拍）、`v3.2预览图/04_英文通读/` 20 张 all clean、`v3.2预览图/05_单机设置/` 3 张（重拍）；历史预览不重拍。
 - **最终发布物**：`烬誓之旅\烬誓之旅.exe` **68,096 B**，SHA-256 `e0236e1c01f0fae3b713dffd608063e3bdf4d277832d86a08c53e9c047111f16`，临时整包副本（不复制 `save-data`）两阶段冒烟 PASS；`game` ↔ `烬誓之旅\game` **131/131** SHA-256 一致；`发布物\烬誓之旅_PWA网页版_v3.2.0.zip` **35,552,462 B**、SHA-256 `f7f97fe196d8fe2b83db0d5b951b14c09e69f3a89a64310186c18752cbbd78cd`、198 entries（无 `api.js`、含 `game/package.json`）；旧 `v3.0.0.zip` 已移除。正式 `save-data` 未删除。
 - **不做（用户确认）**：需要真实设备 / 第二台设备（真机录屏 / 安全区 / 触控延迟 / 低端帧率）与需要真人 / 外部资源（试玩问卷 / 5–10 人小测 / 英语母语审校）两类**不做，不加入此功能**；联网功能继续不加入。GitHub 推送后由 Actions CI 复核。
-- **历史章节说明**：§0.1–§0.3 与正文中出现的 `3.0.0`、`cb-shell-v3.0.0`、`120,622 B`、旧 exe / zip 哈希与"未重建"表述均为迭代快照，现行一律以本节与 `03 §12` 为准。
+- **历史章节说明**：§0.1–§0.3 与正文中出现的 `3.0.0`、`cb-shell-v3.0.0`、`120,622 B`、旧 exe / zip 哈希与"未重建"表述均为迭代快照；v3.2.0 时点数值以本节为准，v3.2.1 现行一律以 §0.4.1 与 `03 §13` 为准。
+
+### 0.4.1 v3.2.1 QA 补丁（2026-12-23，现行最高优先；覆盖 §0.4 的版本 / 体积 / 口径）
+
+- **版本与体积**：`package.json` **3.2.1**；`sw.js` `CACHE_NAME='cb-shell-v3.2.1'`（PRECACHE 129）；`V30.VERSION='3.2.1'`；`V30_DATA.VERSION='3.2.1'`；`V32.version='3.2.1-ui'`；`V30.NOTICE_VERSION='3.2.0'`（公告已读判重仍按 3.2.0，老玩家不重复弹窗）；`index.html` **122,949 B（余 61,371）**；`rules.js` **153,369 B ≤ 153,600 B（余 231）**；`scripts/release-check.ps1` 版本检查同步 3.2.1。
+- **修复范围**：`../历史归档/01_附录/00_历史附录合订本_卡牌战斗.md` 附录 D（v3.2.0 QA 报告）BUG-01～11（详见 `03 §13`）。**口径变更（后续开发需遵守，2026-12-23 用户拍板 Q1–Q10 全部按推荐）**：① 战斗内用药不写回 `Run.hp`、不落盘，续局统一回到开战快照（`startBattleFromRun` 存档），`endBattle` 才写回；② `#runHud` 药水点击有 350 ms 冷却，调试钩子 `usePotion` 不受限；③ 节点内（商店 / 篝火 / 奇遇 / 选牌）允许退出，退出时仅在 `mapOpen` 落盘，续局回到节点入口快照；④ 卡牌实例 uid 一律经 `nextCardUid` 生成，不得用固定字符串 uid；⑤ `normalizeRun` 必留 `tempBattle` / `eliteGiftLog` / `potionGrantLog` / `storyBattle`（`loadoutNote` 不保留）；⑥ 文案 / 预览须跟随规则字段条件渲染（斩卫 `slayGuard.draw`、荆棘反伤按致死命中段折算）；⑦ **A/B 数值组已从正式 HUD 剥离**：`#presetBtn` 隐藏、点击与 Tab 不再切组、读档忽略 `settings.preset` 统一回落 A 组，仅 `__battle.setPreset/getPreset` 调试钩子保留（正文 §6 / §7 / §10 与 01 / 05 中关于「A 组按钮 / Shift+Tab 切组 / Tab 切预设」的描述按本条作废）；⑧ 性能硬红线不设，真机 / 真人保持「不做」；Q2 / Q10 遗留项已由 **QA-R9 / QA-R10** 在版本末期收口（`03 §13.6`：Run 全字段存档深比较；常规三分支 + 隐藏结局门槛 + 无昼之王 66% / 33% 阈值）。
+- **验证（版本末期最终）**：`npm test` **283/283**（`tests/qa-regression.test.js` 10 条 QA-R1～R10，R8 Q4 静态守卫、R9 Q2、R10 Q10）；`release-check.ps1` **6/6 exit 0**（`OK：v3.2.1 自检通过`）；全量 `e2e` **345/345**、`e2e-v21` 49/49；`e2e-fast` 7/7；`comprehensive` 79/79；`v2` 20 / `v22` 32 / `v23` 40 / `v24` 37 / `v25` 32 / `v26` 43 / `v27` 44 / `v30` 102 / `v31` 68 / `v31-ui` 110 / `v31-pace` 36 / `v31-enemy` 20 / `v31-en` 39 / `v31-fixes` 15 / `v21-a11y` 16 / `v31-narrator` 15 / `pwa` 10 / `touch` 6/6 clean；`ui-v32-audit` **237/237**；`visual-v21` **24/24 clean**；`tests/e2e.js` T18 / T5 与 `e2e-v22` Shift+Tab 已适配新口径；`e2e-v23` 统计空态改为动态未出战角色（去除日期依赖）。
+- **发布物（2026-12-23 重建）**：`烬誓之旅\烬誓之旅.exe` **68,096 B**，SHA-256 `c87ded252b6ee79e8542b1ef187a705078f30c62391aa0fe49f5f59b0c57b484`，临时副本两阶段冒烟 PASS（phase1 `PASS|combined`；phase2 `save=true prompt=true resumed=true battle=true map=false settingsLang=zh`）；`game` ↔ `烬誓之旅/game` **131/131 SHA-256 一致**；`发布物\烬誓之旅_PWA网页版_v3.2.1.zip` **35,559,185 B**、SHA-256 `39a4d111357d8a522ff2405807a45d8100a0f18ede228bcda9d40a6637e52a30`、**197 entries**（无 `api.js`、无 `save-data`/`node_modules`/临时文件；清单一律整目录 `game/`，含 `tests/qa-regression.test.js`）；旧 `v3.2.0.zip` 已移除；预览 89 张 2026-12-23 重拍；正式 `save-data` 未动；模拟沿用 72,000 局基线 `sha256:a5f2109e96933043`。**历史章节说明**：§0.4 及正文中的 `3.2.0`、`cb-shell-v3.2.0`、`122,654 B`、`rules.js 153,598 B` 等为 v3.2.0 时点快照，现行以本节与 `03 §13` 为准。
 
 ---
 
@@ -457,23 +464,23 @@ game/
 
 ## 9. 验收
 
-### 9.1 测试套件总览（v3.2.0 发布收口最终实测）
+### 9.1 测试套件总览（v3.2.1 版本末期收口最终实测，2026-12-23）
 
 | 套件 | 命令 | 规模 / 覆盖 |
 |---|---|---|
-| 白盒单测 | `npm test` | **273/273**（14 套）：rules 90、comprehensive 26、v2 6、v22 9、v23 14、v24 5、v25 9、26 10、v27 10、v30 34、v31-story 20、v31-meta 14、v31-enemy 6、v31-en 9、v31-fixes 10（覆盖余烬 / 祝福 / 新敌 / 英文通读 / 精英保底 / 残页 / 槽位牌背 / 窄屏气泡） |
+| 白盒单测 | `npm test` | **283/283**（16 套）：rules 90、comprehensive 26、v2 6、v22 9、v23 14、v24 5、v25 9、26 10、v27 10、v30 34、v31-story 20、v31-meta 14、v31-enemy 6、v31-en 9、v31-fixes 10、**qa-regression 10**（QA-R1～R10：BUG-01～11 回归 + Q2 存档全字段深比较 + Q4 静态守卫 + Q10 四结局 / 无昼之王三阶段阈值） |
 | 快速冒烟 | `npm run test:e2e:fast` | **7/7**：标题、PWA、WebP 手牌、英文切换、色盲 + 缩放、零报错 |
-| 综合黑盒 | `npm run test:e2e:comprehensive` | **78/78**：main 72 + corrupt-storage 6 |
-| v2 / v2.1 基线 | `npm run test:e2e:v2` / `test:e2e:v21` / `test:e2e:v21:a11y` / `test:e2e:v21:pwa` / `test:e2e:v21:touch` | 20 / 49 / 16 / 10（`cb-shell-v3.2.0`、129 项）/ 6/6 状态（最终收口全通过；含 HUD 让位修复） |
-| v2.2–v2.7 专项 | `npm run test:e2e:v22` / `v23` / `v24` / `v25` / `v26` / `v27` | 32 / 40 / 37 / 32 / 43 / **44**（v27 三幕 / 四角色口径；里程碑全通过） |
+| 综合黑盒 | `npm run test:e2e:comprehensive` | **79/79**：main 73 + corrupt-storage 6 |
+| v2 / v2.1 基线 | `npm run test:e2e:v2` / `test:e2e:v21` / `test:e2e:v21:a11y` / `test:e2e:v21:pwa` / `test:e2e:v21:touch` | 20 / 49 / 16 / 10（`cb-shell-v3.2.1`、129 项）/ 6/6 状态（v3.2.1 收口全通过） |
+| v2.2–v2.7 专项 | `npm run test:e2e:v22` / `v23` / `v24` / `v25` / `v26` / `v27` | 32 / **40** / 37 / 32 / 43 / **44**（v23 统计空态用例改为动态未出战角色，去除日期依赖；全通过） |
 | v3.0 专项 | `npm run test:e2e:v30` | **102/102**：灰烬行者 / 第三幕 / 支线 / 4 结局 / 图鉴 19 条 / 公告 / HUD / 新旧档 / 中英 |
 | v3.1 专项 | `npm run test:e2e:v31` / `test:e2e:v31ui` | **68/68**（规则 / 剧情 / 界面）+ **110/110**（四档视口；每视口 27 条）；`v31pace` 36/36、`v31enemy` 20/20、`v31en` 39/39、`v31fix` 15/15、`v31narrator` 15/15；`ui-v32-audit` **237/237** |
-| 全量 E2E / 综合 | `npm run test:e2e` / `test:e2e:comprehensive` | `comprehensive` **78/78**；全量 `e2e` **344/344**（最终收口） |
-| 预览 / 视觉 | `npm run test:preview:v30`；`test:preview:v31en`；`test:preview:v21`；`test:visual:v21`；`test:preview:v23`～`v27` | `preview-v30` 38 张 all clean；`preview-v31en` 20 张 all clean；`v3.2界面精修` 16 张；`v3.2主题同步` 12 张；`visual-v21` **24/24 clean**；旧版预览不重拍（归档） |
-| 数值模拟 | `node tests/sim.js`（`npm run sim`） | **72,000 局**（默认三策略 × 4 角色 × 进阶 0–5 × 1000，约 62.5s，超时 0）；`--ember=on` / `--blessing=hp` 另 48,000 局；新基线见 `game/BALANCE.md` |
-| 发版自检 | `pwsh -File scripts\release-check.ps1` | 6 步；最终全量 **6/6 exit 0**（`OK：v3.2.0 自检通过`）；含 v31pace / v31enemy / v31en / v31fix / v31narrator |
+| 全量 E2E / 综合 | `npm run test:e2e` / `test:e2e:comprehensive` | `comprehensive` **79/79**；全量 `e2e` **345/345**（v3.2.1 最终收口） |
+| 预览 / 视觉 | `npm run test:preview:v30`；`test:preview:v31en`；`test:preview:v32` / `:v32themes` / `:offline`；`test:visual:v21` | 2026-12-23 重拍 89 张：`preview-v30` 38 all clean、`preview-v31en` 20 all clean、`v3.2界面精修` 16、`v3.2主题同步` 12（errors=0）、`05_单机设置` 3（errors=0）；`visual-v21` **24/24 clean**；旧版预览不重拍（归档） |
+| 数值模拟 | `node tests/sim.js`（`npm run sim`） | **72,000 局**（默认三策略 × 4 角色 × 进阶 0–5 × 1000，约 62.5s，超时 0）；`--ember=on` / `--blessing=hp` 另 48,000 局；规则 / 数值 / 内容未改，v3.2.1 沿用基线 `sha256:a5f2109e96933043`（未重跑）；见 `game/BALANCE.md` |
+| 发版自检 | `pwsh -File scripts\release-check.ps1` | 6 步；v3.2.1 最终全量 **6/6 exit 0**（`OK：v3.2.1 自检通过`）；含 v31pace / v31enemy / v31en / v31fix / v31narrator / qa-regression 语法检查 |
 | 字号工具 | `node scripts/font-floor.js --check` | 校验 `src/ui/*.css` + `index.html` 内联 `<style>` 无 <12px 字号（幂等，已通过；仅统计规则 2 处既有例外） |
-| 单机 exe 冒烟 | `烬誓之旅.exe --smoke-test=<可写临时目录> --smoke-phase=1/2` | 两阶段均 PASS（程序已跳过公告与 v3.1 开场 / 续局剧情层）；存档只写包内 `save-data` |
+| 单机 exe 冒烟 | `烬誓之旅.exe --smoke-test=<可写临时目录> --smoke-phase=1/2` | v3.2.1 重建后两阶段均 PASS（phase1 `PASS|combined`；phase2 `save=true prompt=true resumed=true battle=true map=false settingsLang=zh`）；存档只写包内 `save-data` |
 | 人工 / 环境项 | 见 `..\文档\现行文档\03_全面测试报告_卡牌战斗.md` §0.10 / §10 / §2 | 真实试玩问卷、英语母语审校、真机帧率未执行，不阻断单机开源交付（Narrator 已完成；CI 远端已运行；**不加入联网功能，无 Tomcat/MySQL 联调**） |
 
 **原则**：新增规则行为必须补用例；有意改变已测行为同步改用例；测试结论与缺陷 / 风险清单见 03 §0；历史调试日志只查 03 §6。

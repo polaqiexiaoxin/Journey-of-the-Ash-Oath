@@ -884,7 +884,7 @@ button:focus:not(:focus-visible){outline:none}
 <button class="sound-btn" id="soundBtn" title="声音开关（M）"><svg class="ico-svg" viewBox="0 0 24 24"><use href="#i-sound"/></svg></button>
 <button class="settings-btn" id="settingsBtn" title="设置（音量 / 动画强度）" aria-label="设置（音量 / 动画强度）">⚙</button>
 <button class="exit-btn" id="exitBtn" type="button" title="返回主界面" aria-label="返回主界面"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-exit"/></svg><span>返回主界面</span></button>
-<button class="preset-btn" id="presetBtn" title="切换卡牌数值组：A 组=10.0s 画面读数，B 组=23–25s 画面读数（Tab）">A 组</button>
+<button class="preset-btn" id="presetBtn" hidden aria-hidden="true" tabindex="-1" style="display:none" title="A/B 数值组已从正式界面剥离（v3.2.1 Q4）">A 组</button>
 <div class="select-tip" id="selectTip"></div>
 <div class="dmg-preview" id="dmgPreview"></div>
 <div class="tip" id="tipBox"></div>
@@ -1350,16 +1350,18 @@ document.addEventListener('visibilitychange', () => {
 if (document.hidden) Sound.pauseAll();
 else Sound.resumeAll();
 });
-$('presetBtn').addEventListener('click', () => {
-applyPreset(presetKey === 'A' ? 'B' : 'A');
-});
 $('rewardSkip').addEventListener('click', skipReward);
+let potionClickAt = 0;   // v3.2.1 BUG-01：药水点击冷却（350ms），双击/连点只结算一次
 $('runHud').addEventListener('click', (e) => {
 const t = e.target;
 if (!t || !t.closest) return;
 if (t.closest('#runDeckBtn')) { toggleDeckView(); return; }
 const potionBtn = t.closest('.run-potion');
-if (potionBtn && !potionBtn.disabled && potionBtn.dataset.potionIdx != null) usePotionAt(+potionBtn.dataset.potionIdx);
+if (potionBtn && !potionBtn.disabled && potionBtn.dataset.potionIdx != null) {
+  if (Date.now() - potionClickAt < 350) return;
+  const r = usePotionAt(+potionBtn.dataset.potionIdx);
+  if (r && r.ok) potionClickAt = Date.now();
+}
 });
 $('deckClose').addEventListener('click', closeDeckView);
 $('deckView').addEventListener('click', (e) => { if (e.target === $('deckView')) closeDeckView(); });
@@ -1697,8 +1699,7 @@ if (e.repeat) return;
 if (S && !S.over && S.turn === 'player' && !resolving && !e.shiftKey && aliveEnemyList().length > 1) {
 if (cycleTargetEnemy(1)) { if (animLevel !== 'off') Sound.tone(620, 0.04, 'triangle', 0.02); return; }
 }
-applyPreset(presetKey === 'A' ? 'B' : 'A');
-return;
+return;   // v3.2.1 Q4：A/B 数值组已从正式 HUD 剥离，Tab 不再切换预设（仅保留多敌目标循环）
 }
 if (!S || S.over) return;
 if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || (window.V26 && (V26.match(e, 'prev') || V26.match(e, 'next')))) {
@@ -1762,7 +1763,7 @@ cycleTarget: (dir) => cycleTargetEnemy(dir),
 getPreview: () => (typeof collectCombatPreview === 'function' ? collectCombatPreview() : null),
 startBattleFormation: (ids, seed) => { hideTitleScreen(); newBattle({ seed: seed == null ? 12345 : seed, enemyId: Array.isArray(ids) ? ids[0] : ids, enemyIds: Array.isArray(ids) ? ids : [ids] }); },
 getLaunchParams: () => JSON.parse(JSON.stringify(launchParams)),
-playCard: (idx) => playCard(S.hand[idx]),
+playCard: (idx) => { const inst = (S && Array.isArray(S.hand)) ? S.hand[idx] : null; return inst ? playCard(inst) : false; },
 endTurn,
 setSeed: (n) => startRun(n, 0, { autoBattle: true }),
 startRun: (n, ascension) => startRun(n, ascension, { autoBattle: true }),

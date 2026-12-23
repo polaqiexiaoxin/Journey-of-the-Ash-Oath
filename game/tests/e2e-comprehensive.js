@@ -147,14 +147,15 @@ const MAIN_HARNESS = `
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await sleep(40);
       ok('E10 按 Esc 关闭牌组一览', !$('deckView').classList.contains('show'));
       eq('E11 初始数值预设为 A 组', b.getPreset(), 'A');
+      ok('E11b 正式 HUD 已剥离 A/B 数值组按钮（#presetBtn 隐藏且不可见）', $('presetBtn').hidden === true && getComputedStyle($('presetBtn')).display === 'none');
       click($('presetBtn')); await sleep(30);
-      ok('E12 点击数值开关切到 B 组并更新按钮文字', b.getPreset() === 'B' && $('presetBtn').textContent.indexOf('B') >= 0 && $('presetBtn').classList.contains('b'), $('presetBtn').textContent);
-      click($('presetBtn')); await sleep(30);
-      eq('E13 再点切回 A 组', b.getPreset(), 'A');
+      eq('E12 隐藏按钮点击不再切组（仍为 A 组）', b.getPreset(), 'A');
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', bubbles: true })); await sleep(30);
-      eq('E14 Tab 快捷键切到 B 组', b.getPreset(), 'B');
-      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', bubbles: true })); await sleep(30);
-      eq('E15 Tab 再切回 A 组', b.getPreset(), 'A');
+      eq('E13 Tab 不再切换数值组（仍为 A 组）', b.getPreset(), 'A');
+      b.setPreset('B'); await sleep(30);
+      ok('E14 调试钩子 setPreset("B") 仍可用：斩魂 10', b.getPreset() === 'B' && b.getCards().zhanhun.dmg === 10, b.getPreset() + ' dmg=' + b.getCards().zhanhun.dmg);
+      b.setPreset('A'); await sleep(30);
+      eq('E15 调试钩子切回 A 组', b.getPreset(), 'A');
       /* 药水：加一瓶并点击 HUD 使用 */
       if (!b.getState().over) {
         var pid = Object.keys(b.getPotions())[0];

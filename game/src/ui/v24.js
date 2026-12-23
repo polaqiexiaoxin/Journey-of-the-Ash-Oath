@@ -264,7 +264,7 @@
       parts.push(`${card.aoe ? '对所有敌人' : ''}造成 <b>${dmg}</b> 点伤害${card.hits > 1 ? ' ×' + card.hits : ''}${card.drain ? (drainPct >= 100 ? '，回复等量生命' : `，回复${drainPct}%伤害的生命`) : ''}。`);
       if (card.guardedBonus) parts.push(`若目标受「守护」保护，伤害 +<b>${card.guardedBonus}</b> 并无视守护减伤。`);
       if (card.sunder) parts.push(`先击碎目标最多 <b>${card.sunder}</b> 点护甲。`);
-      if (card.slayGuard) parts.push(`若击杀「守护」护卫，获得 <b>${card.slayGuard.energy || 0}</b> 点能量并抽 <b>${card.slayGuard.draw || 0}</b> 张牌。`);
+      if (card.slayGuard) parts.push(`若击杀「守护」护卫，获得 <b>${card.slayGuard.energy || 0}</b> 点能量${card.slayGuard.draw ? `并抽 <b>${card.slayGuard.draw}</b> 张牌` : ''}。`);
       if (card.swapAfter) parts.push(`若还有其他存活敌人，攻击后切换目标${card.multiDraw ? `并抽 <b>${card.multiDraw}</b> 张牌` : ''}。`);
     }
     if (card.block && card.thorns) parts.push(`获得 <b>${card.block}</b> 点护甲。获得 <b>${card.thorns}</b> 层荆棘。`);
@@ -320,7 +320,7 @@
     if (card.exhaust) add('消耗', '打出后本场战斗移出牌堆，不进入弃牌堆。');
     if (card.sunder) add('破甲', `出牌时先击碎目标最多 ${card.sunder} 点护甲，再结算伤害。`);
     if (card.guardedBonus) add('破誓', `目标受「守护」保护时伤害 +${card.guardedBonus}，并无视守护减伤。`);
-    if (card.slayGuard) add('猎卫', '击杀「守护」护卫时获得能量并抽牌。');
+    if (card.slayGuard) add('猎卫', '击杀「守护」护卫时获得能量' + (card.slayGuard.draw ? '并抽牌' : '') + '。');
     if (card.swapAfter) add('换位', '若还有其他存活敌人，攻击后切换目标并抽牌。');
     if (card.aoe) add('范围', '对所有存活敌人生效。');
     if (card.tag && TAG_DESC[card.tag]) add(card.tag, TAG_DESC[card.tag]);

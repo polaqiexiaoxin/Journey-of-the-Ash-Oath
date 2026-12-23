@@ -9,7 +9,7 @@
  V30 = V30 || { KEYWORDS: {}, CARDS: {}, CHARACTERS: {}, ENEMIES: {}, RELICS: {}, BOSS_RELICS: {}, POTIONS: {}, ACHIEVEMENTS: {}, EVENTS: {}, ACT3: {}, TRIAL: null };
  const INTENT_BOSS = {
   pattern: ['attack', 'block', 'weak', 'attack', 'block', 'attack', 'weak'],
-  attack: [18, 20, 23, 26],   // v3.1 平衡：第一幕首领莫尔葛攻击下调（20/22/26/30 → 18/20/23/26）
+  attack: [18, 20, 23, 26],
   block: [12, 14, 16],
   weak: [2],
   meta: {
@@ -60,21 +60,21 @@
    }
   },
   guard: {
-   id: 'guard', name: '幽铠守卫', tier: '精英', maxHp: 80,   // v3.1 平衡：96 → 80
-   portrait: 'assets/enemies/guard.png', passive: { thorns: 1 },   // v3.1 平衡：常驻荆棘 2 → 1（半血 +2 保留）
+   id: 'guard', name: '幽铠守卫', tier: '精英', maxHp: 80,
+   portrait: 'assets/enemies/guard.png', passive: { thorns: 1 },
    link: { tag: 'oath', bonus: LINK_BONUS },
    phase2: { name: '铁壁狂怒', text: '半血狂怒：荆棘 +2，获得 2 层力量', strength: 2, thorns: 2 },
    intent: {
     pattern: ['block', 'attack', 'block', 'attack', 'block', 'block', 'attack'],
-    attack: [11, 13, 15],   // v3.1 平衡：12/14/16 → 11/13/15
+    attack: [11, 13, 15],
     block: [10, 12, 14],
     meta: { attack: { name: '劈砍' }, block: { name: '护甲' } }
    }
   },
   molge: {
-   id: 'molge', name: '骸骨魔王·莫尔葛', tier: '首领', maxHp: 168,   // v3.1 平衡：180 → 168
+   id: 'molge', name: '骸骨魔王·莫尔葛', tier: '首领', maxHp: 168,
    portrait: 'assets/demon.png', passive: null,
-   phase2: { name: '魔王狂怒', text: '半血狂怒：获得 2 层力量（攻击 +2）', strength: 2 },   // v3.1 平衡：3 → 2
+   phase2: { name: '魔王狂怒', text: '半血狂怒：获得 2 层力量（攻击 +2）', strength: 2 },
    intent: INTENT_BOSS
   },
   shade: {
@@ -183,7 +183,6 @@
     meta: { attack: { name: '永夜斩' }, block: { name: '星幕' }, weak: { name: '梦魇' } }
    }
   },
-  // v3.1：薇尔移出第一幕首领池，改为第二幕中段（第 3 层）精英「被借口的永夜女皇·薇尔」，击败后可选择救下或杀死
   veil_bound: {
    id: 'veil_bound', name: '被借口的永夜女皇·薇尔', nameEn: 'Viel, the Borrowed Eternal Night Queen', tier: '精英', tierEn: 'Elite', maxHp: 124,
    portrait: 'assets/enemies/veil.png', passive: null,
@@ -201,9 +200,9 @@
    }
   },
   eclipse: {
-   id: 'eclipse', name: '蚀日魔君·阿撒兹', tier: '首领', maxHp: 205,   // v3.1 平衡：210 → 205
+   id: 'eclipse', name: '蚀日魔君·阿撒兹', tier: '首领', maxHp: 205,
    portrait: 'assets/enemies/eclipse.png', passive: null,
-   phase2: { name: '蚀日狂怒', text: '半血狂怒：获得 3 层力量，获得 1 层荆棘', strength: 3, thorns: 1 },   // v3.1 平衡：荆棘 2 → 1
+   phase2: { name: '蚀日狂怒', text: '半血狂怒：获得 3 层力量，获得 1 层荆棘', strength: 3, thorns: 1 },
    intent: {
     pool: [
      { type: 'attack', weight: 3 },
@@ -253,7 +252,7 @@
   cryptpriest: {
    id: 'cryptpriest', name: '墓誓祭司', tier: '精英', maxHp: 108,
    portrait: 'assets/enemies/cryptpriest.png', passive: null,
-   // v3.1 #18 P1-09：步进仪轨——护甲→攻击（附虚弱）→清灼痕→诅咒→唤刃；保留旧 pool 字段兼容历史接口
+ // v3.1 #18：步进仪轨（护甲→攻击→清灼痕→诅咒→唤刃），保留旧 pool 字段
    trait: { id: 'graveRite', name: '净誓', nameEn: 'Grave Rite', desc: '仪轨循环：骨帷护甲 → 墓誓斩（附虚弱）→ 净焰清灼痕 → 镇魂诅咒 → 唤刃。', descEn: 'Rite cycle: Bone Veil armor → Grave Oath slash (Weak) → Pure Flame clears Scorch → Soul Curse → Blade Call.' },
    link: { tag: 'oath', bonus: LINK_BONUS },
    phase2: { name: '墓誓狂怒', text: '半血狂怒：获得 2 层力量，获得 2 层荆棘', strength: 2, thorns: 2 },
@@ -294,8 +293,8 @@
  const RUN_FLOORS = ENCOUNTERS.map(function (e) { return e.enemyId; });
  const RUN_REST_HEAL = 12;
  const ASCENSION_MAX = 5;
- const ASCENSION_HP_STEP = 0.07;  // 旧线性步长（v3.1 起不再用于数值，仅保留常量兼容旧引用）
- const ASCENSION_ATK_STEP = 1;    // 旧攻击步长（v3.1 起不再用于数值，仅保留常量兼容旧引用）
+ const ASCENSION_HP_STEP = 0.07;  // v3.1 起废弃，仅兼容旧引用
+ const ASCENSION_ATK_STEP = 1;    // v3.1 起废弃，仅兼容旧引用
  // v3.1 进阶阶梯重做：每级只新增一个压力源，不再线性叠加。
  // A1 +5% 生命；A2 精英攻击 +1；A3 +10% 生命 + 全敌攻击 +1 + 精英出现率上调；
  // A4 篝火休息回复 -25%；A5 +15% 生命 + 首领攻击再 +1
@@ -465,13 +464,13 @@
   if (ch >= 2) {
    if (kind === 'boss') return { enemyId: 'eclipse', encFloor: 2, hpMult: 1, atkBonus: 0 };
    if (kind === 'elite') {
-    // v3.1：第二幕中段（第 3 层）固定为「被借口的永夜女皇·薇尔」，击败后可选择救下或杀死
+ // v3.1：第二幕第 3 层固定为薇尔（可救下或杀死）
     if (row <= 2) return { enemyId: 'veil_bound', encFloor: 1, hpMult: 1, atkBonus: 0 };
     const usePriestess = even;
     let cprof;
     if (even && s > 0 && s % 6 === 0) cprof = { enemyId: 'cryptpriest', encFloor: 1, hpMult: 1.3, atkBonus: 1 };
     else cprof = { enemyId: usePriestess ? 'priestess' : 'shade', encFloor: 1, hpMult: 1.3, atkBonus: 1 };
-    // v3.1 #18 P1-09：第二幕血月女祭司启用专属变体「血月祭仪」（治疗 + 血纱护友）
+ // v3.1：第二幕血月女祭司启用变体「血月祭仪」
     if (cprof.enemyId === 'priestess') cprof.variant = 'bloodRitual';
     return withEliteEscort(cprof, kind, s, row, ch);
    }
@@ -497,7 +496,6 @@
    }
    return withEliteEscort(eprof, kind, s, row, ch);
   }
-  // v3.1：第一幕首领固定为骸骨魔王·莫尔葛（永夜女皇·薇尔移至第二幕中段）
   if (kind === 'boss') return { enemyId: 'molge', encFloor: 2, hpMult: 1, atkBonus: 0 };
   if (row === 3 && even) prof = { enemyId: 'wraith', encFloor: 0, hpMult: 1.3, atkBonus: 0 };
   else if (row === 4 && even) prof = { enemyId: 'cultist', encFloor: 0, hpMult: 1.45, atkBonus: 1 };
@@ -515,10 +513,10 @@
   if (prof.enemyId === 'warden' || prof.enemyId === 'veil_bound') return prof;
   const ch = (chapter | 0) || 1;
   const r = (row | 0);
-  if (ch === 1 && r < 4) return prof;   // v3.1：第一幕第 3 层精英不再携带铁誓护卫
+  if (ch === 1 && r < 4) return prof;
   const out = Object.assign({}, prof);
   out.packName = '铁誓护卫编队';
-  // v3.1：第一幕第 5 层精英的护卫降为 28 点生命的小护卫，守护减伤 25% → 15%
+ // v3.1：第一幕第 5 层精英护卫 28 血、守护减伤 15%
   out.pack = (ch === 1)
    ? [{ enemyId: 'warden', encFloor: 0, hpMult: 0.7, atkBonus: 0, guardReduction: 0.15 }]
    : [{ enemyId: 'warden', encFloor: 0, hpMult: 1, atkBonus: 0 }];
@@ -562,7 +560,7 @@
   const rows = [];
   for (let r = 0; r < MAP_ROWS; r++) {
    const base = rowKinds[r].slice();
-   // v3.1：进阶 3 级起精英出现率上调——每幕第 4 层（索引 3）的一个战斗节点升格为精英
+ // v3.1：进阶 3 起每幕第 4 层一个战斗节点升格为精英
    if (eliteUp && r === 3 && base.length > 1 && base.indexOf('elite') < 0 && base.indexOf('battle') >= 0) {
     base[base.indexOf('battle')] = 'elite';
    }
@@ -651,8 +649,8 @@
   eyun: { name: '厄运印记', cost: 1, type: 'skill', tag: '易伤', target: 'none', vuln: 2, hue: 330, glyph: '👁', flavor: '厄运缠身，创口难愈。' },
   xinghong: { name: '猩红契约', cost: 1, type: 'skill', tag: '力量', target: 'none', strength: 2, hue: 345, glyph: '❤', flavor: '以血立誓，力破万钧。' },
   xueyue: { name: '血月契约', cost: 1, type: 'skill', tag: '战术', target: 'none', strength: 1, vuln: 2, hue: 5, glyph: '🌙', flavor: '血月为证，攻守易势。' },
-  lingquan: { name: '灵泉涌动', cost: 0, type: 'skill', tag: '涌泉', target: 'none', draw: 2, up: { draw: 3 }, hue: 205, glyph: '⛲', flavor: '灵泉自虚空涌流不息。' },   // v3.1：抽 3 → 抽 2（升级抽 3）
-  linghun: { name: '灵魂汲取', cost: 0, type: 'skill', tag: '回能', target: 'none', energy: 1, up: { draw: 1 }, hue: 45, glyph: '⏳', flavor: '渴饮魂火，重燃余力。' },   // v3.1：不再抽牌（升级抽 1）
+  lingquan: { name: '灵泉涌动', cost: 0, type: 'skill', tag: '涌泉', target: 'none', draw: 2, up: { draw: 3 }, hue: 205, glyph: '⛲', flavor: '灵泉自虚空涌流不息。' },
+  linghun: { name: '灵魂汲取', cost: 0, type: 'skill', tag: '回能', target: 'none', energy: 1, up: { draw: 1 }, hue: 45, glyph: '⏳', flavor: '渴饮魂火，重燃余力。' },
   yuhuo: { name: '狱火烙印', cost: 1, type: 'attack', tag: '灼烧', target: 'enemy', dmg: 4, burn: 3, hue: 20, glyph: '☄', flavor: '烙入骨血的余火，久久不熄。' },
   huijin: { name: '灰烬风暴', cost: 2, type: 'attack', tag: '灼烧', target: 'enemy', aoe: true, dmg: 3, hits: 2, burn: 4, hue: 15, glyph: '✹', flavor: '灰烬卷成风暴，吞没残躯。' },
   fenxin: { name: '焚心咒印', cost: 1, type: 'skill', tag: '灼烧', target: 'none', burn: 4, hue: 30, glyph: '♨', flavor: '以心头血为引，焚尽敌魂。' },
@@ -663,21 +661,21 @@
   xushi: { name: '蓄势待发', cost: 0, type: 'skill', tag: '蓄力', target: 'none', charge: 1, draw: 1, hue: 50, glyph: '⚡', flavor: '弓满未发，其势千钧。' },
   chongzhan: { name: '蓄力重斩', cost: 2, type: 'attack', tag: '蓄力', target: 'enemy', dmg: 9, charge: 1, hue: 40, glyph: '🪓', flavor: '蓄势一斩，开山裂石。' },
   ranhun: { name: '燃魂', cost: 0, type: 'skill', tag: '消耗', target: 'none', energy: 1, draw: 2, exhaust: true, hue: 35, glyph: '🕯', flavor: '焚尽一缕魂火，换取片刻锋芒。' },
-  pofu: { name: '破釜沉舟', cost: 1, type: 'attack', tag: '消耗', target: 'enemy', dmg: 10, up: { dmg: 13 }, exhaust: true, hue: 0, glyph: '💥', flavor: '退路已断，唯有一战。' },   // v3.1：12 → 10（升级 13，不再减费）
-  juesha: { name: '绝杀', cost: 2, type: 'attack', tag: '消耗', target: 'enemy', dmg: 18, up: { dmg: 24 }, exhaust: true, hue: 355, glyph: '🔪', flavor: '一击定生死，再无回头。' },   // v3.1：20 → 18（升级 24，不再减费）
-  huixiang: { name: '余烬回响', cost: 1, type: 'skill', tag: '灼烧', target: 'none', burn: 3, burnBonusIfBurning: 2, draw: 1, hue: 28, glyph: '✺', flavor: '余火低鸣，在灰烬里唤回旧日的回响。' },   // v3.1：目标已有灼烧时额外 +2 层
+  pofu: { name: '破釜沉舟', cost: 1, type: 'attack', tag: '消耗', target: 'enemy', dmg: 10, up: { dmg: 13 }, exhaust: true, hue: 0, glyph: '💥', flavor: '退路已断，唯有一战。' },
+  juesha: { name: '绝杀', cost: 2, type: 'attack', tag: '消耗', target: 'enemy', dmg: 18, up: { dmg: 24 }, exhaust: true, hue: 355, glyph: '🔪', flavor: '一击定生死，再无回头。' },
+  huixiang: { name: '余烬回响', cost: 1, type: 'skill', tag: '灼烧', target: 'none', burn: 3, burnBonusIfBurning: 2, draw: 1, hue: 28, glyph: '✺', flavor: '余火低鸣，在灰烬里唤回旧日的回响。' },
   huobi: { name: '余火壁垒', cost: 1, type: 'skill', tag: '灼烧', target: 'none', block: 3, burn: 3, hue: 24, glyph: '♨', flavor: '余火为壁，触者自焚。' },
   jiren: { name: '棘刃', cost: 1, type: 'attack', tag: '荆棘', target: 'enemy', dmg: 5, thorns: 1, hue: 135, glyph: '🗡', flavor: '刃上生棘，伤敌亦护己。' },
   fanjia: { name: '反甲冲锋', cost: 2, type: 'attack', tag: '荆棘', target: 'enemy', dmg: 10, thorns: 2, hue: 145, glyph: '🌵', flavor: '披棘而进，撞碎一切来敌。' },
   xuelian: { name: '血镰', cost: 2, type: 'attack', tag: '吸血', target: 'enemy', dmg: 6, hits: 2, drain: 0.5, hue: 340, glyph: '🌙', flavor: '弯镰过处，血色成潮。' },
-  xueyan: { name: '血月盛宴', cost: 3, type: 'attack', tag: '吸血', target: 'enemy', dmg: 9, hits: 2, drain: 0.5, hue: 345, glyph: '❥', flavor: '血月高悬，此宴无归。' },   // v3.1：8×2 → 9×2
+  xueyan: { name: '血月盛宴', cost: 3, type: 'attack', tag: '吸血', target: 'enemy', dmg: 9, hits: 2, drain: 0.5, hue: 345, glyph: '❥', flavor: '血月高悬，此宴无归。' },
   jingwang: { name: '荆棘王庭', cost: 2, type: 'skill', tag: '荆棘', target: 'none', block: 8, thorns: 3, draw: 1, hue: 150, glyph: '♛', flavor: '荆棘加冕，王座之下无人幸免。' },
   chudun: { name: '蓄能壁垒', cost: 1, type: 'skill', tag: '蓄力', target: 'none', block: 3, charge: 1, hue: 55, glyph: '⚡', flavor: '守中藏势，一击待发。' },
   tieyi: { name: '铁誓', cost: 1, type: 'skill', tag: '护盾', target: 'none', block: 6, draw: 1, hue: 215, glyph: '🛡', flavor: '以铁为誓，寸步不让。' },
   huixuan: { name: '回旋斩', cost: 1, type: 'attack', tag: '横扫', target: 'enemy', aoe: true, dmg: 5, hue: 35, glyph: '🌀', flavor: '刀光回旋，遍斩阵中诸敌。' },
   duanshi: { name: '断誓斩', cost: 1, type: 'attack', tag: '破誓', target: 'enemy', dmg: 7, guardedBonus: 3, pierceGuard: true, hue: 48, glyph: '⚔', flavor: '誓约既断，守护亦成虚妄。' },
-  poying: { name: '破甲重刺', cost: 1, type: 'attack', tag: '破甲', target: 'enemy', dmg: 6, sunder: 4, up: { sunder: 6 }, hue: 200, glyph: '⚒', flavor: '先碎其甲，再贯其躯。' },   // v3.1：破甲 6 → 4（升级 6）
-  zhanshou: { name: '斩卫', cost: 1, type: 'attack', tag: '猎卫', target: 'enemy', dmg: 7, slayGuard: { energy: 1 }, hue: 160, glyph: '🎯', flavor: '护卫倒下之时，阵线随之崩解。' },   // v3.1：伤害 8 → 7；击杀护卫奖励去掉抽牌
+  poying: { name: '破甲重刺', cost: 1, type: 'attack', tag: '破甲', target: 'enemy', dmg: 6, sunder: 4, up: { sunder: 6 }, hue: 200, glyph: '⚒', flavor: '先碎其甲，再贯其躯。' },
+  zhanshou: { name: '斩卫', cost: 1, type: 'attack', tag: '猎卫', target: 'enemy', dmg: 7, slayGuard: { energy: 1 }, hue: 160, glyph: '🎯', flavor: '护卫倒下之时，阵线随之崩解。' },
   qiehuan: { name: '转刃', cost: 1, type: 'attack', tag: '换位', target: 'enemy', dmg: 6, swapAfter: true, multiDraw: 1, hue: 305, glyph: '↻', flavor: '刃锋一转，杀意已指下一人。' }
  };
  const PRESETS = {
@@ -766,8 +764,7 @@
  const DAILY_MODIFIER_IDS = ['elite_guard', 'reward_shift', 'opening_surge', 'opening_thorns', 'opening_armor'];
  const DAILY_MOD_COUNT = 3;
  const DAILY_VERSION = 1;
- // v3.1：每日挑战由「固定进阶 3 + 烬誓骑士」改为「进阶 0–2 + 三名初始角色」按日期轮换，
- // 让普通玩家也能完成每日（骑士 A3 官方胜率 0.1% 时每日奖励近似不存在）。仍按日期确定性派生，可复现。
+ // v3.1：每日挑战按日期在「进阶 0–2 + 三名初始角色」轮换（确定性派生，可复现）
  const DAILY_ASCENSION_POOL = [0, 1, 2];
  const DAILY_CHAR_POOL = ['knight', 'pyromancer', 'bonewalker'];
  function dailyHash(tag, dateKey) {
@@ -1045,7 +1042,7 @@
   const out = Object.assign({}, base);
   out.intent = scaleIntentCfg(base.intent, atkBonus);
   out.trait = base.trait ? Object.assign({}, base.trait) : null;
-  // v3.1 #18 P1-09：敌人变体（仅在遭遇 / 地图节点显式指定时启用，基础形态不受影响）
+  // v3.1 #18：敌人变体（仅显式指定遭遇启用）
   if (o.variant && base.variants && base.variants[o.variant]) {
    const vr = base.variants[o.variant];
    if (vr.intent) out.intent = scaleIntentCfg(vr.intent, atkBonus);
@@ -1079,9 +1076,17 @@
   run.hp = Math.min(maxHp, before + amt);
   return Math.max(0, run.hp - before);
  }
+ let cardUidSeq = 0;   // v3.2.1 BUG-02：全局自增序号，删牌后再加牌不会复用旧 uid
+ function nextCardUid(run, cardId, tag) {
+  const used = {};
+  ((run && run.deck) || []).forEach(function (c) { if (c && c.uid) used[c.uid] = 1; });
+  let uid;
+  do { cardUidSeq += 1; uid = cardId + tag + cardUidSeq; } while (used[uid]);
+  return uid;
+ }
  function addCardToRun(run, cardId) {
   if (!CARDS[cardId]) return null;
-  const inst = { uid: cardId + '_rw' + run.deck.length, id: cardId };
+  const inst = { uid: nextCardUid(run, cardId, '_rw'), id: cardId };
   run.deck.push(inst);
   return inst;
  }
@@ -1218,7 +1223,7 @@
   const ids = Object.keys(POTIONS);
   return ids[Math.min(ids.length - 1, Math.floor(random() * ids.length))];
  }
- // v3.1 药水保底：下一层存在精英 / 首领时，若药水栏为空则必得 1 瓶（普通战斗胜利后掉落，或进入非战斗节点时补给）
+ // v3.1 药水保底：下层有精英 / 首领且药水栏为空时必得 1 瓶（每幕每层一次）
  function nextRowThreat(run, row) {
   if (!run || typeof row !== 'number') return false;
   const map = getRunMap(run);
@@ -1267,7 +1272,7 @@ function applyEliteGuardBreakGift(run, optId) {
   if (!CARDS[cardId]) return { ok: false, reason: 'invalid' };
   run.eliteGiftLog = log && typeof log === 'object' ? log : {};
   run.eliteGiftLog[key] = temp ? 'temp_poying' : cardId;
-  const inst=temp? { uid: cardId + '_tmp' + run.deck.length, id: cardId, tempBattle: true } :addCardToRun(run,cardId);
+  const inst=temp? { uid: nextCardUid(run, cardId, '_tmp'), id: cardId, tempBattle: true } :addCardToRun(run,cardId);
   if(temp)run.deck.push(inst);
   return inst?{ok:true,cardId,temp,inst,name:CARDS[cardId].name,nameEn:CARDS[cardId].nameEn||CARDS[cardId].name}:{ok:false,reason:'invalid'};
 }
@@ -1324,14 +1329,14 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   run.potions.splice(i, 1);
   return res;
  }
- const GOLD_REWARD = [35, 60, 70];   // v3.1：精英金币 55 → 60
+ const GOLD_REWARD = [35, 60, 70];
  const SHOP_PRICES = {
-  card: { common: 20, uncommon: 35, rare: 55 },   // v3.1：卡价 25/40/65 → 20/35/55
+  card: { common: 20, uncommon: 35, rare: 55 },
   relic: 55,
-  remove: 25   // v3.1：删牌 30 → 25
+  remove: 25
  };
- const CAMPFIRE_HEAL_RATIO = 0.25;   // v3.1：篝火休息回复 30% → 25%
- const CAMPFIRE_UPGRADE_HEAL_RATIO = 0.08;   // v3.1：锻造升级同时回复 8% 最大生命
+ const CAMPFIRE_HEAL_RATIO = 0.25;
+ const CAMPFIRE_UPGRADE_HEAL_RATIO = 0.08;
  function goldReward(floor) {
   const i = Math.min(Math.max(0, floor | 0), GOLD_REWARD.length - 1);
   return GOLD_REWARD[i];
@@ -1449,7 +1454,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    id: 'blood_altar', name: '血 契 石 坛', glyph: '🩸',
    text: '石坛上的裂痕渗出暗红微光，低语着以血易力的古老契约。',
    options: [
-    { id: 'offer', label: '献出 8 点生命', note: '随机获得一张稀有卡牌（破釜沉舟 / 绝杀 / 血月盛宴 / 荆棘王庭 / 斩卫）', effect: 'rare_card', hpCost: 8 },
+    { id: 'offer', label: '献出 8 点生命', note: '随机获得一张稀有卡牌（破釜沉舟 / 绝杀 / 血月盛宴 / 荆棘王庭 / 斩卫 / 血镰 / 不灭余火 / 残王裁决 / 终誓壁垒 / 断潮引燃 / 不熄壁垒）', effect: 'rare_card', hpCost: 8 },
     { id: 'leave', label: '转身离开', note: '什么也不会发生', effect: 'none' }
    ]
   },
@@ -1457,7 +1462,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    id: 'gamble_chest', name: '赌 徒 的 匣 子', glyph: '🎲',
    text: '一只镶着铜钉的旧匣子，锁孔里透出微弱的金光。',
    options: [
-    { id: 'bet', label: '押上 20 金币', note: '五成概率赢得一件未拥有遗物，否则只拿回 5 金', effect: 'gamble', goldCost: 20 },
+    { id: 'bet', label: '押上 20 金币', note: '五成概率赢得一件未拥有遗物（若已集齐则改得 40 金），否则只拿回 5 金', effect: 'gamble', goldCost: 20 },
     { id: 'leave', label: '收手离开', note: '不冒任何风险', effect: 'none' }
    ]
   },
@@ -1662,10 +1667,11 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   raw.deck.forEach(function (item, i) {
    if (!item || typeof item !== 'object' || !CARDS[item.id]) return;
    let uid = (typeof item.uid === 'string' && item.uid) ? item.uid : (item.id + '_save' + i);
-   if (seen[uid]) uid = uid + '_' + i;
+   if (seen[uid]) { let k = 0; const base = uid; while (seen[uid]) { k += 1; uid = base + '_' + i + (k > 1 ? '_' + k : ''); } }
    seen[uid] = true;
    const inst = { uid: uid, id: item.id };
    if (item.upgraded) inst.upgraded = true;
+   if (item.tempBattle === true) inst.tempBattle = true;   // v3.2.1 BUG-03：临时借牌标记随存档保留
    deck.push(inst);
   });
   if (!deck.length) return null;
@@ -1732,6 +1738,20 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   if (typeof raw.startedAt === 'number' && isFinite(raw.startedAt) && raw.startedAt > 0) out.startedAt = Math.floor(raw.startedAt);
   if (typeof raw.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.daily)) out.daily = raw.daily;
   if (typeof raw.diedTo === 'string' && raw.diedTo) out.diedTo = raw.diedTo.slice(0, 32);
+  // v3.2.1 BUG-03：药水补给日志 / 精英保底领取记录 / 剧情战标记随存档往返保留（原先被白名单静默丢弃）
+  if (raw.potionGrantLog && typeof raw.potionGrantLog === 'object' && !Array.isArray(raw.potionGrantLog)) {
+   const log = {};
+   Object.keys(raw.potionGrantLog).forEach(function (k) { if (/^\d+:\d+$/.test(k) && Object.keys(log).length < 24) log[k] = 1; });
+   out.potionGrantLog = log;
+  }
+  if (raw.eliteGiftLog && typeof raw.eliteGiftLog === 'object' && !Array.isArray(raw.eliteGiftLog)) {
+   const log = {};
+   Object.keys(raw.eliteGiftLog).forEach(function (k) { const v = raw.eliteGiftLog[k]; if (/^\d+:\d+$/.test(k) && typeof v === 'string' && v.length <= 24 && Object.keys(log).length < 24) log[k] = v; });
+   out.eliteGiftLog = log;
+  }
+  if (raw.storyBattle && typeof raw.storyBattle === 'object' && !Array.isArray(raw.storyBattle) && typeof raw.storyBattle.kind === 'string') {
+   out.storyBattle = { kind: raw.storyBattle.kind.slice(0, 24), nodeId: typeof raw.storyBattle.nodeId === 'string' ? raw.storyBattle.nodeId.slice(0, 24) : '' };
+  }
   ['kills', 'maxBattleKills', 'guardKills', 'potionsUsed'].forEach(function (k) {
    if (typeof stRaw[k] === 'number' && isFinite(stRaw[k]) && stRaw[k] > 0) out.stats[k] = Math.floor(stRaw[k]);
   });
@@ -2308,7 +2328,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   potion_8: { id: 'potion_8', name: '炼金术士', desc: '单局使用 8 瓶或更多药水', glyph: '🧪', cat: 'build', target: 8 },
   all_chars_win: { id: 'all_chars_win', name: '三相归一', desc: '使用三名初始角色各通关至少一次', glyph: '🌗', cat: 'collect', target: 3 },
   daily_fast: { id: 'daily_fast', name: '日耀疾行', desc: '在 45 回合内通关每日挑战', glyph: '🌅', cat: 'challenge', target: 1 },
-  // v3.1 成就分层：补中期成就，避免成就体系只对 5–10% 胜率的高玩开放
+  // v3.1：成就分层补中期成就
   first_elite: { id: 'first_elite', name: '精英首杀', desc: '单局击败 1 名精英敌人', glyph: '☠', cat: 'combat', target: 1 },
   reach_act3: { id: 'reach_act3', name: '踏入烬海', desc: '抵达第三幕 · 烬海彼岸', glyph: '🌊', cat: 'combat', target: 1 },
   skip_reward: { id: 'skip_reward', name: '忍痛割爱', desc: '首次在战后三选一中跳过奖励', glyph: '⏭', cat: 'build', target: 1 },

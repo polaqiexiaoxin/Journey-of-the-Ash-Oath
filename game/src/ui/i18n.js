@@ -226,9 +226,9 @@
     '普通遗物｜': 'Common Relic | ', '首领遗物｜': 'Boss Relic | ', '· 当前金币': ' · Gold: ', '魂火': 'Soulfire',
     /* ---- 事件 ---- */
     '石坛上的裂痕渗出暗红微光，低语着以血易力的古老契约。': 'Cracks in the altar seep with dark red light, whispering an old pact of blood for power.',
-    '献出 8 点生命': 'Offer 8 HP', '随机获得一张稀有卡牌（破釜沉舟 / 绝杀 / 血月盛宴 / 荆棘王庭）': 'Gain a random rare card (Burn the Boats / Final Strike / Blood Moon Feast / Thorn Court)',
+    '献出 8 点生命': 'Offer 8 HP', '随机获得一张稀有卡牌（破釜沉舟 / 绝杀 / 血月盛宴 / 荆棘王庭 / 斩卫 / 血镰 / 不灭余火 / 残王裁决 / 终誓壁垒 / 断潮引燃 / 不熄壁垒）': 'Gain a random rare card (Burn the Boats / Final Strike / Blood Moon Feast / Thorn Court / Warden Slayer / Blood Scythe / Undying Embers / Broken King\'s Verdict / Final Oath Bulwark / Tidebreak Ignition / Everburning Wall)',
     '转身离开': 'Walk Away', '什么也不会发生': 'Nothing happens', '一只镶着铜钉的旧匣子，锁孔里透出微弱的金光。': 'An old bronze-studded box glows faintly from its keyhole.',
-    '押上 20 金币': 'Bet 20 Gold', '五成概率赢得一件未拥有遗物，否则只拿回 5 金': '50% chance to win an unowned relic, otherwise get only 5 gold back',
+    '押上 20 金币': 'Bet 20 Gold', '五成概率赢得一件未拥有遗物（若已集齐则改得 40 金），否则只拿回 5 金': '50% chance to win an unowned relic (40 gold instead if all are collected), otherwise get only 5 gold back',
     '收手离开': 'Cash Out', '不冒任何风险': 'Take no risk', '将熄未熄的圣火仍在跳动，仿佛愿意赠予旅人最后一点馈赠。': 'A dying sacred flame still flickers, as if offering a traveler one last gift.',
     '俯身祈祷': 'Kneel and Pray', '免费获得一件未拥有遗物（若已集齐则获得 30 金）': 'Gain an unowned relic for free (30 gold if all collected)',
     '不予打扰': 'Leave It Be', '石缝间淌出一泓清冷的泉水，映着不属于此处的月光。': 'A cool spring trickles between stones, reflecting moonlight not of this place.',

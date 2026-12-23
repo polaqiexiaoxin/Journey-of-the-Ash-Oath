@@ -2055,7 +2055,8 @@ function usePotionAt(idx) {
     });
     Sound.debuff();
   }
-  Run.hp = clamp(S.player.hp, 0, Run.maxHp);
+  // v3.2.1 BUG-04：战斗内不写回 Run.hp、不落盘——续局统一回到开战快照（startBattleFromRun 已存档），
+  // 战斗中的扣血与药水消耗一并回滚，避免「未用药回滚 HP / 用药留存 HP 且扣药」两套口径。
   syncEnemyAliases();
   UI.renderAll();
   if (r.effect === 'heal' || r.effect === 'ember_shield' || r.effect === 'scorch_all' || r.effect === 'vuln_all') {
@@ -2069,7 +2070,6 @@ function usePotionAt(idx) {
     UI.renderPanels();
     UI.renderIntent();
   }
-  if (!S.over) saveRun();
   return r;
 }
 
@@ -2315,15 +2315,18 @@ function applyPreset(key, silent) {
   presetKey = key === 'B' ? 'B' : 'A';
   CARDS = RULES.buildCards(presetKey);
   const p = RULES.PRESETS[presetKey];
+  // v3.2.1 Q4：#presetBtn 已从正式 HUD 隐藏，仅调试钩子 __battle.setPreset 会走到这里
   const btn = $('presetBtn');
-  btn.textContent = p.label;
-  btn.classList.toggle('b', presetKey === 'B');
-  btn.title = `当前 ${p.label}：${p.desc}（点击或按 Tab 切换）`;
-  if (animLevel !== 'off') {
-    btn.animate(
-      [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
-      { duration: 220 }
-    );
+  if (btn) {
+    btn.textContent = p.label;
+    btn.classList.toggle('b', presetKey === 'B');
+    btn.title = `当前 ${p.label}（调试）`;
+    if (animLevel !== 'off' && !btn.hidden) {
+      btn.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
+        { duration: 220 }
+      );
+    }
   }
   clearSelect();
   if (S) UI.renderHand();

@@ -138,11 +138,10 @@ const HARNESS = `
       key('Tab'); await sleep(20); var t4 = b.getState().targetUid;
       key('Tab', true); await sleep(20); var t5 = b.getState().targetUid;
       var presetAfterShiftTab = b.getPreset();
-      b.setPreset('A'); await sleep(20);
       b.cycleTarget(1); await sleep(20); var t6 = b.getState().targetUid;
-      ok('v2.2 键盘切目标：ArrowRight→e1；ArrowLeft→e0；再左循环→e4；Tab→e0；Shift+Tab 保持 e0 并回落 A/B 预设切换（B）；恢复 A 后 cycleTarget(1)→e1',
-        t1 === 'e1' && t2 === 'e0' && t3 === 'e4' && t4 === 'e0' && t5 === 'e0' && presetAfterShiftTab === 'B' && b.getPreset() === 'A' && t6 === 'e1',
-        [t1, t2, t3, t4, t5, t6].join(',') + '|presetB=' + presetAfterShiftTab + '|now=' + b.getPreset());
+      ok('v2.2 键盘切目标：ArrowRight→e1；ArrowLeft→e0；再左循环→e4；Tab→e0；Shift+Tab 不切组（Q4：预设保持 A）且目标不变；cycleTarget(1)→e1',
+        t1 === 'e1' && t2 === 'e0' && t3 === 'e4' && t4 === 'e0' && t5 === 'e0' && presetAfterShiftTab === 'A' && b.getPreset() === 'A' && t6 === 'e1',
+        [t1, t2, t3, t4, t5, t6].join(',') + '|preset=' + presetAfterShiftTab + '|now=' + b.getPreset());
       ok('v2.2 键盘切目标：仅当前目标 e1 带 targeted（actor + 面板）',
         document.querySelector('.actor.enemy[data-uid="e1"]').classList.contains('targeted') &&
         document.querySelector('.enemy-panel-item[data-uid="e1"]').classList.contains('targeted') &&

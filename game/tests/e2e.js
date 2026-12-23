@@ -256,10 +256,13 @@ const HARNESS = `
       key('Digit9');
       ok('Digit9 越界无副作用', b.getSelected() === null);
       key('Tab');
-      ok('Tab 切到 B 组：斩魂 10 / 按钮 B 组', b.getPreset() === 'B' && b.getCards().zhanhun.dmg === 10 && $('presetBtn').textContent === 'B 组',
+      ok('Tab 不再切换数值组（Q4：正式 HUD 已剥离 A/B 组，预设保持 A，斩魂 6）', b.getPreset() === 'A' && b.getCards().zhanhun.dmg === 6 && $('presetBtn').hidden === true,
+        b.getPreset() + ' dmg=' + b.getCards().zhanhun.dmg + ' hidden=' + $('presetBtn').hidden);
+      b.setPreset('B'); await sleep(20);
+      ok('调试钩子 setPreset("B") 仍可用：斩魂 10', b.getPreset() === 'B' && b.getCards().zhanhun.dmg === 10,
         b.getPreset() + ' dmg=' + b.getCards().zhanhun.dmg);
-      key('Tab');
-      ok('Tab 切回 A 组：斩魂 6 / 按钮 A 组', b.getPreset() === 'A' && b.getCards().zhanhun.dmg === 6 && $('presetBtn').textContent === 'A 组',
+      b.setPreset('A'); await sleep(20);
+      ok('调试钩子 setPreset("A") 复位：斩魂 6', b.getPreset() === 'A' && b.getCards().zhanhun.dmg === 6,
         b.getPreset() + ' dmg=' + b.getCards().zhanhun.dmg);
       key('KeyM');
       ok('M 静音：图标变 muted 且 muted=true', b.getAudio().muted === true && $('soundBtn').classList.contains('muted'));
@@ -1188,8 +1191,8 @@ const HARNESS = `
       patchUnit('player', { hp: 40 });
       b.usePotion(0); await sleep(30);
       s = b.getState();
-      ok('点击治疗药剂：玩家 40->60（+20）/ 药水栏剩 1 瓶 / Run.hp 同步 60',
-        s.player.hp === 60 && b.getRun().hp === 60 && b.getRun().potions.join(',') === 'swift_tonic', 'hp=' + s.player.hp + ' potions=' + b.getRun().potions.join(','));
+      ok('点击治疗药剂：玩家 40->60（+20）/ 药水栏剩 1 瓶 / 战斗内不写回 Run.hp（保持开战快照 78，v3.2.1 BUG-04）',
+        s.player.hp === 60 && b.getRun().hp === 78 && b.getRun().potions.join(',') === 'swift_tonic', 'hp=' + s.player.hp + ' runHp=' + b.getRun().hp + ' potions=' + b.getRun().potions.join(','));
       b.usePotion(0); await sleep(30);
       s = b.getState();
       ok('点击迅捷药剂：能量 3->5（+2）/ 药水栏清空，出现 3 个空位', s.energy === 5 && b.getRun().potions.length === 0 && document.querySelectorAll('#runHud .run-potion.empty').length === 3, 'energy=' + s.energy);
