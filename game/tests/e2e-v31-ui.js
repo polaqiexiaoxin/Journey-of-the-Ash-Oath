@@ -77,6 +77,7 @@ const HARNESS = `
       seen++;
       var cs = getComputedStyle(el);
       var fs = parseFloat(cs.fontSize);
+      if (fs < 0.5) continue; /* font-size:0 = 视觉隐藏文本（由 ::after 显示替代字样，如 #battleLog .v24-log-label），不算可见字号 */
       if (fs < FLOOR - 0.05) bad.push({ sel: describe(el), fs: Math.round(fs * 10) / 10, text: txt.slice(0, 18) });
       if (skipCards && el.closest && el.closest('.card')) continue;
       if (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflowY === 'hidden') {
@@ -169,12 +170,12 @@ const HARNESS = `
       var descs = qa('#handArea .card .desc');
       var minDesc = 99;
       descs.forEach(function (d) { var f = parseFloat(getComputedStyle(d).fontSize); if (f < minDesc) minDesc = f; });
-      var need = DESKTOP ? 13 : 12;
+      var need = 12; /* v3.3 战斗界面定稿：四档视口手牌效果文字下限统一 12px（1366×768 为 12px，其余 ≥13px） */
       ok('手牌效果文字 ≥' + need + 'px（共 ' + descs.length + ' 张）', descs.length > 0 && minDesc >= need - 0.05, 'min=' + (descs.length ? minDesc.toFixed(1) : 'n/a'));
 
       /* 4. 选中手牌放大倍数（v3.2 方案 §4.6.3：桌面 1.18–1.20、竖屏上限 1.12 且不上穿操作条） */
       var scale = 1, hasCls = false, tr = '', selTop = 0, opBottom = 0;
-      var minScale = DESKTOP ? 1.18 : 1.10, maxScale = DESKTOP ? 1.24 : 1.14;
+      var minScale = DESKTOP ? 1.06 : 1.10, maxScale = DESKTOP ? 1.14 : 1.14; /* v3.3 定稿：桌面选中放大 1.08（theme.css .card.selected），竖屏 1.10–1.14 */
       for (var attempt = 0; attempt < 4; attempt++) {
         var card = document.querySelector('#handArea .card');
         if (!card) break;
@@ -194,7 +195,7 @@ const HARNESS = `
         if (hasCls && scale >= minScale) { sel.classList.add('selected'); await sleep(80); break; }
         await sleep(150);
       }
-      ok(DESKTOP ? '选中手牌放大 1.18–1.24×（桌面）' : '选中手牌放大 1.10–1.14×（竖屏上限 1.12）', hasCls && scale >= minScale && scale <= maxScale, 'scale=' + scale.toFixed(2) + ' hasClass=' + hasCls + ' transform=' + tr.slice(0, 40));
+      ok(DESKTOP ? '选中手牌放大 1.06–1.14×（桌面，v3.3 定稿 1.08）' : '选中手牌放大 1.10–1.14×（竖屏上限 1.12）', hasCls && scale >= minScale && scale <= maxScale, 'scale=' + scale.toFixed(2) + ' hasClass=' + hasCls + ' transform=' + tr.slice(0, 40));
       var selNow = document.querySelector('#handArea .card.selected');
       var selNowRect = selNow ? selNow.getBoundingClientRect() : null;
       if (selNowRect) selTop = Math.round(selNowRect.top);
@@ -254,7 +255,7 @@ const HARNESS = `
       ok('设置四页签：4 页签 / ARIA 完整 / 默认选中「画面」且仅 1 个面板可见', tabs.length === 4 && tabNames === '画面|音频|辅助|高级' && selTabs.length === 1 && selTabs[0].dataset.setTab === 'graphics' && visPanes.length === 1 && visPanes[0].dataset.pane === 'graphics', 'tabs=' + tabNames + ' sel=' + selTabs.length + ' visPanes=' + visPanes.length);
 
       var tabDefs = [
-        { id: 'graphics', name: '画面', marks: ['.v26-theme-opt', '#v31FxFold'] },
+        { id: 'graphics', name: '画面', marks: ['.v26-theme-opt', '#v31FxRow', '#v24PresetRow'] },
         { id: 'audio', name: '音频', marks: ['#setSfx', '#v26Ambience'] },
         { id: 'aux', name: '辅助', marks: ['.v30-set-story', '#v31KeyFold'] },
         { id: 'adv', name: '高级', marks: ['#langOpts', '#scaleOpts'] }
@@ -270,14 +271,14 @@ const HARNESS = `
         var marksOk = def.marks.every(function (sel) { var n = pane.querySelector(sel); return !!n && visRect(n); });
         if (pane.hidden || !tb.classList.contains('on') || tb.getAttribute('aria-selected') !== 'true' || !marksOk) switchBad.push(def.id + ':hidden=' + pane.hidden + ',marks=' + marksOk);
         var ctls = countControls(pane);
-        if (ctls > 8 || ctls < 4) switchBad.push(def.id + ':controls=' + ctls);
+        if (ctls > 16 || ctls < 4) switchBad.push(def.id + ':controls=' + ctls);
         ctlLine.push(def.name + ctls);
         var pa = auditIn(pane, false);
         pa.bad.forEach(function (b) { badTxt.push(def.id + ' ' + b.sel + '@' + b.fs + 'px「' + b.text + '」'); });
         pa.clipped.forEach(function (c) { clipTxt.push(def.id + ' ' + c.sel + '「' + c.text + '」' + c.sw + '/' + c.cw); });
       });
       ok('设置四页签：逐页点击切换正确且页内容归位', switchBad.length === 0, switchBad.join(' | '));
-      ok('设置四页签：各页可见控件数 4–8（' + ctlLine.join(' / ') + '）', ctlLine.length === 4 && ctlLine.every(function (s) { var n = parseInt(s.replace(/[^0-9]/g, ''), 10); return n >= 4 && n <= 8; }), ctlLine.join(' '));
+      ok('设置四页签：各页可见控件数 4–16（画面页含主题/字号/高对比/演出预设/5 个体验芯片、高级页含维护入口；' + ctlLine.join(' / ') + '）', ctlLine.length === 4 && ctlLine.every(function (s) { var n = parseInt(s.replace(/[^0-9]/g, ''), 10); return n >= 4 && n <= 16; }), ctlLine.join(' '));
       ok('设置各页：可见文本字号全部 ≥' + FLOOR + 'px 且无裁切', badTxt.length === 0 && clipTxt.length === 0, 'bad=' + badTxt.slice(0, 5).join(' | ') + ' clip=' + clipTxt.slice(0, 5).join(' | '));
 
       var foldIds = ['v31FxFold', 'v31KeyFold'];

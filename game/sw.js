@@ -4,7 +4,7 @@
  * 注意：file:// 下不注册；仅在 http/https 部署时生效。
  */
 'use strict';
-var CACHE_NAME = 'cb-shell-v3.2.1';
+var CACHE_NAME = 'cb-shell-v3.5';
 var PRECACHE = [
   './',
   './index.html',
@@ -26,8 +26,15 @@ var PRECACHE = [
   './src/ui/theme-v27.css',
   './src/ui/theme-v30.css',
   './src/ui/components.css',
+  './src/ui/theme-v33.css',
+  './src/ui/battle-altar.css',
+  './src/ui/battle-hud.css',
+  './src/ui/battle-cards.css',
+  './src/ui/battle-skill-fx.css',
   './src/ui/fonts/EmberOathSerif-700-subset.woff2',
   './src/ui/fx.js',
+  './src/ui/fx-ember-missile.js',
+  './src/ui/fx-skills.js',
   './src/ui/i18n.js',
   './src/ui/input.js',
   './src/flow/meta.js',
@@ -40,6 +47,7 @@ var PRECACHE = [
   './src/ui/v31-story.js',
   './src/ui/v30.js',
   './src/ui/v32-ui.js',
+  './src/ui/v33-ui.js',
   './assets/story/prologue_gate.webp',
   './assets/story/prologue_wanderer.webp',
   './assets/story/prologue_throne.webp',
@@ -58,6 +66,14 @@ var PRECACHE = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/bg_hall.jpg',
+  './assets/bg_hall_v33.jpg',
+  './assets/bg_altar_ruins.webp',
+  './assets/battle-ui/energy_stars.webp',
+  './assets/battle-ui/endturn_frame.webp',
+  './assets/fx/ember-missile-core.webp',
+  './assets/fx/ember-missile-impact.webp',
+  './assets/fx/skill-fx-blood.webp',
+  './assets/fx/skill-fx-arcane.webp',
   './assets/knight.png',
   './assets/pyromancer.png',
   './assets/bonewalker.png',
@@ -134,11 +150,38 @@ var PRECACHE = [
   './assets/cards/canwang_caijue.webp',
   './assets/cards/chaoxia_diyu.webp',
   './assets/cards/poye_zhiren.webp',
-  './assets/cards/zhongshi_bilei.webp'
+  './assets/cards/zhongshi_bilei.webp',
+  './assets/relics/ember_crown.jpg',
+  './assets/relics/swift_feather.jpg',
+  './assets/relics/war_fang.jpg',
+  './assets/relics/soul_lantern.jpg',
+  './assets/relics/thorn_heart.jpg',
+  './assets/relics/blood_rose.jpg',
+  './assets/relics/warden_bell.jpg',
+  './assets/relics/oath_ring.jpg',
+  './assets/relics/hunter_medal.jpg',
+  './assets/relics/tide_hourglass.jpg',
+  './assets/relics/nameburn_ring.jpg',
+  './assets/relics/ember_compass.jpg',
+  './assets/relics/ashen_heart.jpg',
+  './assets/relics/titan_grip.jpg',
+  './assets/relics/blood_chalice.jpg',
+  './assets/relics/sunless_crown.jpg',
+  './assets/potions/fire_flask.jpg',
+  './assets/potions/heal_brew.jpg',
+  './assets/potions/swift_tonic.jpg',
+  './assets/potions/iron_skin.jpg',
+  './assets/potions/scorch_flask.jpg',
+  './assets/potions/tide_brew.jpg',
+  './assets/potions/eclipse_tonic.jpg',
+  './assets/story/act1_ember_cloister.jpg',
+  './assets/story/act2_eternal_night.jpg'
 ];
 // v3.0.0：新增 4 个壳文件（v30-data / v30-story / v30 / theme-v30）与 37 项美术（1 角色 + 8 敌人 + 16 卡图 + 12 剧情/结局）。
 // 2026-12-20 r2：补全 45 张立绘 / 卡面 / 背景到预缓存，修复首次在线打开后离线刷新图片 404 的问题。
 // 2026-12-20 r3（v2.2）：补入 theme-v22.css、3 张新敌人立绘、5 张新卡图（共 71 项预缓存）。
+// 2026-12-23 v3.2.1 图鉴美术：补入 16 张遗物 + 7 张药水 + 2 张剧情插画（共 154 项预缓存）。
+// 2026-12-23 v3.3.0 视觉升级：补入 theme-v33.css、v33-ui.js、bg_hall_v33.jpg（共 157 项预缓存）。
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

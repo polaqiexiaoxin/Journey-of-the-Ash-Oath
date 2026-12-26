@@ -117,7 +117,7 @@ test('V31-23 第二幕血月女祭司变体「血月祭仪」：地图节点携�
 
 test('V31-24 每幕至少 2 组小队组合（packName 去重）', () => {
   const squads = { 1: new Set(), 2: new Set(), 3: new Set() };
-  [12346, 12348, 12350].forEach((seed) => {
+  [12346, 12347, 12348, 12349, 12350, 12351, 12352].forEach((seed) => {
     [1, 2].forEach((ch) => {
       ['battle', 'elite'].forEach((kind) => {
         for (let row = 0; row <= 6; row++) {

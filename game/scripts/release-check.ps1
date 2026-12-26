@@ -113,8 +113,8 @@ if ($LASTEXITCODE -ne 0) { throw 'v2.1 专项 E2E 失败' }
 
 Write-Host '[6/6] 版本号与文档核对...'
 $pkg = Get-Content package.json -Raw | ConvertFrom-Json
-if ($pkg.version -ne '3.2.1') { throw "package.json 版本应为 3.2.1（v2.7.0 历史基线保留在文档注释），实际 $($pkg.version)" }
-if ((Get-Item index.html).Length -gt 184320) { throw 'index.html 超过 180 KB 红线（v3.1 上调 50%）' }
+if ($pkg.version -ne '3.5') { throw "package.json 版本应为 3.5，实际 $($pkg.version)" }
+if ((Get-Item index.html).Length -gt 276480) { throw 'index.html 超过 270 KB 红线（v3.1 上调至 180 KB，v3.4.0 再统一上调 50%）' }
 $doc1 = Get-Content '..\文档\现行文档\01_游戏视频分析报告_卡牌战斗界面.md' -Raw
 $doc2 = Get-Content '..\文档\现行文档\02_Agent开发提示词_卡牌战斗界面.md' -Raw
 $doc3 = Get-Content '..\文档\现行文档\03_全面测试报告_卡牌战斗.md' -Raw
@@ -144,7 +144,7 @@ if ($doc2.IndexOf('test:e2e:v31fix') -lt 0) { throw '02 文档尚未记录 v3.1 
 if ($doc2.IndexOf('font-floor.js') -lt 0) { throw '02 文档尚未记录字号下限检查命令' }
 if ($doc2.IndexOf('test:e2e:comprehensive') -lt 0) { throw '02 文档尚未记录综合 E2E 命令' }
 $sw = Get-Content sw.js -Raw
-if ($sw.IndexOf('cb-shell-v3.2.1') -lt 0) { throw 'sw.js 缓存名未同步 cb-shell-v3.2.1（历史 v2.7.0 / v3.0.0 / v3.2.0 已升级）' }
+if ($sw.IndexOf('cb-shell-v3.5') -lt 0) { throw 'sw.js 缓存名未同步 cb-shell-v3.5（历史 v2.7.0 / v3.0.0 / v3.2.0 / v3.3.0 / v3.4.0 已升级）' }
 if ($sw.IndexOf('cb-shell-v2.7.0') -ge 0) { } # 兼容旧 token 注释仅在文档，不在 sw
 foreach ($f in 'src/core/v30-data.js', 'src/core/ember.js', 'src/ui/theme-v30.css', 'src/ui/v30.js', 'src/ui/v30-story.js', 'src/ui/v31-story.js', 'scripts/font-floor.js', 'tests/v31-story.test.js', 'tests/v31-meta.test.js', 'tests/v31-enemy.test.js', 'tests/v31-en.test.js', 'tests/v31-fixes.test.js', 'tests/e2e-v31.js', 'tests/e2e-v31-ui.js', 'tests/e2e-v31-pace.js', 'tests/e2e-v31-enemy.js', 'tests/e2e-v31-en.js', 'tests/e2e-v31-fixes.js', 'tests/preview-v31-en.js') { if (!(Test-Path $f)) { throw "缺少 v3.0/v3.1 文件 $f" } }
 Write-Host "OK：v$($pkg.version) 自检通过。"

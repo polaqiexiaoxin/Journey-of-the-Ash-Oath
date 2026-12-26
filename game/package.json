@@ -1,12 +1,20 @@
 {
   "name": "ember-oath-card-battle",
-  "version": "3.2.1",
+  "version": "3.5",
   "private": true,
   "description": "暗黑哥特·鎏金绘本风 2D 回合制卡牌战斗：烬誓之旅 v3.2 烬海终章（第三幕 7 层 17 节点地图 · 第四角色灰烬行者与余烬护盾/灼痕/引爆机制 · 最终首领无昼之王三阶段 · 16 张新卡 / 6 名新敌 / 4 件遗物 / 3 瓶药水 / 8 项成就 / 4 条支线 / 4 个结局 / 余烬试炼 · 剧情播放器与档案 · 标题/战斗/地图/图鉴/统计/历史界面升级 · v3.2 界面精修与可读性 · 纯单机 / PWA / Windows exe）",
   "scripts": {
-    "test": "node --test tests/rules.test.js tests/comprehensive.test.js tests/v2-features.test.js tests/v22-rules.test.js tests/v23-rules.test.js tests/v24-rules.test.js tests/v25-rules.test.js tests/v26-rules.test.js tests/v27-rules.test.js tests/v30-rules.test.js tests/v31-story.test.js tests/v31-meta.test.js tests/v31-enemy.test.js tests/v31-en.test.js tests/v31-fixes.test.js tests/qa-regression.test.js",
+    "test": "node --test tests/rules.test.js tests/comprehensive.test.js tests/v2-features.test.js tests/v22-rules.test.js tests/v23-rules.test.js tests/v24-rules.test.js tests/v25-rules.test.js tests/v26-rules.test.js tests/v27-rules.test.js tests/v30-rules.test.js tests/v31-story.test.js tests/v31-meta.test.js tests/v31-enemy.test.js tests/v31-en.test.js tests/v31-fixes.test.js tests/qa-regression.test.js tests/v331-fixes.test.js tests/v34-fixes.test.js tests/v341-fixes.test.js tests/v35-avatar-crop.test.js",
     "test:e2e": "node tests/e2e.js",
     "test:e2e:fast": "node tests/e2e-fast.js",
+    "test:e2e:v331": "node tests/e2e-v331.js",
+    "test:e2e:v341": "node tests/e2e-v341.js",
+    "test:e2e:skillfx": "node tests/e2e-skill-fx.js",
+    "test:e2e:skillfx-b2": "node tests/e2e-skill-fx-b2.js",
+    "test:e2e:skillfx-b3": "node tests/e2e-skill-fx-b3.js",
+    "test:e2e:skillfx-b4": "node tests/e2e-skill-fx-b4.js",
+    "test:e2e:skillfx-visibility": "node tests/e2e-skill-fx-visibility.js",
+    "test:e2e:codexart": "node tests/e2e-codex-art.js",
     "test:e2e:comprehensive": "node tests/e2e-comprehensive.js",
     "test:e2e:v2": "node tests/e2e-v2.js",
     "test:e2e:v21": "node tests/e2e-v21.js",
@@ -28,7 +36,7 @@
     "test:e2e:v31fix": "node tests/e2e-v31-fixes.js",
     "test:e2e:v31narrator": "node tests/e2e-v31-narrator.js",
     "test:ui:v32": "node tests/ui-v32-audit.js",
-    "test:preview:v32": "node tests/ui-v32-audit.js --shots ../预览图/v3.2预览图/01_核心界面",
+    "test:preview:v32": "node tests/ui-v32-audit.js --shots ../预览图/v3.4预览图/01_核心界面",
     "test:preview:v32themes": "node tests/preview-v32-themes.js",
     "test:preview:v30": "node tests/preview-v30.js",
     "test:preview:v31en": "node tests/preview-v31-en.js",
@@ -40,7 +48,7 @@
     "test:preview:v26": "node tests/preview-v26.js",
     "test:preview:v27": "node tests/preview-v27.js",
     "test:e2e:full": "node tests/e2e.js",
-    "sim": "node tests/sim.js"
+    "sim": "node tests/sim.js",
+    "test:e2e:v34": "node tests/e2e-v34.js"
   }
 }
-

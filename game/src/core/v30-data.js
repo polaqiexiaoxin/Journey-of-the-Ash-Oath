@@ -10,7 +10,7 @@
   'use strict';
 
   var KEYWORDS = {
-    scorch: { id: 'scorch', name: '灼痕', nameEn: 'Scorch', glyph: '✹', value: 5, desc: '敌方减益，最多 5 层。敌方回合结束时自动引爆：每层造成 2 点无视护甲的余烬伤害，随后清零。', descEn: "Enemy debuff, up to 5 stacks. Auto-detonates at the end of the enemy turn: each stack deals 2 Ember damage that ignores Block, then resets to 0." },
+    scorch: { id: 'scorch', name: '灼痕', nameEn: 'Scorch', glyph: '✹', value: 5, desc: '敌方减益，最多 5 层。敌方行动前自动引爆：每层造成 2 点无视护甲的余烬伤害，随后清零。', descEn: "Enemy debuff, up to 5 stacks. Auto-detonates before the enemy acts: each stack deals 2 Ember damage that ignores Block, then resets to 0." },
     emberShield: { id: 'emberShield', name: '余烬护盾', nameEn: 'Ember Shield', glyph: '⬡', value: 12, desc: '玩家专属护盾池，上限 12，跨回合保留。受击顺序：护甲 → 余烬护盾 → 生命；归零时击碎，对全体敌人造成 3 点伤害并施加 1 层灼痕（无昼残冕为 2 层）。', descEn: "Player-only shield pool, capped at 12, persists across turns. Damage order: Block → Ember Shield → HP. When it hits 0, it shatters, dealing 3 damage to all enemies and applying 1 Scorch (2 for the Sunless Crown)." },
     detonate: { id: 'detonate', name: '引爆', nameEn: 'Detonate', glyph: '✸', value: 3, desc: '提前消耗目标全部灼痕：每层造成 3 点无视护甲的余烬伤害，并获得 1 点余烬护盾。', descEn: "Consume all Scorch on the target early: each stack deals 3 Ember damage that ignores Block and grants 1 Ember Shield." }
   };
@@ -239,7 +239,7 @@
   };
 
   return {
-    VERSION: '3.2.1', KEYWORDS: KEYWORDS, CARDS: CARDS, ASH_DECK: ASH_DECK, CHARACTERS: CHARACTERS,
+    VERSION: '3.5', KEYWORDS: KEYWORDS, CARDS: CARDS, ASH_DECK: ASH_DECK, CHARACTERS: CHARACTERS,
     ENEMIES: ENEMIES, RELICS: RELICS, BOSS_RELICS: BOSS_RELICS, POTIONS: POTIONS,
     ACHIEVEMENTS: ACHIEVEMENTS, EVENTS: EVENTS, TRIAL: TRIAL, ACT3: ACT3, ELITE_OATH_GIFT: ELITE_OATH_GIFT
   };

@@ -1,0 +1,2482 @@
+/* ==========================================================================
+   烬誓之旅 · v3.3.1 战斗界面重构（对照定稿概念图「A 融合 C」1:1 排版与材质）
+   结构：全屏出血舞台 + 独立悬浮 HUD 层（左上玩家 / 居中幕层回合横幅 / 右上按钮组与敌方面板 /
+   中央偏下 VS 金标题 / 竖版意图纹章 / 左下牌堆+青蓝能量球 / 右下结束回合+下方弃牌堆 / 哥特尖拱大卡扇形）
+   作用域严格限定 body.v24-battle:not(.portrait)：不影响竖屏、地图、结算、奖励/商店卡面与设置四页签。
+   ========================================================================== */
+
+/* ---------- 1. 全屏出血骨架：拆除三段式硬分割与紫色横带 ---------- */
+body.v24-battle:not(.portrait){background:#0b0716 !important}
+body.v24-battle:not(.portrait) #game{
+  position:fixed !important; inset:0 !important; width:auto !important; height:auto !important;
+  max-width:none !important; min-height:0 !important; margin:0 !important; padding:0 !important;
+  display:block !important; background:transparent !important; border:0 !important; box-shadow:none !important;
+  border-radius:0 !important; overflow:visible !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game .stage{
+  position:fixed !important; inset:0 !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important;
+  width:auto !important; height:auto !important; min-height:0 !important; max-height:none !important; flex:none !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  background:#110e12 !important;
+  overflow:hidden !important; z-index:1 !important; isolation:isolate;
+}
+body.v24-battle:not(.portrait) #game .stage .bg{
+  position:absolute !important; left:0 !important; top:0 !important; width:100% !important; height:100% !important;
+  object-fit:cover !important; object-position:center 42% !important; opacity:1 !important; display:block !important;
+  filter:saturate(1.08) contrast(1.04) !important; transform:none !important; animation:none !important;
+  max-height:none !important; min-height:0 !important;
+}
+body.v24-battle:not(.portrait) #game .stage .shade{
+  position:absolute !important; inset:0 !important; pointer-events:none !important; opacity:1 !important;
+  background:
+    radial-gradient(52% 42% at 50% 54%, rgba(12,7,30,.08) 0%, rgba(8,5,22,.36) 72%, rgba(5,3,14,.76) 100%),
+    linear-gradient(180deg, rgba(7,4,18,.58) 0%, rgba(7,4,18,.08) 14%, rgba(7,4,18,0) 25%, rgba(7,4,18,0) 65%, rgba(7,4,18,.46) 82%, rgba(6,4,15,.94) 100%) !important;
+}
+body.v24-battle:not(.portrait) #game .stage .shade::before{
+  content:"" !important; position:absolute !important; inset:0 !important; pointer-events:none !important;
+  background:radial-gradient(38% 42% at 50% 16%, rgba(186,150,255,.14) 0%, rgba(186,150,255,0) 70%) !important;
+  animation:none !important;
+}
+body.v24-battle:not(.portrait) #game .stage .shade::after{
+  content:"" !important; position:absolute !important; inset:0 !important; pointer-events:none !important;
+  background:linear-gradient(90deg, rgba(40,195,235,.05) 0%, transparent 26%, transparent 70%, rgba(214,62,190,.06) 100%) !important;
+  animation:none !important;
+}
+body.v24-battle:not(.portrait) #game .magic-circle,
+body.v24-battle:not(.portrait) #game .stage .candle{display:none !important}
+body.v24-battle:not(.portrait) #game .stage .embers{z-index:5 !important}
+body.v24-battle:not(.portrait) #game .divider{display:none !important}
+body.v24-battle:not(.portrait) #game .topbar{
+  position:fixed !important; inset:0 !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important;
+  width:auto !important; height:auto !important; min-height:0 !important; max-height:none !important; flex:none !important;
+  margin:0 !important; padding:0 !important; background:none !important; background-color:transparent !important;
+  background-image:none !important; border:0 !important; box-shadow:none !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  display:block !important; z-index:50 !important; pointer-events:none !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .topbar::before,
+body.v24-battle:not(.portrait) #game .topbar::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game .bottom{
+  position:fixed !important; inset:0 !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important;
+  width:auto !important; height:auto !important; min-height:0 !important; flex:none !important;
+  margin:0 !important; padding:0 !important; display:block !important;
+  background:none !important; background-color:transparent !important; background-image:none !important;
+  border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  z-index:60 !important; pointer-events:none !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .bottom::before,
+body.v24-battle:not(.portrait) #game .bottom::after{display:none !important; content:none !important}
+
+/* ---------- 2. 左上 / 右上悬浮面板：磨砂紫黑 + 双层古铜金描边 + 凸出圆头像 ---------- */
+body.v24-battle:not(.portrait) #game .panel{
+  position:absolute; box-sizing:border-box; margin:0 !important;
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(88,58,138,.24) 0%, rgba(28,19,48,0) 60%),
+    linear-gradient(180deg, rgba(34,24,56,.90) 0%, rgba(21,14,37,.94) 58%, rgba(15,10,27,.95) 100%) !important;
+  border:1.5px solid rgba(212,171,100,.86) !important; border-radius:10px !important;
+  box-shadow:0 0 0 1px rgba(8,5,15,.92), 0 12px 28px rgba(0,0,0,.52), inset 0 0 0 1px rgba(255,226,150,.12), inset 0 1px 0 rgba(255,230,166,.26) !important;
+  padding:10px 54px 10px 66px !important;
+  display:block !important; min-height:0 !important; max-height:none !important; height:auto !important;
+  max-width:none !important; transform:none !important; text-align:left !important;
+  backdrop-filter:blur(7px) saturate(1.1); -webkit-backdrop-filter:blur(7px) saturate(1.1);
+  pointer-events:auto; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .panel::before{
+  content:"" !important; position:absolute !important; inset:3.5px !important; pointer-events:none !important; z-index:0 !important;
+  border:1px solid rgba(232,192,110,.24) !important; border-radius:7px !important;
+  background:none !important; opacity:1 !important; animation:none !important;
+}
+body.v24-battle:not(.portrait) #game .panel::after{
+  content:"" !important; position:absolute !important; left:-4px !important; top:-4px !important; width:8px !important; height:8px !important;
+  border-left:2px solid #f2cf80 !important; border-top:2px solid #f2cf80 !important; transform:none !important; background:none !important; pointer-events:none !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel.panel{
+  left:2.5% !important; right:auto !important; top:2.4% !important; bottom:auto !important;
+  width:min(24.8vw,398px) !important; z-index:52 !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel.panel.enemy-panel-single{
+  left:auto !important; right:1.4vw !important; top:14.3vh !important; bottom:auto !important;
+  width:min(23.8vw,380px) !important; min-width:268px !important; z-index:52 !important;
+}
+
+/* 圆头像金环：左缘凸出 */
+body.v24-battle:not(.portrait) #game .panel .avatar{
+  position:absolute !important; left:-26px !important; top:50% !important; right:auto !important; bottom:auto !important;
+  width:86px !important; height:86px !important; min-width:86px !important; max-width:none !important;
+  transform:translateY(-50%) !important; margin:0 !important; padding:0 !important; border-radius:50% !important;
+  border:3px solid #e4bc6b !important; background:#150e26 !important; overflow:hidden !important;
+  box-shadow:0 0 0 2px #1b1226, 0 0 0 4px rgba(212,170,94,.78), 0 10px 22px rgba(0,0,0,.66), 0 0 20px rgba(72,204,240,.16) !important;
+  z-index:5 !important;
+}
+body.v24-battle:not(.portrait) #game .panel .avatar::before,
+body.v24-battle:not(.portrait) #game .panel .avatar::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game .panel .avatar img{
+  position:absolute !important; left:50% !important; top:50% !important; width:232% !important; height:auto !important;
+  max-width:none !important; max-height:none !important; object-fit:initial !important;
+  border:0 !important; border-radius:0 !important; display:block !important; filter:brightness(1.1) !important;
+  transform:translate(-50%, -15.5%) !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .avatar img{
+  width:170% !important; transform:translate(-50%, -32%) !important; filter:brightness(1.04) !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .avatar img[src*="hound.png"]{
+  width:212% !important; transform:translate(-20%, -34%) !important;
+}
+/* v3.5 BUG-31：玩家头像是按角色立绘取景——骑士/法师/使徒是全身立绘，旧裁剪只露剑尖与上半身，这里按角色聚焦头部（灰烬行者沿用旧取景） */
+body.v24-battle:not(.portrait) #game #playerPanel .avatar img[src*="knight.png"]{
+  width:232% !important; transform:translate(-50%, -36.7%) !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .avatar img[src*="pyromancer.png"]{
+  width:250% !important; transform:translate(-50%, -22%) !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .avatar img[src*="bonewalker.png"]{
+  width:250% !important; transform:translate(-50%, -19%) !important;
+}
+/* v3.5 BUG-31：竖屏小头像同样按角色取景（与横屏同一套参数，避免只露上半身） */
+body.portrait #game #playerPanel .avatar{position:relative !important; overflow:hidden !important}
+body.portrait #game #playerPanel .avatar img{
+  position:absolute !important; left:50% !important; top:50% !important; width:232% !important; height:auto !important;
+  max-width:none !important; max-height:none !important; object-fit:initial !important; object-position:initial !important;
+  display:block !important; transform:translate(-50%, -15.5%) !important;
+}
+body.portrait #game #playerPanel .avatar img[src*="knight.png"]{ transform:translate(-50%, -36.7%) !important; }
+body.portrait #game #playerPanel .avatar img[src*="pyromancer.png"]{ width:250% !important; transform:translate(-50%, -22%) !important; }
+body.portrait #game #playerPanel .avatar img[src*="bonewalker.png"]{ width:250% !important; transform:translate(-50%, -19%) !important; }
+
+/* 玩家面板信息列：名称 / 分段血条 / 唯一余烬护盾条（#v30EmberBar） / 其他状态 chip */
+body.v24-battle:not(.portrait) #game .panel .pinfo{
+  position:relative !important; z-index:2 !important; display:block !important;
+  width:auto !important; min-width:0 !important; max-width:none !important; margin:0 !important; padding:0 !important;
+  height:76px !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .pinfo:has(.statusrow .chip){height:106px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .pinfo{height:auto !important; display:flex !important; flex-direction:column !important; gap:4px !important}
+body.v24-battle:not(.portrait) #game .panel .pname{
+  position:absolute !important; top:0 !important; left:0 !important; right:0 !important;
+  display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:6px !important; flex-wrap:nowrap !important;
+  font-family:var(--eo-font-display, "Noto Serif SC","Source Han Serif SC",serif) !important;
+  height:25px !important; min-height:25px !important; max-height:25px !important; padding:0 !important; margin:0 !important;
+  background:none !important; border:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .pname{position:relative !important; flex:none !important}
+body.v24-battle:not(.portrait) #game .panel .pname-txt{
+  font-size:19px !important; font-weight:800 !important; line-height:1.2 !important; color:#f9dc98 !important;
+  letter-spacing:.03em !important; white-space:nowrap !important; overflow:visible !important;
+  text-shadow:0 2px 3px rgba(0,0,0,.95), 0 0 12px rgba(244,197,92,.22) !important;
+}
+body.v24-battle:not(.portrait) #game .panel .ptier{
+  display:inline-block !important; font-family:var(--font-ui) !important; font-size:12px !important; font-weight:700 !important;
+  line-height:1.2 !important; color:#e4c182 !important; background:rgba(214,168,83,.12) !important;
+  border:1px solid rgba(214,168,83,.36) !important; border-radius:4px !important; padding:1px 5px !important; margin-left:6px !important;
+  vertical-align:middle !important; letter-spacing:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .panel .pname .v25-title-chip,
+body.v24-battle:not(.portrait) #game .panel .pname [class*="title"]{
+  font-size:12px !important; line-height:1.2 !important; overflow:visible !important; white-space:nowrap !important;
+}
+body.v24-battle:not(.portrait) #game .panel .php{font-size:12px !important; color:#e8d5b0; white-space:nowrap}
+
+body.v24-battle:not(.portrait) #game .panel .hpbar{
+  position:absolute !important; top:30px !important; left:0 !important; right:0 !important; width:auto !important;
+  height:19px !important; min-height:19px !important; max-height:19px !important;
+  background:linear-gradient(180deg,#0c0816 0%,#1c1329 100%) !important;
+  border:1.5px solid rgba(206,168,100,.72) !important; border-radius:4px !important;
+  overflow:hidden !important; box-shadow:inset 0 2px 5px rgba(0,0,0,.88), 0 1px 0 rgba(255,225,150,.14) !important;
+  padding:0 !important; margin:0 !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .hpbar{position:relative !important; top:auto !important; width:100% !important; flex:none !important}
+body.v24-battle:not(.portrait) #game .panel .hpfill{
+  position:absolute !important; left:0 !important; top:0 !important; bottom:0 !important; height:100% !important; max-height:none !important;
+  background:linear-gradient(180deg,#f86a5c 0%,#d82c38 48%,#9c1528 100%) !important;
+  border-right:2px solid rgba(255,216,178,.8) !important; border-radius:2px !important;
+  box-shadow:inset 0 1px 0 rgba(255,212,200,.42), 0 0 12px rgba(232,56,66,.42) !important; transition:width .28s ease;
+}
+body.v24-battle:not(.portrait) #game .panel .hpghost{
+  position:absolute !important; left:0 !important; top:0 !important; bottom:0 !important; height:100% !important;
+  background:rgba(255,238,210,.78) !important; z-index:1 !important;
+}
+body.v24-battle:not(.portrait) #game .panel .hpbar::after{
+  content:"" !important; position:absolute !important; inset:0 !important; pointer-events:none !important; z-index:3 !important;
+  background:repeating-linear-gradient(112deg, transparent 0 15px, rgba(8,5,16,.55) 15px 17px) !important; animation:none !important;
+}
+body.v24-battle:not(.portrait) #game .panel .hptxt{
+  position:absolute !important; inset:0 !important; display:flex !important; align-items:center !important; justify-content:center !important;
+  z-index:4 !important; font-family:var(--font-ui) !important; font-size:12.5px !important; font-weight:800 !important;
+  letter-spacing:.04em !important; color:#fff7ea !important; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.95) !important;
+  background:none !important; border:0 !important; line-height:1 !important; padding:0 !important; margin:0 !important;
+  width:auto !important; height:auto !important; transform:none !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .panel .hpbar .phase-mark{
+  position:absolute !important; top:0 !important; bottom:0 !important; width:2px !important; height:auto !important;
+  background:rgba(255,222,134,.88) !important; z-index:5 !important; pointer-events:none;
+}
+body.v24-battle:not(.portrait) #game .panel .thinbar{display:none !important}
+body.v24-battle:not(.portrait) #game .panel .pphase{
+  position:absolute !important; top:52px !important; left:0 !important; right:0 !important;
+  display:flex !important; align-items:center !important; justify-content:space-between !important; width:auto !important;
+  font-family:var(--font-ui) !important; font-size:12px !important; line-height:1.2 !important; color:#e8b98a !important;
+  background:none !important; border:0 !important; padding:0 !important; margin:0 !important; white-space:nowrap !important;
+  overflow:visible !important; height:20px !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .pphase{position:relative !important; top:auto !important; flex:none !important; width:fit-content !important; height:auto !important; padding:1px 6px !important; background:rgba(150,62,28,.20) !important; border:1px solid rgba(224,138,70,.30) !important; border-radius:4px !important}
+
+/* 玩家官方余烬护盾条 #v30EmberBar：唯一护盾展示，位于血条正下方 */
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar{
+  position:absolute !important; left:66px !important; right:52px !important; top:63px !important; bottom:auto !important;
+  height:23px !important; min-height:23px !important; max-height:23px !important; margin:0 !important;
+  padding:0 8px !important; box-sizing:border-box !important; border-radius:6px !important;
+  display:flex !important; align-items:center !important; justify-content:space-between !important; gap:6px !important;
+  background:linear-gradient(180deg, rgba(22,72,98,.78) 0%, rgba(11,40,64,.88) 100%) !important;
+  border:1px solid rgba(102,222,250,.62) !important;
+  box-shadow:inset 0 1px 0 rgba(170,240,255,.24), 0 0 12px rgba(40,190,230,.18) !important;
+  overflow:visible !important; z-index:3 !important; transform:none !important; cursor:default !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar::before{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar .v30-es-label{
+  font-family:var(--font-ui) !important; font-size:12px !important; font-weight:700 !important; line-height:1 !important;
+  color:#baf4ff !important; letter-spacing:.02em !important; white-space:nowrap !important; text-shadow:0 1px 2px rgba(0,20,36,.9) !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar .v30-es-label b{
+  font-size:13px !important; font-weight:900 !important; color:#ffffff !important; margin:0 1px !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar .v30-es-pips{
+  display:flex !important; align-items:center !important; gap:2px !important; margin:0 !important; flex:none !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar .v30-es-pips i{
+  width:5px !important; height:10px !important; border-radius:1.5px !important; transform:skewX(-14deg) !important;
+  background:rgba(160,230,255,.12) !important; border:0 !important; box-shadow:none !important; display:block !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .v30-ember-bar .v30-es-pips i.on{
+  background:linear-gradient(180deg,#d4fbff,#48cde8) !important; box-shadow:0 0 5px rgba(103,222,250,.72) !important;
+}
+
+/* 状态行：玩家隐藏重复 .chip.embershield（护盾统一由 #v30EmberBar 呈现）；无内容即收起 */
+body.v24-battle:not(.portrait) #game .panel .statusrow{
+  position:absolute !important; top:90px !important; left:0 !important; right:0 !important;
+  display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:4px !important;
+  min-height:0 !important; height:auto !important; max-height:none !important;
+  padding:0 !important; margin:0 !important; overflow:visible !important; background:none !important; border:0 !important;
+}
+body.v24-battle:not(.portrait) #game #playerPanel .statusrow{top:89px !important}
+body.v24-battle:not(.portrait) #game #playerPanel .statusrow .chip.embershield{display:none !important}
+body.v24-battle:not(.portrait) #game #playerPanel .statusrow:not(:has(.chip:not(.embershield))){display:none !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .statusrow{position:relative !important; top:auto !important}
+body.v24-battle:not(.portrait) #game .panel .statusrow .none{display:none !important}
+body.v24-battle:not(.portrait) #game .panel .statusrow .chip{
+  display:inline-flex !important; align-items:center !important; gap:3px !important; flex:none !important;
+  height:22px !important; min-height:22px !important; max-height:none !important; padding:0 6px !important; margin:0 !important;
+  border-radius:5px !important; font-size:12px !important; font-weight:700 !important; line-height:1 !important;
+  overflow:visible !important; max-width:none !important; white-space:nowrap !important;
+  background:rgba(42,28,68,.86) !important; border:1px solid rgba(192,152,224,.42) !important; color:#ecdcff !important;
+  box-shadow:none !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game .panel .statusrow .chip *{font-size:12px !important; line-height:1 !important}
+body.v24-battle:not(.portrait) #game .panel .statusrow .chip svg{width:12px !important; height:12px !important}
+body.v24-battle:not(.portrait) #game .panel .statusrow .chip.enrage,
+body.v24-battle:not(.portrait) #game .panel .statusrow .chip.trait{
+  background:linear-gradient(180deg, rgba(132,28,44,.90), rgba(72,13,25,.94)) !important;
+  border-color:rgba(255,114,94,.68) !important; color:#ffd8c8 !important;
+  box-shadow:0 0 12px rgba(232,60,64,.30) !important;
+}
+
+/* 右侧盾牌护甲徽章 */
+body.v24-battle:not(.portrait) #game .panel .blockhex{
+  position:absolute !important; right:9px !important; top:50% !important; transform:translateY(-50%) !important;
+  flex:none !important; width:40px !important; height:50px !important; min-width:40px !important; min-height:50px !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important;
+  gap:2px !important; margin:0 !important; padding:2px 0 4px !important; box-sizing:border-box !important; border:0 !important; box-shadow:none !important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 50'%3E%3Cpath d='M20 1.5 L37 10 V28 Q36 40 20 48 Q4 40 3 28 V10 Z' fill='%231d2947' stroke='%23ddb469' stroke-width='2'/%3E%3Cpath d='M20 5 L33.5 12 V27 Q32.5 36 20 43 Q7.5 36 6.5 27 V12 Z' fill='none' stroke='%237d9be0' stroke-opacity='.45' stroke-width='1'/%3E%3C/svg%3E") center/100% 100% no-repeat !important;
+  clip-path:none !important; border-radius:0 !important; overflow:visible !important; z-index:4 !important;
+}
+body.v24-battle:not(.portrait) #game .panel .blockhex::before,
+body.v24-battle:not(.portrait) #game .panel .blockhex::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game .panel .blockhex .bnum{
+  font-family:var(--font-ui) !important; font-size:16px !important; font-weight:800 !important; line-height:1 !important;
+  color:#ffffff !important; text-shadow:0 1px 3px rgba(0,0,0,.9) !important; padding:0 !important; margin:0 !important;
+  background:none !important; border:0 !important; position:static !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .panel .blockhex em{
+  font-family:var(--font-ui) !important; font-style:normal !important; font-size:12px !important; font-weight:600 !important;
+  line-height:1 !important; color:#bcd3ff !important; padding:0 !important; margin:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .panel .blockhex.on{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 50'%3E%3Cpath d='M20 1.5 L37 10 V28 Q36 40 20 48 Q4 40 3 28 V10 Z' fill='%232b568c' stroke='%23f2cf7a' stroke-width='2.2'/%3E%3Cpath d='M20 5 L33.5 12 V27 Q32.5 36 20 43 Q7.5 36 6.5 27 V12 Z' fill='none' stroke='%2394d8ff' stroke-opacity='.65' stroke-width='1'/%3E%3C/svg%3E") !important;
+}
+
+/* 多敌面板：右上紧凑网格，保留 .pintent / .statusrow / .pphase 可读信息 */
+body.v24-battle:not(.portrait) #game #enemyPanel.enemy-panel-wrap.multi{
+  display:block !important; left:auto !important; right:1.4vw !important; top:14.3vh !important; bottom:auto !important;
+  width:min(34vw,540px) !important; padding:0 !important; background:none !important; border:0 !important;
+  box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; z-index:52 !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel.multi::before,
+body.v24-battle:not(.portrait) #game #enemyPanel.multi::after{display:none !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-list{
+  display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)) !important; gap:7px !important; width:100% !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item.panel{
+  position:relative !important; left:auto !important; top:auto !important; width:auto !important; min-width:0 !important;
+  padding:6px 8px !important; display:flex !important; align-items:center !important; gap:6px !important; z-index:1 !important;
+  cursor:pointer !important; min-height:72px !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item.targeted{border-color:#6ee7ff !important; box-shadow:0 0 0 1px #46c9e8, 0 0 16px rgba(70,210,245,.35) !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item.dead{opacity:.45}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .avatar{
+  position:relative !important; left:auto !important; right:auto !important; top:auto !important; transform:none !important;
+  width:38px !important; height:38px !important; min-width:38px !important; border-width:2px !important; flex:none !important;
+}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .avatar img{width:100% !important; height:100% !important; position:static !important; transform:none !important; object-fit:cover !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pinfo{position:relative !important; height:auto !important; display:flex !important; flex-direction:column !important; gap:2px !important; flex:1 1 auto !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pname{position:relative !important; height:auto !important; min-height:18px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pname,
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pname-txt{font-size:14px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .ptier{font-size:12px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pphase,
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .blockhex{display:none !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .hpbar{position:relative !important; height:16px !important; min-height:16px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .hptxt{font-size:12px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .statusrow{position:relative !important; top:auto !important; display:flex !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .statusrow .chip{height:20px !important; min-height:20px !important; padding:0 5px !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pintent{
+  display:inline-flex !important; align-items:center !important; margin-left:auto !important; padding:1px 5px !important;
+  border-radius:4px !important; font-size:12px !important; font-weight:700 !important; line-height:1.2 !important;
+  color:#ffb39c !important; background:rgba(150,36,40,.28) !important; border:1px solid rgba(255,120,90,.42) !important;
+  white-space:nowrap !important; overflow:visible !important;
+}
+
+/* ---------- 3. 顶部居中幕层/回合/牌组横幅（兼容原版扁平子元素 DOM） ---------- */
+body.v24-battle:not(.portrait) #game #runHud.run-hud{
+  position:absolute !important; left:50% !important; top:2.4% !important; right:auto !important; bottom:auto !important;
+  transform:translateX(-50%) !important; width:560px !important; max-width:560px !important; height:auto !important;
+  min-height:44px !important; margin:0 !important; padding:6px 18px 7px !important; box-sizing:border-box !important;
+  display:flex !important; flex-direction:row !important; flex-wrap:wrap !important;
+  align-items:center !important; justify-content:center !important;
+  column-gap:12px !important; row-gap:5px !important;
+  background:linear-gradient(180deg, rgba(40,29,64,.94) 0%, rgba(25,18,44,.96) 55%, rgba(17,11,31,.97) 100%) !important;
+  border:1.5px solid rgba(220,178,98,.88) !important; border-radius:10px !important;
+  box-shadow:0 0 0 1px rgba(9,6,18,.9), 0 10px 26px rgba(0,0,0,.52), inset 0 0 0 3px rgba(244,208,124,.06), inset 0 1px 0 rgba(255,228,154,.26) !important;
+  z-index:30 !important; pointer-events:auto; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #runHud.run-hud::before{
+  content:"" !important; display:block !important; position:static !important; order:6 !important;
+  flex:0 0 100% !important; width:100% !important; height:0 !important; min-height:0 !important;
+  transform:none !important;   /* v3.4.1 补丁 BUG-29：清掉 theme.css 遗留的 translateY(-50%) rotate(45deg)，避免隐藏占位元素旋转后把横向分隔线甩成斜线溢出 HUD */
+  margin:0 !important; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; pointer-events:none !important;
+}
+body.v24-battle:not(.portrait) #game #runHud.run-hud::after{
+  content:"" !important; position:absolute !important; left:50% !important; bottom:-5px !important; top:auto !important;
+  width:8px !important; height:8px !important; transform:translateX(-50%) rotate(45deg) !important;
+  background:linear-gradient(135deg,#f6d88c,#9b6f2e) !important; border:1px solid #2a1b0c !important; border-radius:1.5px !important;
+  box-shadow:0 2px 6px rgba(0,0,0,.6) !important; pointer-events:none !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-act{order:1 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-pips{order:2 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-txt{order:3 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-turn{order:4 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-deck{order:5 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-gold{order:7 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-asc{order:8 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-daily{order:9 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-potions{order:10 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-relics{order:11 !important}
+
+body.v24-battle:not(.portrait) #game #runHud .run-act,
+body.v24-battle:not(.portrait) #game #runHud .run-turn{
+  font-family:var(--eo-font-display, "Noto Serif SC",serif) !important; font-size:14.5px !important; font-weight:700 !important;
+  color:#f7d992 !important; letter-spacing:.03em !important; line-height:1.2 !important; white-space:nowrap !important;
+  background:none !important; border:0 !important; padding:0 !important; margin:0 !important; overflow:visible !important;
+  text-shadow:0 1px 3px rgba(0,0,0,.85) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-turn{color:#ffe9ae !important; display:inline-flex !important; align-items:center !important}
+body.v24-battle:not(.portrait) #game #runHud .run-caret{display:none !important}
+body.v24-battle:not(.portrait) #game #runHud .run-turn::before{content:"✦"; color:#f3c864 !important; font-size:12px !important; margin-right:9px !important}
+body.v24-battle:not(.portrait) #game #runHud .run-act b{font-size:14.5px !important; font-weight:800 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-txt{
+  display:inline-flex !important; align-items:center !important; gap:2px !important; flex-wrap:nowrap !important;
+  font-family:var(--eo-font-display, "Noto Serif SC",serif) !important; font-size:13.5px !important; font-weight:700 !important;
+  color:#f0d795 !important; line-height:1.2 !important; white-space:nowrap !important; overflow:visible !important;
+  background:none !important; border:0 !important; padding:0 !important; margin:0 !important; text-shadow:0 1px 3px rgba(0,0,0,.85) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-txt b{font-size:14px !important; font-weight:800 !important; color:#ffe8a8 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-caret{
+  font-style:normal !important; font-family:var(--font-ui) !important; font-size:12px !important; line-height:1 !important;
+  color:#d8b166 !important; font-weight:700 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-pips{
+  display:inline-flex !important; align-items:center !important; gap:4px !important; width:auto !important;
+  height:auto !important; background:none !important; border:0 !important; padding:0 !important; margin:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-pip{
+  display:inline-block !important; width:7px !important; height:7px !important; min-width:7px !important;
+  transform:rotate(45deg) !important; border-radius:1px !important; margin:0 !important;
+  background:rgba(24,16,42,.9) !important; border:1px solid rgba(226,190,110,.6) !important; box-shadow:none !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-pip.done{background:#a88444 !important; border-color:#e2bd6d !important}
+body.v24-battle:not(.portrait) #game #runHud .run-pip.on{
+  background:radial-gradient(circle at 35% 30%, #fff4c4, #f0b93e 60%, #9b5f16) !important; border-color:#ffe3a0 !important;
+  box-shadow:0 0 8px rgba(255,198,74,.8) !important; width:8px !important; height:8px !important; min-width:8px !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-deck{
+  position:relative !important; display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  height:28px !important; min-height:28px !important; width:auto !important; min-width:80px !important;
+  margin:0 !important; padding:0 11px !important; box-sizing:border-box !important;
+  border-radius:6px !important; border:1px solid rgba(226,182,100,.72) !important;
+  background:linear-gradient(180deg, rgba(62,44,94,.92), rgba(34,23,58,.96)) !important;
+  color:#f7dda0 !important; font-family:var(--font-ui) !important; font-size:13px !important; font-weight:700 !important; line-height:1 !important;
+  box-shadow:inset 0 1px 0 rgba(255,230,170,.22) !important; white-space:nowrap !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-deck:hover{border-color:#ffe09a !important; color:#ffefc4 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-gold,
+body.v24-battle:not(.portrait) #game #runHud .run-asc{
+  display:inline-flex !important; align-items:center !important; font-size:12.5px !important; line-height:1.2 !important;
+  color:#ffd98a !important; background:none !important; border:0 !important; padding:0 !important; margin:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-asc{color:#e3b8ff !important}
+body.v24-battle:not(.portrait) #game #runHud .run-gold b,
+body.v24-battle:not(.portrait) #game #runHud .run-asc b{font-size:12.5px !important; color:inherit !important; font-weight:800 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-potions,
+body.v24-battle:not(.portrait) #game #runHud .run-relics{display:inline-flex !important; align-items:center !important; gap:4px !important; margin:0 !important}
+body.v24-battle:not(.portrait) #game #runHud .run-potion{
+  position:relative !important; width:26px !important; height:26px !important; min-width:26px !important; min-height:26px !important;
+  padding:0 !important; margin:0 !important; border-radius:6px !important; border:1px solid rgba(214,172,96,.55) !important;
+  overflow:hidden !important; font-size:12px !important; line-height:24px !important; display:inline-flex !important;
+  align-items:center !important; justify-content:center !important; background:rgba(30,20,50,.7) !important; box-shadow:none !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-potion.empty{
+  background:rgba(255,255,255,.03) !important; border-color:rgba(214,172,96,.2) !important; color:rgba(214,172,96,.42) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-potion img.hud-art{width:100% !important; height:100% !important; object-fit:cover !important; border-radius:5px !important; display:block !important}
+body.v24-battle:not(.portrait) #game #runHud .run-relic{
+  position:relative !important; width:26px !important; height:26px !important; min-width:26px !important; display:inline-flex !important;
+  align-items:center !important; justify-content:center !important; border-radius:50% !important; overflow:hidden !important;
+  border:1px solid rgba(226,182,96,.65) !important; background:rgba(28,18,46,.8) !important; box-shadow:0 0 8px rgba(240,190,80,.18) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-relic img.hud-art{width:100% !important; height:100% !important; object-fit:cover !important; border-radius:50% !important; display:block !important}
+body.v24-battle:not(.portrait) #game #runHud .sr-only{position:absolute !important; width:1px !important; height:1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important}
+body.v24-battle:not(.portrait) #game #runHud .run-trial-tag,
+body.v24-battle:not(.portrait) #game #runHud .run-trial-name,
+body.v24-battle:not(.portrait) #game #runHud .run-trial-step,
+body.v24-battle:not(.portrait) #game #runHud .run-trial-foe{order:0 !important; font-size:13px !important; color:#f5cf7a !important}
+
+/* ---------- 4. 右上系统按钮：古铜鎏金双行按钮组（设置 / 声音 / 战斗日志 + 演出 / 返回） ---------- */
+body.v24-battle:not(.portrait) #soundBtn,
+body.v24-battle:not(.portrait) #settingsBtn,
+body.v24-battle:not(.portrait) #exitBtn,
+body.v24-battle:not(.portrait) #fxPresetBtn,
+body.v24-battle:not(.portrait) #battleLog{
+  position:fixed !important; left:auto !important; bottom:auto !important; transform:none !important;
+  box-sizing:border-box !important; display:inline-flex !important; flex-direction:row !important;
+  align-items:center !important; justify-content:center !important; gap:6px !important;
+  margin:0 !important; padding:0 10px !important; border-radius:8px !important;
+  font-family:var(--eo-font-display, "Noto Serif SC",serif) !important; font-weight:700 !important;
+  letter-spacing:.04em !important; text-decoration:none !important; text-shadow:0 1px 2px rgba(0,0,0,.95) !important;
+  background:linear-gradient(180deg, rgba(58,41,26,.94) 0%, rgba(34,24,18,.96) 52%, rgba(22,15,13,.97) 100%) !important;
+  border:1.5px solid rgba(218,176,96,.88) !important; color:#f7d88c !important;
+  box-shadow:0 0 0 1px rgba(10,6,12,.95), inset 0 1px 0 rgba(255,228,166,.26), inset 0 0 12px rgba(255,180,70,.06), 0 6px 16px rgba(0,0,0,.5) !important;
+  overflow:visible !important; min-height:44px !important; max-height:none !important; min-width:0 !important;
+  z-index:72 !important; opacity:1 !important; visibility:visible !important; cursor:pointer !important;
+}
+body.v24-battle:not(.portrait) #soundBtn:hover,
+body.v24-battle:not(.portrait) #settingsBtn:hover,
+body.v24-battle:not(.portrait) #exitBtn:hover,
+body.v24-battle:not(.portrait) #fxPresetBtn:hover,
+body.v24-battle:not(.portrait) #battleLog:hover{
+  border-color:#f6d384 !important; color:#ffebb6 !important;
+  background:linear-gradient(180deg, rgba(78,56,32,.96) 0%, rgba(48,34,22,.98) 52%, rgba(30,20,14,.98) 100%) !important;
+  box-shadow:0 0 0 1px rgba(10,6,12,.95), 0 0 16px rgba(238,186,84,.32), inset 0 1px 0 rgba(255,234,180,.34) !important;
+}
+body.v24-battle:not(.portrait) #soundBtn::before,
+body.v24-battle:not(.portrait) #soundBtn::after,
+body.v24-battle:not(.portrait) #settingsBtn::before,
+body.v24-battle:not(.portrait) #settingsBtn::after,
+body.v24-battle:not(.portrait) #exitBtn::before,
+body.v24-battle:not(.portrait) #exitBtn::after,
+body.v24-battle:not(.portrait) #fxPresetBtn::before,
+body.v24-battle:not(.portrait) #fxPresetBtn::after,
+body.v24-battle:not(.portrait) #battleLog::before,
+body.v24-battle:not(.portrait) #battleLog::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #soundBtn .ico-svg,
+body.v24-battle:not(.portrait) #settingsBtn .ico-svg,
+body.v24-battle:not(.portrait) #exitBtn .ico-svg{
+  width:17px !important; height:17px !important; min-width:17px !important; stroke:#f5d07e !important; fill:none !important;
+  stroke-width:1.9 !important; flex:none !important; color:#f5d07e !important;
+}
+body.v24-battle:not(.portrait) #soundBtn .btn-label,
+body.v24-battle:not(.portrait) #settingsBtn .btn-label,
+body.v24-battle:not(.portrait) #exitBtn .btn-label{
+  display:inline !important; font-family:var(--eo-font-display, "Noto Serif SC",serif) !important;
+  font-size:15px !important; font-weight:700 !important; line-height:1 !important; color:#f7d88c !important;
+  letter-spacing:.05em !important; white-space:nowrap !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #exitBtn .btn-label{font-size:14px !important}
+body.v24-battle:not(.portrait) #settingsBtn{top:2.4vh !important; right:calc(1.4vw + 246px) !important; width:112px !important; height:46px !important}
+body.v24-battle:not(.portrait) #soundBtn{top:2.4vh !important; right:calc(1.4vw + 124px) !important; width:112px !important; height:46px !important}
+body.v24-battle:not(.portrait) #soundBtn.muted,body.v24-battle:not(.portrait) #soundBtn.off{color:#a89bb8 !important; border-color:rgba(160,132,88,.6) !important}
+body.v24-battle:not(.portrait) #battleLog{top:2.4vh !important; right:1.4vw !important; width:112px !important; height:46px !important; font-size:14px !important; padding:0 8px !important}
+body.v24-battle:not(.portrait) #battleLog .v24-ico{
+  font-size:15px !important; line-height:1 !important; color:#f5d07e !important; width:16px !important; height:auto !important;
+  background:none !important; border:0 !important; display:inline-block !important; overflow:visible !important; flex:none !important;
+}
+body.v24-battle:not(.portrait) #battleLog .v24-ico svg{width:16px !important; height:16px !important; stroke:#f5d07e !important; fill:none !important}
+body.v24-battle:not(.portrait) #battleLog .v24-log-label{
+  font-family:var(--eo-font-display, "Noto Serif SC",serif) !important; font-size:13px !important; font-weight:700 !important;
+  color:#f7d88c !important; white-space:nowrap !important; line-height:1 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #battleLogCount{
+  position:absolute !important; top:-8px !important; right:-7px !important; left:auto !important; bottom:auto !important;
+  min-width:22px !important; height:20px !important; padding:0 5px !important; margin:0 !important; border-radius:10px !important;
+  background:#c9302c !important; border:1px solid #ffd28a !important; color:#fff !important;
+  font-family:var(--font-ui) !important; font-size:12px !important; font-weight:800 !important; font-style:normal !important;
+  line-height:18px !important; text-align:center !important; box-sizing:border-box !important; z-index:5 !important;
+}
+body.v24-battle:not(.portrait) #battleLogCount[hidden]{display:none !important}
+body.v24-battle:not(.portrait) #exitBtn{top:calc(2.4vh + 56px) !important; right:1.4vw !important; width:112px !important; height:44px !important}
+body.v24-battle:not(.portrait) #fxPresetBtn{
+  top:calc(2.4vh + 56px) !important; right:calc(1.4vw + 122px) !important; width:134px !important; height:44px !important;
+  gap:5px !important; padding:0 10px !important; letter-spacing:0 !important;
+}
+body.v24-battle:not(.portrait) #fxPresetBtn > span[aria-hidden]{font-size:13px !important; line-height:1 !important; color:#f0c86e !important; overflow:visible !important}
+body.v24-battle:not(.portrait) #fxPresetBtn #fxPresetLabel,
+body.v24-battle:not(.portrait) #fxPresetBtn span{font-size:13px !important; line-height:1 !important; color:#f5d78f !important; white-space:nowrap !important; overflow:visible !important}
+body.v24-battle:not(.portrait) .v24-preset-toast{
+  top:14vh !important; bottom:auto !important; left:50% !important; right:auto !important; transform:translateX(-50%) !important; z-index:120 !important;
+}
+
+/* 首次机制提示气泡：收纳到左上留白区（玩家面板下方、角色左侧），打开任意弹窗即暂时隐藏 */
+body.v24-battle:not(.portrait) .v31-tip{
+  position:fixed !important; left:2.5% !important; top:15.8vh !important; right:auto !important; bottom:auto !important;
+  transform:none !important; width:min(268px, 18.8vw) !important; max-width:272px !important; box-sizing:border-box !important;
+  margin:0 !important; padding:9px 11px !important; z-index:45 !important;
+  display:grid !important; grid-template-columns:1fr auto !important; grid-template-areas:"k x" "t t" "off off" !important;
+  align-items:start !important; gap:6px 8px !important;
+  background:linear-gradient(180deg, rgba(32,23,54,.95), rgba(18,12,32,.96)) !important;
+  border:1px solid rgba(218,176,100,.68) !important; border-radius:9px !important;
+  box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,226,150,.18) !important;
+  color:#efe4f8 !important; font-size:12.5px !important; line-height:1.4 !important; overflow:visible !important;
+  max-height:none !important;
+}
+body.v24-battle:not(.portrait) .v31-tip[hidden]{display:none !important}
+body:has(.overlay.show) .v31-tip{display:none !important}
+body.v24-battle:not(.portrait) .v31-tip .v31-tip-k{
+  grid-area:k !important; justify-self:start !important; margin:0 !important; padding:2px 8px !important; border-radius:4px !important;
+  background:rgba(240,186,80,.18) !important; border:1px solid rgba(240,186,80,.45) !important; color:#f7d488 !important;
+  font-size:12px !important; font-weight:700 !important; line-height:1.2 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) .v31-tip .v31-tip-t{
+  grid-area:t !important; margin:0 !important; font-size:12.5px !important; line-height:1.4 !important; color:#f2e8ff !important;
+  word-break:break-word !important; overflow:visible !important; min-height:0 !important; height:auto !important; max-height:none !important;
+}
+body.v24-battle:not(.portrait) .v31-tip #v31TipClose,
+body.v24-battle:not(.portrait) .v31-tip .v31-tip-x{
+  grid-area:x !important; justify-self:end !important; min-width:26px !important; width:26px !important; height:26px !important; min-height:26px !important;
+  margin:0 !important; padding:0 !important; border-radius:50% !important; font-size:14px !important; line-height:1 !important;
+  color:#d8c8ea !important; background:rgba(30,20,52,.8) !important; border:1px solid rgba(200,170,230,.35) !important; cursor:pointer !important;
+}
+body.v24-battle:not(.portrait) .v31-tip #v31TipOff,
+body.v24-battle:not(.portrait) .v31-tip .v31-tip-off{
+  grid-area:off !important; justify-self:end !important; min-height:28px !important; height:28px !important; margin:0 !important;
+  padding:0 10px !important; border-radius:5px !important; font-size:12px !important; line-height:26px !important;
+  color:#e8d5b0 !important; background:rgba(38,26,62,.85) !important; border:1px solid rgba(214,172,96,.4) !important; cursor:pointer !important;
+}
+
+/* ---------- 5. 角色立绘与轮廓光 / 地面光晕 / 中央 VS 标题 ---------- */
+body.v24-battle:not(.portrait) #game .stage .actor{pointer-events:none; will-change:transform}
+body.v24-battle:not(.portrait) #game .stage .actor img{
+  display:block !important; width:auto !important; height:100% !important; max-width:none !important; max-height:none !important;
+  border:0 !important; background:none !important; object-fit:contain !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.player{
+  left:26% !important; bottom:38.5% !important; height:36.5vh !important; width:auto !important; z-index:12 !important;
+  transform:translateX(-50%); filter:none !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.player img{
+  filter:drop-shadow(0 1px 3px #93d8e243) drop-shadow(0 6px 6px #0d101a80);
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.enemy{
+  left:75.5% !important; bottom:38% !important; height:34.5vh !important; width:auto !important; z-index:12 !important;
+  transform:translateX(-50%); filter:none !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.enemy img{
+  filter:drop-shadow(0 0 5px #dc80ff4a) drop-shadow(0 8px 8px #10080c80);
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.enemy[data-enemy="hound"]{height:36vh !important}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.player::before{
+  content:"" !important; position:absolute !important; left:50% !important; bottom:-14px !important; transform:translateX(-50%) !important;
+  width:240px !important; height:44px !important; border-radius:50% !important; pointer-events:none !important;
+  background:radial-gradient(ellipse at center, rgba(56,220,250,.24) 0%, rgba(56,220,250,0) 70%) !important; z-index:-1 !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor.enemy::before{
+  content:"" !important; position:absolute !important; left:50% !important; bottom:-14px !important; transform:translateX(-50%) !important;
+  width:270px !important; height:46px !important; border-radius:50% !important; pointer-events:none !important;
+  background:radial-gradient(ellipse at center, rgba(220,70,190,.24) 0%, rgba(220,70,190,0) 70%) !important; z-index:-1 !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) .actor::after{content:none !important; display:none !important}
+
+/* 多敌立绘：以脚底为锚缩放至全屏舞台合理比例，右半区展开不压中央 */
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy{
+  left:var(--slot-left, 72%) !important; bottom:36% !important;
+  height:96% !important; transform-origin:50% 100% !important;
+  transform:translateX(-50%) scale(calc(var(--slot-scale,1) * 0.40)) !important; z-index:12 !important;
+}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy img{
+  filter:drop-shadow(0 14px 16px #0009);
+}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy.two-row-top{
+  bottom:50% !important; transform:translateX(-50%) scale(calc(var(--slot-scale,1) * 0.32)) !important; z-index:10 !important;
+}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.player{
+  left:23% !important; bottom:37% !important; height:33vh !important; transform:translateX(-50%);
+}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor::after,
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.targeted::before,
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.targeted::after{content:none !important; display:none !important}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy.targeted:not(.dead){outline:none !important; box-shadow:none !important}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy.targeted:not(.dead) img{
+  filter:brightness(1.06) drop-shadow(0 0 12px #fc6b) drop-shadow(0 0 24px #fa53);
+}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor.enemy .target-arrow{
+  top:-44px !important; left:50% !important; transform:translateX(-50%) scale(2.85) !important; transform-origin:50% 50% !important;
+  font-size:14px !important; padding:2px 9px !important; animation:none !important;
+}
+/* 多敌：每只怪头顶不再叠缩放过小的纹章，意图统一由右上编队卡 .pintent 与居中意图条承担 */
+body.v24-battle:not(.portrait) #game .stage.multi-enemy .actor .intent{display:none !important}
+body.v24-battle:not(.portrait) #game #multiIntentBar.multi-intent-bar{
+  position:fixed !important; left:50% !important; right:auto !important; top:calc(2.4vh + 88px) !important; bottom:auto !important;
+  width:auto !important; max-width:38vw !important; height:auto !important; margin:0 !important; padding:0 !important;
+  display:flex !important; flex-wrap:wrap !important; justify-content:center !important; gap:6px !important;
+  transform:translateX(-50%) !important; background:none !important; border:0 !important; box-shadow:none !important;
+  z-index:56 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #multiIntentBar:empty{display:none !important}
+body.v24-battle:not(.portrait) #game #multiIntentBar .mi-item{
+  position:static !important; display:inline-flex !important; align-items:center !important; gap:6px !important;
+  height:26px !important; min-height:26px !important; padding:0 9px !important; margin:0 !important; box-sizing:border-box !important;
+  border-radius:6px !important; background:rgba(26,18,46,.9) !important; border:1px solid rgba(214,170,98,.52) !important;
+  font-size:12px !important; line-height:1 !important; color:#f3d9a0 !important; white-space:nowrap !important; overflow:visible !important;
+  transform:none !important; box-shadow:0 4px 10px rgba(0,0,0,.4) !important;
+}
+body.v24-battle:not(.portrait) #game #multiIntentBar .mi-item *{font-size:12px !important; line-height:1 !important}
+body.v24-battle:not(.portrait) #game #enemyPanel .enemy-panel-item .pintent{font-size:12px !important; font-weight:800 !important}
+body.v24-battle:not(.portrait) #game .stage.multi-enemy #battleVsTitle.battle-vs-title.show{display:none !important}
+body.v24-battle:not(.portrait) #game #runHud .run-remain-suffix{display:none !important}
+body.v24-battle:not(.portrait) #game:has(.stage.multi-enemy) #runHud.run-hud{width:600px !important; max-width:600px !important}
+
+/* 中央偏下 VS 金色衬线标题：概念图同款上下细金线 + 底部菱形饰 + 大号衬线金标题 */
+body.v24-battle:not(.portrait) #game #battleVsTitle.battle-vs-title{display:none !important}
+body.v24-battle:not(.portrait) #game #battleVsTitle.battle-vs-title.show{
+  position:absolute !important; left:50% !important; top:41% !important; bottom:auto !important; right:auto !important;
+  transform:translateX(-50%) !important; width:auto !important; max-width:54vw !important; height:auto !important;
+  margin:0 !important; padding:0 !important; display:flex !important; flex-direction:column !important;
+  align-items:center !important; justify-content:center !important; gap:7px !important;
+  background:none !important; border:0 !important; box-shadow:none !important;
+  z-index:18 !important; pointer-events:none !important; white-space:nowrap !important;
+  opacity:1; transition:opacity .42s ease, transform .42s ease !important;
+}
+/* v33-ui.js 在展示结束后加 .leaving，淡出后移除 .show */
+body.v24-battle:not(.portrait) #game #battleVsTitle.battle-vs-title.show.leaving{
+  opacity:0 !important; transform:translateX(-50%) translateY(-7px) !important;
+}
+body.reduce-motion #game #battleVsTitle.battle-vs-title.show,
+body.v26-reduce-motion #game #battleVsTitle.battle-vs-title.show{transition:none !important}
+@media (prefers-reduced-motion: reduce){
+  body.v24-battle:not(.portrait) #game #battleVsTitle.battle-vs-title.show{transition:none !important}
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-row{
+  display:flex !important; align-items:baseline !important; justify-content:center !important; gap:18px !important;
+  margin:0 !important; padding:0 !important; background:none !important; border:0 !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-name{
+  font-family:var(--eo-font-display, "Noto Serif SC","Source Han Serif SC",serif) !important;
+  font-size:32px !important; font-weight:800 !important; letter-spacing:.08em !important; line-height:1.18 !important;
+  color:#ffe296 !important; text-shadow:0 2px 5px rgba(0,0,0,.96), 0 0 20px rgba(255,190,70,.36) !important;
+  white-space:nowrap !important; overflow:visible !important; padding:0 !important; margin:0 !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-mid{
+  font-family:Georgia, "Times New Roman", serif !important; font-style:italic !important;
+  font-size:24px !important; font-weight:700 !important; color:#e8be6c !important; line-height:1 !important;
+  padding:0 2px !important; margin:0 !important; overflow:visible !important; text-shadow:0 2px 4px rgba(0,0,0,.95) !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule{
+  position:relative !important; display:block !important; width:clamp(360px, 31vw, 496px) !important; height:4px !important;
+  background:linear-gradient(90deg, transparent 0%, rgba(224,178,92,.75) 18%, #f3cf7e 50%, rgba(224,178,92,.75) 82%, transparent 100%) !important;
+  background-size:100% 1.5px !important; background-position:center !important; background-repeat:no-repeat !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule.top::before,
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule.top::after{
+  content:"" !important; position:absolute !important; top:50% !important; width:5px !important; height:5px !important;
+  background:#e7bd6c !important; transform:translateY(-50%) rotate(45deg) !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule.top::before{left:14% !important}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule.top::after{right:14% !important}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule.bot::before{
+  content:"" !important; position:absolute !important; left:50% !important; top:50% !important; width:8px !important; height:8px !important;
+  background:#f3cf7e !important; border:1px solid #3a260e !important; transform:translate(-50%, -50%) rotate(45deg) !important;
+}
+body.v24-battle:not(.portrait) #game.multi-enemy #battleVsTitle .vs-name{font-size:26px !important}
+body.v24-battle:not(.portrait) #game.multi-enemy #battleVsTitle .vs-rule{width:clamp(260px, 24vw, 380px) !important}
+
+/* ---------- 6. 敌方意图：竖版哥特纹章卡 + 红爪圆徽 + 大红金数字徽章 + 底部铭牌 ---------- */
+body.v24-battle:not(.portrait) #game .intent{
+  position:absolute !important; box-sizing:border-box !important;
+  width:110px !important; min-width:110px !important; max-width:124px !important; height:auto !important; min-height:0 !important;
+  padding:8px 8px 9px !important; margin:0 !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:flex-start !important; gap:4px !important;
+  border-radius:10px !important; border:1.5px solid rgba(230,186,102,.9) !important;
+  background:
+    radial-gradient(90% 52% at 50% 38%, rgba(136,28,62,.48) 0%, rgba(38,16,52,.94) 68%),
+    linear-gradient(180deg, #251838 0%, #130c22 100%) !important;
+  box-shadow:0 0 0 1px rgba(8,5,14,.9), 0 10px 24px rgba(0,0,0,.56), 0 0 18px rgba(220,48,80,.22), inset 0 1px 0 rgba(255,226,150,.25) !important;
+  transform:none !important; z-index:26 !important; cursor:pointer !important; pointer-events:auto !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) #intentBadge.intent{
+  left:-52px !important; top:-4.6vh !important; right:auto !important; bottom:auto !important;
+}
+body.v24-battle:not(.portrait) #game .intent::before{
+  content:"" !important; position:absolute !important; pointer-events:none !important;
+  inset:3px !important; border:1px solid rgba(240,196,110,.28) !important; border-radius:7px !important; background:none !important;
+}
+body.v24-battle:not(.portrait) #game .intent::after{
+  content:"" !important; position:absolute !important; pointer-events:none !important;
+  left:50% !important; bottom:-8px !important; top:auto !important; width:12px !important; height:12px !important;
+  transform:translateX(-50%) rotate(45deg) !important;
+  background:linear-gradient(135deg, #4c1d34, #1a0d24) !important; border-right:1.5px solid rgba(224,180,100,.86) !important;
+  border-bottom:1.5px solid rgba(224,180,100,.86) !important; border-top:0 !important; border-left:0 !important; border-radius:2px !important;
+}
+body.v24-battle:not(.portrait) #game .intent .label{
+  position:relative !important; font-family:var(--eo-font-display, "Noto Serif SC",serif) !important;
+  font-size:12.5px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:.06em !important;
+  color:#f0cb7e !important; background:none !important; border:0 !important; padding:0 !important; margin:0 !important;
+  white-space:nowrap !important; overflow:visible !important; text-shadow:0 1px 3px #000 !important; width:auto !important; height:auto !important;
+}
+body.v24-battle:not(.portrait) #game .intent .ring{
+  position:relative !important; width:60px !important; height:60px !important; min-width:60px !important; min-height:60px !important;
+  margin:2px 0 4px !important; padding:0 !important; border-radius:50% !important; flex:none !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  background:radial-gradient(circle at 50% 40%, #4c1d34 0%, #1b0c1e 76%) !important;
+  border:2.5px solid #dfb667 !important;
+  box-shadow:0 0 0 2px #190e12, 0 0 16px rgba(228,60,70,.42), inset 0 0 14px rgba(220,50,60,.35) !important;
+  transform:none !important;
+}
+body.v24-battle:not(.portrait) #game .intent .ico{
+  position:static !important; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important;
+  width:auto !important; height:auto !important; margin:0 !important; padding:0 !important; background:none !important;
+  border:0 !important; display:flex !important; align-items:center !important; justify-content:center !important;
+  transform:none !important; box-shadow:none !important; overflow:visible !important;
+}
+body.v24-battle:not(.portrait) #game .intent .ico svg,
+body.v24-battle:not(.portrait) #game .intent .ico .ico-svg{
+  width:36px !important; height:36px !important; max-width:none !important; max-height:none !important;
+  stroke:#ff644e !important; color:#ff644e !important; fill:none !important; stroke-width:1.85 !important;
+  filter:drop-shadow(0 0 6px rgba(255,80,60,.65)) !important;
+}
+body.v24-battle:not(.portrait) #game .intent .num{
+  position:absolute !important; right:-15px !important; bottom:-9px !important; left:auto !important; top:auto !important;
+  min-width:38px !important; width:auto !important; height:38px !important; min-height:38px !important;
+  padding:0 6px !important; margin:0 !important; border-radius:50% !important; box-sizing:border-box !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  background:radial-gradient(circle at 38% 30%, #ff644e 0%, #cf1f2d 58%, #820d1c 100%) !important;
+  border:2px solid #f4c56e !important; box-shadow:0 3px 10px rgba(0,0,0,.68), 0 0 14px rgba(255,64,50,.58) !important;
+  font-family:var(--font-ui) !important; font-size:23px !important; font-weight:900 !important; font-style:normal !important;
+  color:#fff6ec !important; line-height:1 !important; text-shadow:0 2px 3px rgba(90,0,0,.9) !important;
+  transform:none !important; overflow:visible !important; letter-spacing:0 !important;
+}
+body.v24-battle:not(.portrait) #game .intent .mname{
+  position:relative !important; margin:6px 0 0 !important; padding:3px 10px !important; min-width:74px !important; width:auto !important;
+  max-width:none !important; box-sizing:border-box !important; border-radius:5px !important;
+  border:1px solid rgba(218,174,94,.6) !important; background:linear-gradient(180deg, #1d142c 0%, #110a1e 100%) !important;
+  font-family:var(--eo-font-display, "Noto Serif SC",serif) !important; font-size:14px !important; font-weight:700 !important;
+  line-height:1.25 !important; color:#f5d38c !important; text-align:center !important; white-space:nowrap !important;
+  overflow:visible !important; letter-spacing:.04em !important; box-shadow:inset 0 1px 0 rgba(255,226,150,.18) !important; text-shadow:0 1px 2px #000 !important;
+}
+body.v24-battle:not(.portrait) #game .intent.lethal .ring{border-color:#ff5a48 !important; box-shadow:0 0 20px rgba(255,50,40,.6) !important}
+body.v24-battle:not(.portrait) #game .intent.lethal .label{color:#ff8d7a !important}
+
+/* 多敌意图徽章与多意图条统一在上方第 5 节尾部定义 */
+
+/* ---------- 7. 左下：抽牌堆在上 + 青蓝玻璃能量宝珠在下；右下结束回合 + 下方弃牌堆 ---------- */
+body.v24-battle:not(.portrait) #game .bottom .pile{
+  position:absolute !important; width:68px !important; height:92px !important; min-width:68px !important; min-height:92px !important;
+  max-width:none !important; max-height:none !important; margin:0 !important; padding:0 !important;
+  background:none !important; border:0 !important; box-shadow:none !important; overflow:visible !important;
+  z-index:64 !important; pointer-events:auto !important; cursor:pointer !important; opacity:1 !important; filter:none !important;
+  transform:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #drawPile{left:calc(2.8% + 19px) !important; right:auto !important; bottom:252px !important; top:auto !important}
+body.v24-battle:not(.portrait) #game .bottom #discardPile{right:96px !important; left:auto !important; bottom:72px !important; top:auto !important}
+body.v24-battle:not(.portrait) #game .bottom .pile::before,
+body.v24-battle:not(.portrait) #game .bottom .pile::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game .bottom .pile .back{
+  position:absolute !important; inset:0 !important; width:68px !important; height:92px !important; margin:0 !important; padding:0 !important;
+  border-radius:8px !important; border:2px solid #d8b064 !important;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(124,86,214,.42) 0%, rgba(30,20,54,0) 64%),
+    repeating-linear-gradient(45deg, rgba(226,186,102,.06) 0 2px, transparent 2px 8px),
+    linear-gradient(155deg, #352362 0%, #1d1338 52%, #120b24 100%) !important;
+  box-shadow:-3px 3px 0 #1a1230, -6px 6px 0 #0d0918, -6px 6px 0 1.5px rgba(196,152,80,.5), 0 12px 22px rgba(0,0,0,.65), inset 0 0 0 3px #120b22, inset 0 0 0 4px rgba(226,186,102,.52) !important;
+  display:flex !important; align-items:center !important; justify-content:center !important; overflow:hidden !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile.discard .back{
+  background:radial-gradient(circle at 50% 46%, rgba(190,80,92,.3) 0%, rgba(36,16,36,0) 62%), linear-gradient(155deg, #4b2238 0%, #271226 55%, #170b19 100%) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile .back::before,
+body.v24-battle:not(.portrait) #game .bottom .pile .back::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game .bottom .pile .back .ico-svg,
+body.v24-battle:not(.portrait) #game .bottom .pile .back svg{
+  width:32px !important; height:32px !important; fill:#f5d384 !important; stroke:none !important;
+  filter:drop-shadow(0 0 9px rgba(244,200,100,.65)) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile .cnt{
+  position:absolute !important; left:50% !important; right:auto !important; top:100% !important; bottom:auto !important;
+  transform:translateX(-50%) !important; margin:5px 0 0 !important; padding:0 !important;
+  min-width:38px !important; width:auto !important; height:auto !important; border-radius:0 !important;
+  background:none !important; border:0 !important; box-shadow:none !important;
+  font-family:var(--font-ui) !important; font-size:23px !important; font-weight:900 !important; line-height:1.15 !important;
+  color:#fff4dc !important; text-align:center !important; text-shadow:0 2px 5px #000, 0 0 10px rgba(0,0,0,.9) !important;
+  overflow:visible !important; z-index:2 !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile .cap{
+  position:absolute !important; left:50% !important; right:auto !important; top:100% !important; bottom:auto !important;
+  transform:translateX(-50%) !important; margin:34px 0 0 !important; padding:0 !important;
+  width:auto !important; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important;
+  font-family:var(--font-ui) !important; font-size:12.5px !important; font-weight:600 !important; line-height:1.2 !important;
+  color:#d9c79d !important; letter-spacing:.06em !important; white-space:nowrap !important;
+  text-shadow:0 1px 3px #000, 0 0 6px rgba(0,0,0,.85) !important; overflow:visible !important; z-index:2 !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb{
+  position:absolute !important; left:2.8% !important; right:auto !important; bottom:64px !important; top:auto !important;
+  width:106px !important; height:106px !important; min-width:106px !important; min-height:106px !important;
+  max-width:none !important; max-height:none !important; margin:0 !important; padding:0 !important; box-sizing:border-box !important;
+  border-radius:50% !important; border:4px solid #dfb968 !important;
+  background:
+    radial-gradient(circle at 33% 25%, rgba(235,254,255,.96) 0%, rgba(116,234,255,.88) 13%, rgba(32,178,218,.94) 36%, rgba(14,98,142,.97) 68%, rgba(8,50,82,.99) 100%) !important;
+  box-shadow:0 0 0 2px #191124, 0 0 0 4.5px rgba(224,184,100,.76), 0 0 32px rgba(42,204,244,.5), inset 0 0 20px rgba(4,44,72,.8), inset 0 -10px 18px rgba(0,26,48,.62) !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  transform:none !important; z-index:64 !important; pointer-events:auto !important; overflow:visible !important; filter:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy::before{
+  content:"" !important; position:absolute !important; inset:-12px !important; border-radius:50% !important; border:0 !important;
+  background:repeating-conic-gradient(from 0deg, rgba(244,208,124,.9) 0deg 1.8deg, transparent 1.8deg 15deg) !important;
+  -webkit-mask:radial-gradient(circle, transparent 58%, #000 59%, #000 65%, transparent 66%) !important;
+  mask:radial-gradient(circle, transparent 58%, #000 59%, #000 65%, transparent 66%) !important;
+  animation:none !important; pointer-events:none !important; z-index:1 !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy::after{
+  content:"" !important; position:absolute !important; left:22% !important; top:13% !important; width:26% !important; height:15% !important;
+  border-radius:50% !important; transform:rotate(-28deg) !important; background:rgba(255,255,255,.42) !important; filter:blur(2px) !important;
+  pointer-events:none !important; z-index:2 !important; animation:none !important; box-shadow:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy .val{
+  position:relative !important; z-index:3 !important; inset:auto !important; font-family:var(--font-ui) !important;
+  font-size:29px !important; font-weight:900 !important; line-height:1 !important; color:#ffffff !important;
+  letter-spacing:.01em !important; text-shadow:0 2px 6px rgba(0,36,58,.95), 0 0 12px rgba(140,245,255,.72) !important;
+  background:none !important; border:0 !important; margin:0 !important; padding:0 !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy .cap{
+  position:absolute !important; left:50% !important; right:auto !important; top:100% !important; bottom:auto !important;
+  transform:translateX(-50%) !important; margin:15px 0 0 !important; padding:0 !important;
+  width:auto !important; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important;
+  font-family:var(--font-ui) !important; font-size:15px !important; font-weight:700 !important; line-height:1.2 !important;
+  color:#aeeeff !important; letter-spacing:.16em !important; white-space:nowrap !important;
+  text-shadow:0 0 10px rgba(40,200,240,.5), 0 2px 4px #000 !important; overflow:visible !important; z-index:3 !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy.zero{
+  background:radial-gradient(circle at 34% 26%, rgba(180,210,230,.65) 0%, rgba(58,110,150,.85) 35%, rgba(18,52,80,.96) 75%) !important;
+  box-shadow:0 0 0 2px #191124, 0 0 0 4.5px rgba(180,150,92,.55), inset 0 0 18px rgba(4,30,52,.85) !important;
+}
+
+/* 结束回合：古铜鎏金金属铭牌按钮（圆角厚金边 + 内发光符文细线 + 两端铆钉） */
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn{
+  position:absolute !important; left:auto !important; right:28px !important; bottom:23% !important; top:auto !important;
+  width:204px !important; min-width:204px !important; max-width:none !important; height:62px !important; min-height:62px !important;
+  margin:0 !important; padding:0 20px !important; box-sizing:border-box !important; border:2px solid #e2b968 !important; border-radius:10px !important;
+  background:linear-gradient(180deg, rgba(96,68,30,.95) 0%, rgba(56,38,18,.97) 52%, rgba(36,24,12,.98) 100%) !important;
+  box-shadow:0 0 0 2px #160d08, 0 0 0 3.5px rgba(226,185,104,.72), 0 12px 24px rgba(0,0,0,.62), 0 0 24px rgba(255,176,60,.22), inset 0 1px 0 rgba(255,232,170,.36), inset 0 0 20px rgba(255,180,64,.14) !important;
+  clip-path:none !important;
+  font-family:var(--eo-font-display, "Noto Serif SC","Source Han Serif SC",serif) !important;
+  font-size:23px !important; font-weight:800 !important; letter-spacing:.14em !important; line-height:1 !important;
+  color:#ffe39c !important; text-shadow:0 2px 4px rgba(0,0,0,.95), 0 0 12px rgba(255,190,70,.34) !important;
+  z-index:64 !important; pointer-events:auto !important; cursor:pointer !important; overflow:visible !important;
+  filter:none !important; transform:none !important; transition:filter .2s ease, box-shadow .2s ease;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn::before{
+  content:"" !important; display:block !important; position:absolute !important; inset:4px !important; z-index:0 !important;
+  clip-path:none !important; border-radius:6px !important;
+  background:none !important; border:1px solid rgba(244,206,122,.32) !important; transform:none !important; box-shadow:none !important; pointer-events:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn::after{
+  content:"◇" !important; display:block !important; position:absolute !important; left:50% !important; bottom:3px !important; top:auto !important;
+  transform:translateX(-50%) !important; font-size:12px !important; line-height:1 !important; color:rgba(248,210,124,.62) !important;
+  letter-spacing:0 !important; background:none !important; border:0 !important; box-shadow:none !important; pointer-events:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn:hover{
+  color:#fff1c2 !important; border-color:#f7d684 !important;
+  background:linear-gradient(180deg, rgba(120,84,36,.96) 0%, rgba(72,50,24,.98) 52%, rgba(46,30,14,.98) 100%) !important;
+  box-shadow:0 0 0 2px #160d08, 0 0 0 3.5px rgba(244,204,116,.85), 0 12px 24px rgba(0,0,0,.62), 0 0 30px rgba(255,186,70,.42), inset 0 0 22px rgba(255,196,84,.22) !important;
+  transform:none !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn:disabled,
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn.disabled{
+  cursor:default !important; color:#b9a487 !important; filter:brightness(.78) !important;
+}
+
+/* ---------- 8. 手牌层与哥特尖拱金属大卡 ---------- */
+/* 非手牌卡（奖励/商店/牌组/选牌）绝不渲染手牌专属 SVG 框与角徽，保持原 v3.2 卡面排版完全不变 */
+body .card .card-frame-svg,
+body .card .card-emblem{display:none !important}
+
+body.v24-battle:not(.portrait) #game #handArea.hand-area{
+  position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important; top:auto !important;
+  width:auto !important; max-width:none !important; max-height:none !important;
+  margin:0 !important; padding:0 !important; display:block !important;
+  background:none !important; background-image:none !important; border:0 !important; box-shadow:none !important;
+  overflow:visible !important; pointer-events:none !important; transform:none !important; z-index:62 !important;
+}
+body.v24-battle:not(.portrait) #game #handArea.hand-area::before,
+body.v24-battle:not(.portrait) #game #handArea.hand-area::after{display:none !important; content:none !important}
+
+body.v24-battle:not(.portrait) #game #handArea .card{
+  position:absolute !important; margin:0 !important; padding:0 !important; box-sizing:border-box !important;
+  border:0 !important; border-radius:0 !important; background:transparent !important; background-image:none !important;
+  box-shadow:none !important; overflow:visible !important;
+  transform-origin:50% 50% !important;
+  transform:translateY(var(--lift, 0px)) rotate(var(--rot, 0deg));
+  translate:0 0 !important;
+  transition:translate .2s cubic-bezier(.2,.8,.3,1), filter .2s ease !important;
+  filter:drop-shadow(0 16px 22px rgba(0,0,0,.66)) drop-shadow(0 0 10px rgba(84,58,150,.24)) !important;
+  pointer-events:auto !important; cursor:pointer !important; animation:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card::before,
+body.v24-battle:not(.portrait) #game #handArea .card::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card.hover,
+body.v24-battle:not(.portrait) #game #handArea .card:hover{
+  translate:0 -2.6vh !important; z-index:180 !important;
+  filter:drop-shadow(0 22px 30px rgba(0,0,0,.72)) drop-shadow(0 0 20px rgba(80,224,255,.56)) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card.selected,
+body.v24-battle:not(.portrait) #game #handArea .card.selected:hover{
+  transform:scale(1.2) !important;
+  translate:0 -2.4vh !important;
+  z-index:220 !important;
+  animation:none !important;
+  filter:drop-shadow(0 24px 32px rgba(0,0,0,.72)) drop-shadow(0 0 26px rgba(62,226,255,.72)) drop-shadow(0 0 9px rgba(130,246,255,.82)) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card.no-energy,
+body.v24-battle:not(.portrait) #game #handArea .card.invalid-target{opacity:.95}
+/* v3.3.1 BUG-17：拖拽中卡片按 #handArea 局部坐标跟手，屏蔽悬停抬升并保证压在手牌最上层 */
+body.v24-battle:not(.portrait) #game #handArea .card.dragging,
+body.v24-battle:not(.portrait) #game #handArea .card.dragging:hover{
+  translate:0 0 !important; transition:none !important; z-index:420 !important; cursor:grabbing !important;
+  filter:drop-shadow(0 26px 36px rgba(0,0,0,.78)) drop-shadow(0 0 22px rgba(80,224,255,.54)) !important;
+}
+
+/* SVG 尖拱卡框：z-index 8 在插画（3）之上、文字（16+）与宝石（30）之下，镂空窗露出插画 */
+body.v24-battle:not(.portrait) #game #handArea .card .card-frame-svg{
+  display:block !important; position:absolute !important; left:0 !important; top:0 !important; width:100% !important; height:100% !important;
+  overflow:visible !important; pointer-events:none !important; z-index:8 !important; margin:0 !important; padding:0 !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .cf-gem{fill:#39d2ee}
+body.v24-battle:not(.portrait) #game #handArea .card.atk .cf-gem{fill:#ff7c42}
+body.v24-battle:not(.portrait) #game #handArea .card.upgraded .cf-gem{fill:#7ee87c}
+body.v24-battle:not(.portrait) #game #handArea .card.selected .cf-select-ring,
+body.v24-battle:not(.portrait) #game #handArea .card.hover .cf-select-ring,
+body.v24-battle:not(.portrait) #game #handArea .card:hover .cf-select-ring{
+  opacity:1 !important; stroke-width:2.6px; filter:drop-shadow(0 0 5px rgba(80,230,255,.95));
+}
+
+/* 费用徽章：古铜金包边的玄铁圆币（选中转青金辉光） */
+body.v24-battle:not(.portrait) #game #handArea .card .cost{
+  position:absolute !important; left:-4.8% !important; top:0.2% !important; right:auto !important; bottom:auto !important;
+  width:50px !important; height:50px !important; min-width:50px !important; min-height:50px !important; max-width:none !important;
+  margin:0 !important; padding:0 !important; border-radius:50% !important; box-sizing:border-box !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  background:radial-gradient(circle at 36% 28%, #534a6e 0%, #2e2644 48%, #171124 100%) !important;
+  border:3.5px solid #e6c06c !important;
+  box-shadow:0 0 0 2px #1a1026, 0 0 0 3.5px rgba(232,192,110,.42), 0 6px 14px rgba(0,0,0,.65), inset 0 2px 4px rgba(255,240,200,.24), inset 0 -4px 8px rgba(0,0,0,.65) !important;
+  font-family:var(--font-ui) !important; font-size:25px !important; font-weight:900 !important; color:#fff7e6 !important;
+  line-height:1 !important; text-shadow:0 2px 4px rgba(0,0,0,.95) !important; z-index:30 !important; overflow:visible !important;
+  transform:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .cost::before{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card .cost::after{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card.selected .cost{
+  border-color:#8af0ff !important;
+  box-shadow:0 0 0 2px #122436, 0 0 22px rgba(80,228,255,.72), inset 0 2px 5px rgba(210,250,255,.35), inset 0 -4px 8px rgba(0,30,50,.6) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card.no-energy .cost{
+  background:radial-gradient(circle at 35% 27%, #655a7d 0%, #3d3454 55%, #231b34 100%) !important;
+  border-color:#b59a68 !important; box-shadow:0 0 0 2px #1b112b, 0 0 8px rgba(120,90,180,.25) !important;
+}
+
+/* 插画窗：位于 SVG 金属拱肩下方，顶部尖拱由 SVG 外框镂空自然裁出，底部渐隐融入牌体 */
+body.v24-battle:not(.portrait) #game #handArea .card .art{
+  position:absolute !important; left:0 !important; right:auto !important; top:0 !important; bottom:auto !important;
+  width:100% !important; height:48% !important; margin:0 !important; padding:0 !important;
+  border-radius:0 !important; border:0 !important; overflow:hidden !important;
+  clip-path:polygon(6.6667% 22.619%, 50% 8.9286%, 93.3333% 22.619%, 93.3333% 100%, 6.6667% 100%) !important;
+  background:#160f26 !important; box-shadow:none !important; z-index:3 !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .art img{
+  position:absolute !important; left:0 !important; top:0 !important; right:auto !important; bottom:auto !important;
+  width:100% !important; height:100% !important; margin:0 !important; padding:0 !important; border:0 !important;
+  object-fit:cover !important; object-position:center 30% !important; opacity:1 !important; transform:none !important;
+  border-radius:0 !important; filter:brightness(var(--shade, 1)) saturate(1.08) !important; transition:none !important;
+  animation:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card.no-energy .art img{filter:brightness(.8) saturate(.85) !important}
+body.v24-battle:not(.portrait) #game #handArea .card .art::before{display:none !important; content:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card .art::after{
+  content:"" !important; position:absolute !important; left:0 !important; right:0 !important; bottom:0 !important; top:auto !important;
+  height:34% !important; background:linear-gradient(180deg, rgba(27,19,46,0) 0%, rgba(27,19,46,.5) 55%, #1b132e 100%) !important;
+  pointer-events:none !important; border:0 !important; box-shadow:none !important; z-index:3 !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .art > span{display:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card .art.noimg > span{
+  display:flex !important; position:absolute !important; inset:0 !important; align-items:center !important; justify-content:center !important;
+  font-size:40px !important; color:#f2cf7c !important; background:radial-gradient(circle at 50% 42%, #352358, #140d24) !important; z-index:2 !important;
+}
+
+/* 右上类型金属铭牌：技能青蓝 / 攻击炽橙（概念图同款配色） */
+body.v24-battle:not(.portrait) #game #handArea .card .type{
+  position:absolute !important; top:12.4% !important; right:7.4% !important; left:auto !important; bottom:auto !important;
+  width:auto !important; min-width:48px !important; max-width:48% !important; height:21px !important; min-height:21px !important;
+  padding:0 8px !important; margin:0 !important; box-sizing:border-box !important;
+  border-radius:4px !important; border:1px solid rgba(110,220,248,.78) !important;
+  background:linear-gradient(180deg, rgba(26,66,88,.94), rgba(14,34,52,.96)) !important;
+  display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  font-family:var(--font-ui) !important; font-size:12px !important; font-weight:800 !important; line-height:1 !important;
+  color:#b8f4ff !important; letter-spacing:.04em !important; z-index:22 !important; overflow:visible !important; box-shadow:0 2px 6px rgba(0,0,0,.48) !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .type-txt{font-size:12px !important; letter-spacing:0 !important; line-height:1 !important; color:inherit !important; font-weight:inherit !important; overflow:visible !important}
+body.v24-battle:not(.portrait) #game #handArea .card.atk .type{
+  border-color:rgba(255,158,82,.84) !important;
+  background:linear-gradient(180deg, rgba(112,44,20,.95), rgba(64,21,12,.97)) !important;
+  color:#ffd2aa !important;
+}
+
+/* 卡名：压在插画下方暗色铭牌位，粗金衬线居中 */
+body.v24-battle:not(.portrait) #game #handArea .card .name{
+  position:absolute !important; top:50.2% !important; left:6% !important; right:6% !important; bottom:auto !important;
+  width:auto !important; height:22px !important; min-height:22px !important; max-height:22px !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+  display:block !important; font-family:var(--eo-font-display, "Noto Serif SC","Source Han Serif SC",serif) !important;
+  font-size:19.5px !important; font-weight:800 !important; line-height:22px !important; letter-spacing:.04em !important;
+  color:#ffe6a6 !important; text-align:center !important; text-shadow:0 2px 4px #000, 0 0 10px rgba(255,200,90,.22) !important;
+  background:none !important; box-shadow:none !important;
+  white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important;
+  -webkit-line-clamp:unset !important; -webkit-box-orient:initial !important;
+  z-index:16 !important; transform:none !important;
+}
+body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:19px !important}
+
+/* 效果文本：无框暗底直接浮于牌体，关键词着色，数字加粗 */
+body.v24-battle:not(.portrait) #game #handArea .card .desc{
+  position:absolute !important; top:59.3% !important; left:6.5% !important; right:6.5% !important; bottom:auto !important;
+  width:auto !important; height:24.3% !important; min-height:0 !important; max-height:none !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  font-family:var(--font-ui) !important; font-size:15px !important; line-height:1.28 !important; letter-spacing:0 !important;
+  color:#f2ecf8 !important; text-align:center !important; text-shadow:0 1px 3px rgba(0,0,0,.9) !important;
+  background:none !important; box-shadow:none !important;
+  overflow:hidden !important; z-index:16 !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in{
+  display:block !important; width:100% !important; max-height:100% !important; max-width:100% !important;
+  margin:0 !important; padding:0 !important; border:0 !important; background:none !important;
+  font-size:15px !important; line-height:1.28 !important; color:inherit !important; text-align:center !important;
+  overflow-y:auto !important; overflow-x:hidden !important; scrollbar-width:none !important; overscroll-behavior:contain !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in::-webkit-scrollbar{display:none !important; width:0 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:16px !important; line-height:1.2 !important; font-weight:900 !important; color:#ffffff !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw{font-weight:800 !important; background:none !important; padding:0 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-cyan{color:#5fe8ff !important; text-shadow:0 0 8px rgba(70,220,255,.28) !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-ember{color:#ff8d4c !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-gold{color:#ffd66b !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-red{color:#ff6f61 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-violet{color:#c89dff !important}
+body.v24-battle:not(.portrait) #game #handArea .card .kw-green{color:#8ee98c !important}
+body.v24-battle:not(.portrait) #game #handArea .card .desc::before{display:none !important; content:none !important}
+
+/* 底部关键词胶囊 + 右下发光纹章 + 迷你放大镜 */
+body.v24-battle:not(.portrait) #game #handArea .card .tag{
+  position:absolute !important; left:7% !important; right:auto !important; bottom:4.2% !important; top:auto !important;
+  width:auto !important; min-width:0 !important; max-width:none !important; height:20px !important; min-height:20px !important;
+  padding:0 9px !important; margin:0 !important; box-sizing:border-box !important;
+  display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  border-radius:999px !important; border:1px solid rgba(226,188,106,.6) !important;
+  background:linear-gradient(180deg, rgba(46,34,70,.96), rgba(23,16,38,.98)) !important;
+  font-family:var(--font-ui) !important; font-size:12px !important; font-weight:700 !important; line-height:1 !important; letter-spacing:.03em !important;
+  color:#f7dc96 !important; text-shadow:0 1px 2px #000 !important;
+  z-index:16 !important; overflow:visible !important; white-space:nowrap !important; transform:none !important; box-shadow:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem{
+  display:flex !important; position:absolute !important; right:10.6% !important; left:auto !important; bottom:4.4% !important; top:auto !important;
+  width:24px !important; height:24px !important; min-width:24px !important; min-height:24px !important;
+  margin:0 !important; padding:0 !important; align-items:center !important; justify-content:center !important;
+  border:0 !important; border-radius:50% !important; z-index:15 !important; pointer-events:none !important; transform:none !important; box-shadow:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem svg{width:24px !important; height:24px !important; stroke:currentColor; fill:none; stroke-width:1.8}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-cyan{color:#6be8ff; filter:drop-shadow(0 0 6px rgba(80,226,255,.65))}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-fire{color:#ff9a4d; filter:drop-shadow(0 0 6px rgba(255,128,52,.65))}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-gold{color:#ffd66e; filter:drop-shadow(0 0 6px rgba(255,200,80,.6))}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-red{color:#ff5f52; filter:drop-shadow(0 0 6px rgba(255,80,70,.6))}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-steel{color:#b9d8ff; filter:drop-shadow(0 0 5px rgba(120,170,255,.45))}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem.em-moon{color:#c89dff; filter:drop-shadow(0 0 5px rgba(170,120,255,.5))}
+
+body.v24-battle:not(.portrait) #game #handArea .card .card-zoom{
+  position:absolute !important; right:2.2% !important; left:auto !important; bottom:2.8% !important; top:auto !important;
+  width:17px !important; height:17px !important; min-width:17px !important; min-height:17px !important;
+  margin:0 !important; padding:0 !important; border-radius:50% !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  background:rgba(24,16,40,.88) !important; border:1px solid rgba(214,172,96,.52) !important; box-shadow:none !important;
+  color:#f2d48e !important; font-size:12px !important; line-height:1 !important; text-decoration:none !important;
+  opacity:.86 !important; z-index:24 !important; cursor:zoom-in !important; transform:none !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-zoom:hover{opacity:1 !important; border-color:#ffe9a8 !important; color:#fff5d6 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .flavor,
+body.v24-battle:not(.portrait) #game #handArea .card .rarity-chip{display:none !important}
+body.v24-battle:not(.portrait) #game #handArea .card .card-reason{
+  position:absolute !important; top:-25px !important; bottom:auto !important; left:50% !important; right:auto !important;
+  transform:translateX(-50%) !important; width:auto !important; height:22px !important; min-height:22px !important;
+  margin:0 !important; padding:0 9px !important; box-sizing:border-box !important; border-radius:4px !important;
+  background:rgba(52,10,20,.92) !important; border:1px solid rgba(255,102,88,.58) !important; box-shadow:0 4px 10px rgba(0,0,0,.5) !important;
+  font-family:var(--font-ui) !important; font-size:12px !important; font-weight:700 !important; line-height:20px !important;
+  color:#ffb3a4 !important; text-align:center !important; white-space:nowrap !important; overflow:visible !important; z-index:35 !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-reason::before{display:none !important}
+
+@media (max-width:1499px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #game #playerPanel.panel{width:25.6vw !important}
+  body.v24-battle:not(.portrait) #game #enemyPanel.panel.enemy-panel-single{width:24.8vw !important}
+  body.v24-battle:not(.portrait) #game .panel .pname-txt{font-size:18px !important}
+  body.v24-battle:not(.portrait) #game #runHud.run-hud{width:500px !important; max-width:500px !important; column-gap:7px !important; padding-left:12px !important; padding-right:12px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-txt{font-size:12.5px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-txt b{font-size:13px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-act,
+  body.v24-battle:not(.portrait) #game #runHud .run-turn{font-size:13px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-deck{padding:0 10px !important; min-width:68px !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .name,
+  body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:18px !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc,
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in{font-size:14px !important; line-height:1.24 !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:14.5px !important; line-height:1.19 !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .cost{width:46px !important; height:46px !important; min-width:46px !important; min-height:46px !important; font-size:23px !important}
+}
+body.lang-en.v24-battle:not(.portrait) #game .panel .pname-txt{font-size:15px !important}
+@media (max-width:1100px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #game #playerPanel.panel{width:27vw !important; padding-left:56px !important}
+  body.v24-battle:not(.portrait) #game #enemyPanel.panel.enemy-panel-single{width:26vw !important}
+  body.v24-battle:not(.portrait) #game #runHud.run-hud{width:430px !important; max-width:430px !important; column-gap:7px !important; padding-left:12px !important; padding-right:12px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-act,
+  body.v24-battle:not(.portrait) #game #runHud .run-turn{font-size:13px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-act b{font-size:13px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-txt{font-size:12.5px !important}
+  body.v24-battle:not(.portrait) #game #runHud .run-txt b{font-size:12.5px !important}
+  body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn{width:176px !important; min-width:176px !important; right:18px !important; font-size:20px !important}
+  body.v24-battle:not(.portrait) #game .bottom #discardPile{right:72px !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .name,
+  body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:18px !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc,
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in{font-size:14px !important; line-height:1.24 !important}
+}
+
+/* 竖屏保护：保持原版扁平 runHud 单行表现（桌面专属回合/箭头/菱形点不在竖屏挤占宽度） */
+body.portrait #runHud .run-turn{display:none !important}
+body.portrait #runHud .run-caret{display:none !important}
+
+/* ---------- 9. v3.3.1 精细度打磨：舞台光雾 / 鎏金包角 / 横幅 / VS / 意图 / 能量球 / 结束回合 / 牌堆 / 卡面字阶与选牌压暗 ---------- */
+body.v24-battle:not(.portrait) #game .stage .bg{filter:saturate(1.12) contrast(1.05) brightness(1.07) !important}
+body.v24-battle:not(.portrait) #game .stage .shade{
+  background:
+    radial-gradient(30% 34% at 50% 49%, rgba(255,182,86,.18) 0%, rgba(255,172,72,.06) 44%, rgba(255,170,70,0) 72%),
+    radial-gradient(24% 38% at 24% 56%, rgba(58,202,238,.11) 0%, rgba(58,202,238,0) 70%),
+    radial-gradient(24% 38% at 78% 52%, rgba(214,72,196,.11) 0%, rgba(214,72,196,0) 70%),
+    radial-gradient(58% 52% at 50% 46%, rgba(8,5,22,0) 34%, rgba(8,5,22,.28) 78%, rgba(5,3,14,.72) 100%),
+    linear-gradient(180deg, rgba(7,4,18,.60) 0%, rgba(7,4,18,.06) 14%, rgba(7,4,18,0) 25%, rgba(7,4,18,0) 63%, rgba(7,4,18,.48) 81%, rgba(6,4,15,.95) 100%) !important;
+}
+body.v24-battle:not(.portrait) #game .stage .shade::before{
+  background:
+    radial-gradient(30% 36% at 50% 15%, rgba(196,160,255,.17) 0%, rgba(186,150,255,0) 70%),
+    radial-gradient(80% 60% at 50% 100%, rgba(4,2,12,.42) 0%, rgba(4,2,12,0) 68%) !important;
+}
+
+/* 面板：轻微顶光 + 四角鎏金包角 */
+body.v24-battle:not(.portrait) #game .panel{
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(128,90,200,.24) 0%, rgba(60,40,112,0) 64%),
+    radial-gradient(120% 90% at 18% 0%, rgba(88,58,138,.24) 0%, rgba(28,19,48,0) 60%),
+    linear-gradient(180deg, rgba(34,24,56,.90) 0%, rgba(21,14,37,.94) 58%, rgba(15,10,27,.95) 100%) !important;
+}
+body.v24-battle:not(.portrait) #game .panel::after{
+  inset:5px !important; width:auto !important; height:auto !important;
+  border:0 !important; transform:none !important; opacity:.94 !important; z-index:4 !important;
+  background:
+    linear-gradient(#f5d488,#f5d488) left top/15px 1.5px no-repeat,
+    linear-gradient(#f5d488,#f5d488) left top/1.5px 15px no-repeat,
+    linear-gradient(#f5d488,#f5d488) right top/15px 1.5px no-repeat,
+    linear-gradient(#f5d488,#f5d488) right top/1.5px 15px no-repeat,
+    linear-gradient(#f5d488,#f5d488) left bottom/15px 1.5px no-repeat,
+    linear-gradient(#f5d488,#f5d488) left bottom/1.5px 15px no-repeat,
+    linear-gradient(#f5d488,#f5d488) right bottom/15px 1.5px no-repeat,
+    linear-gradient(#f5d488,#f5d488) right bottom/1.5px 15px no-repeat !important;
+}
+
+/* 顶中横幅：顶光 + 行间金线 + 金币/进阶胶囊 + 空药水槽菱形 + 牌组菱形图标 */
+body.v24-battle:not(.portrait) #game #runHud.run-hud{
+  background:
+    radial-gradient(70% 100% at 50% 0%, rgba(122,88,196,.24) 0%, rgba(70,50,120,0) 62%),
+    linear-gradient(180deg, rgba(40,29,64,.94) 0%, rgba(25,18,44,.96) 55%, rgba(17,11,31,.97) 100%) !important;
+  box-shadow:0 0 0 1px rgba(9,6,18,.9), 0 10px 26px rgba(0,0,0,.52), 0 0 22px rgba(240,190,80,.10), inset 0 0 0 3px rgba(244,208,124,.07), inset 0 1px 0 rgba(255,228,154,.3) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud.run-hud::before{
+  border-top:1px solid rgba(232,192,110,.2) !important; margin-top:1px !important;
+  box-shadow:0 1px 0 rgba(8,5,16,.42) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-gold{
+  padding:2px 9px !important; border:1px solid rgba(226,182,100,.4) !important; border-radius:999px !important;
+  background:linear-gradient(180deg, rgba(96,66,28,.6), rgba(42,27,14,.72)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,228,160,.18), 0 2px 6px rgba(0,0,0,.3) !important;
+  color:#ffe1a0 !important; letter-spacing:.02em !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-asc{
+  padding:2px 9px !important; border:1px solid rgba(190,150,240,.34) !important; border-radius:999px !important;
+  background:linear-gradient(180deg, rgba(74,46,118,.55), rgba(34,20,58,.7)) !important;
+  color:#e6c4ff !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-potion.empty{
+  border-style:dashed !important; border-color:rgba(214,172,96,.34) !important; font-size:12px !important; color:transparent !important;
+  background:radial-gradient(circle at 50% 42%, rgba(214,172,96,.16), rgba(20,14,34,.5) 72%) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-potion.empty::before{
+  content:"◇" !important; position:absolute !important; inset:0 !important; display:flex !important; align-items:center !important; justify-content:center !important;
+  font-size:12px !important; line-height:1 !important; color:rgba(226,188,112,.68) !important;
+}
+body.v24-battle:not(.portrait) #game #runHud .run-deck::before{
+  content:"" !important; display:inline-block !important; width:7px !important; height:7px !important; box-sizing:border-box !important;
+  border:1px solid #f0ca78 !important; transform:rotate(45deg) !important; margin-right:7px !important; flex:none !important;
+}
+
+/* VS 金标题：放大到概念图比例 */
+body.v24-battle:not(.portrait) #game #battleVsTitle.battle-vs-title.show{top:43% !important; gap:8px !important}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-name{
+  font-size:44px !important; letter-spacing:.1em !important;
+  text-shadow:0 2px 6px rgba(0,0,0,.96), 0 0 26px rgba(255,190,70,.5), 0 0 64px rgba(255,150,40,.22) !important;
+}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-mid{font-size:30px !important; color:#efc576 !important}
+body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule{width:clamp(440px, 39vw, 620px) !important}
+
+/* 敌方意图纹章：加大 + 四角包角 + 更亮的红金数字徽章 */
+body.v24-battle:not(.portrait) #game .intent{
+  width:118px !important; min-width:118px !important; max-width:132px !important; padding:9px 9px 10px !important; gap:5px !important;
+  border-radius:12px !important; border-width:1.8px !important;
+  box-shadow:0 0 0 1px rgba(8,5,14,.9), 0 12px 26px rgba(0,0,0,.58), 0 0 22px rgba(220,48,80,.28), inset 0 1px 0 rgba(255,226,150,.28), inset 0 -10px 18px rgba(12,6,20,.55) !important;
+}
+body.v24-battle:not(.portrait) #game .intent::before{
+  inset:4px !important; border-radius:8px !important; border:1px solid rgba(240,196,110,.24) !important; opacity:.92 !important;
+  background:
+    linear-gradient(#f4d084,#f4d084) left top/12px 1.4px no-repeat,
+    linear-gradient(#f4d084,#f4d084) left top/1.4px 12px no-repeat,
+    linear-gradient(#f4d084,#f4d084) right top/12px 1.4px no-repeat,
+    linear-gradient(#f4d084,#f4d084) right top/1.4px 12px no-repeat,
+    linear-gradient(#f4d084,#f4d084) left bottom/12px 1.4px no-repeat,
+    linear-gradient(#f4d084,#f4d084) left bottom/1.4px 12px no-repeat,
+    linear-gradient(#f4d084,#f4d084) right bottom/12px 1.4px no-repeat,
+    linear-gradient(#f4d084,#f4d084) right bottom/1.4px 12px no-repeat !important;
+}
+body.v24-battle:not(.portrait) #game .intent .label{font-size:13px !important; letter-spacing:.08em !important}
+body.v24-battle:not(.portrait) #game .intent .ring{
+  width:66px !important; height:66px !important; min-width:66px !important; min-height:66px !important; margin:3px 0 5px !important;
+  border-width:3px !important;
+  background:radial-gradient(circle at 50% 38%, #6a2442 0%, #3a142c 48%, #190b1c 82%) !important;
+  box-shadow:0 0 0 2px #190e12, 0 0 20px rgba(236,64,76,.5), inset 0 0 16px rgba(230,56,66,.42) !important;
+}
+body.v24-battle:not(.portrait) #game .intent .ico svg,
+body.v24-battle:not(.portrait) #game .intent .ico .ico-svg{width:40px !important; height:40px !important; stroke-width:1.95 !important}
+body.v24-battle:not(.portrait) #game .intent .num{
+  right:-16px !important; bottom:-10px !important; min-width:42px !important; height:42px !important; padding:0 6px !important;
+  border:2.5px solid #f6c975 !important; font-size:25px !important;
+  background:radial-gradient(circle at 36% 28%, #ff6d54 0%, #d2222f 55%, #7e0c1b 100%) !important;
+  box-shadow:0 4px 12px rgba(0,0,0,.7), 0 0 18px rgba(255,70,54,.68), inset 0 1px 0 rgba(255,220,190,.4) !important;
+}
+body.v24-battle:not(.portrait) #game .intent .mname{
+  margin-top:7px !important; min-width:80px !important; padding:4px 12px !important; font-size:15px !important; border-radius:6px !important;
+}
+
+/* 抽牌堆 / 弃牌堆：多层立体牌堆 + 内嵌金线角点 */
+body.v24-battle:not(.portrait) #game .bottom .pile .back{
+  border-radius:9px !important;
+  box-shadow:-3px 3px 0 #1a1230, -6px 6px 0 #0d0918, -6px 6px 0 1.5px rgba(196,152,80,.5), -9px 9px 0 #16102a, -9px 9px 0 1.5px rgba(160,120,62,.3), 0 14px 24px rgba(0,0,0,.68), inset 0 0 0 3px #120b22, inset 0 0 0 4px rgba(226,186,102,.55) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile .back::before{
+  display:block !important; content:"" !important; position:absolute !important; inset:6px !important;
+  border:1px solid rgba(232,192,110,.34) !important; border-radius:4px !important; pointer-events:none !important;
+  background:
+    radial-gradient(circle at 11px 11px, rgba(246,214,140,.85) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at calc(100% - 11px) 11px, rgba(246,214,140,.85) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 11px calc(100% - 11px), rgba(246,214,140,.85) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), rgba(246,214,140,.85) 0 1.2px, transparent 1.8px) !important;
+  box-shadow:inset 0 0 10px rgba(150,110,220,.2) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .pile .back svg{
+  width:34px !important; height:34px !important; filter:drop-shadow(0 0 10px rgba(244,200,100,.76)) !important;
+}
+
+/* 青蓝玻璃能量球：放大到概念图比例 + 内层旋涡光晕 + 能量比例液面（v3.3.1 BUG-16） */
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb{
+  left:calc(2.8% - 2px) !important; bottom:58px !important;
+  width:118px !important; height:118px !important; min-width:118px !important; min-height:118px !important;
+  border-width:4.5px !important;
+  background:
+    linear-gradient(180deg, rgba(3,8,22,.58) 0%, rgba(3,8,22,.58) calc(100% - var(--e-fill, 100%)), rgba(3,8,22,0) calc(100% - var(--e-fill, 100%) + 4%), rgba(3,8,22,0) 100%),
+    radial-gradient(circle at 31% 23%, rgba(255,255,255,.96) 0%, rgba(158,246,255,.9) 10%, rgba(44,196,236,.92) 32%, rgba(14,112,164,.96) 62%, rgba(7,50,84,.99) 100%) !important;
+  box-shadow:0 0 0 2px #191124, 0 0 0 4.5px rgba(224,184,100,.82), 0 0 38px rgba(42,204,244,.55), inset 0 0 24px rgba(4,44,72,.8), inset 0 -12px 20px rgba(0,26,48,.6), inset 0 3px 10px rgba(190,250,255,.34) !important;
+}
+/* 0 能量：熄灭为暗靛玻璃空槽，去掉亮青高光与辉光，避免“0/3 却像满槽” */
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb.zero{
+  background:
+    radial-gradient(circle at 31% 23%, rgba(148,154,190,.3) 0%, rgba(64,60,102,.82) 15%, rgba(30,26,58,.96) 46%, rgba(10,8,24,.99) 100%) !important;
+  box-shadow:0 0 0 2px #120c1e, 0 0 0 4.5px rgba(122,106,84,.55), 0 0 14px rgba(98,80,158,.22), inset 0 0 24px rgba(0,0,0,.78), inset 0 -12px 20px rgba(0,0,0,.62), inset 0 3px 10px rgba(150,148,190,.12) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb.zero::before{opacity:.32 !important}
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb.zero::after{opacity:.2 !important}
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb.zero .val{color:#b7bfd6 !important; text-shadow:0 2px 6px rgba(0,0,0,.95) !important}
+body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb.zero .cap{color:#8b95b0 !important; text-shadow:0 2px 4px #000 !important}
+body.v24-battle:not(.portrait) #game .bottom .energy::before{inset:-13px !important}
+body.v24-battle:not(.portrait) #game .bottom .energy::after{
+  left:20% !important; top:10% !important; width:30% !important; height:17% !important;
+  background:radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 70%) !important; filter:blur(2px) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom .energy .val{font-size:33px !important}
+body.v24-battle:not(.portrait) #game .bottom .energy .cap{margin-top:13px !important; font-size:15.5px !important}
+
+/* 结束回合：加大加厚 + 四角金线包角 + 铆钉微光 */
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn{
+  right:26px !important; bottom:22.6% !important; width:222px !important; min-width:222px !important; height:68px !important; min-height:68px !important;
+  border-radius:9px !important; border:2.2px solid #e8c070 !important; font-size:24px !important; letter-spacing:.16em !important;
+  background:
+    radial-gradient(circle at 8px 8px, #fff0c0 0 1.5px, transparent 2.1px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #fff0c0 0 1.5px, transparent 2.1px),
+    radial-gradient(circle at 8px calc(100% - 8px), #fff0c0 0 1.5px, transparent 2.1px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fff0c0 0 1.5px, transparent 2.1px),
+    radial-gradient(100% 90% at 50% 0%, rgba(255,224,150,.3) 0%, rgba(255,210,120,.07) 50%, rgba(255,210,120,0) 72%),
+    linear-gradient(180deg, rgba(106,75,34,.97) 0%, rgba(60,41,20,.98) 50%, rgba(34,23,12,.99) 100%) !important;
+  box-shadow:0 0 0 2px #140c07, 0 0 0 4px rgba(224,184,100,.66), 0 12px 26px rgba(0,0,0,.66), 0 0 30px rgba(255,176,60,.28), inset 0 2px 0 rgba(255,236,180,.38), inset 0 -4px 10px rgba(0,0,0,.42), inset 0 0 22px rgba(255,184,70,.17) !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn::before{
+  /* v3.4 BUG-18：旧版 theme.css 扫光伪元素锁了 width:42%/left:-70%，必须重置为四边贴合，否则内框只画左半圈 */
+  content:"" !important; display:block !important; position:absolute !important;
+  top:5px !important; right:5px !important; bottom:5px !important; left:5px !important;
+  width:auto !important; height:auto !important; min-width:0 !important; max-width:none !important;
+  transform:none !important; transition:none !important; animation:none !important;
+  pointer-events:none !important; z-index:0 !important;
+  border:1px solid rgba(248,214,130,.42) !important; border-radius:5px !important; opacity:.9 !important;
+  background:
+    linear-gradient(#f6d488,#f6d488) left top/12px 1.4px no-repeat,
+    linear-gradient(#f6d488,#f6d488) left top/1.4px 12px no-repeat,
+    linear-gradient(#f6d488,#f6d488) right top/12px 1.4px no-repeat,
+    linear-gradient(#f6d488,#f6d488) right top/1.4px 12px no-repeat,
+    linear-gradient(#f6d488,#f6d488) left bottom/12px 1.4px no-repeat,
+    linear-gradient(#f6d488,#f6d488) left bottom/1.4px 12px no-repeat,
+    linear-gradient(#f6d488,#f6d488) right bottom/12px 1.4px no-repeat,
+    linear-gradient(#f6d488,#f6d488) right bottom/1.4px 12px no-repeat !important;
+}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn::after{
+  content:"◆" !important; bottom:4px !important; font-size:9px !important; color:rgba(248,210,124,.74) !important;
+}
+
+/* 右上系统按钮：金属顶部高光 */
+body.v24-battle:not(.portrait) #soundBtn,
+body.v24-battle:not(.portrait) #settingsBtn,
+body.v24-battle:not(.portrait) #exitBtn,
+body.v24-battle:not(.portrait) #fxPresetBtn,
+body.v24-battle:not(.portrait) #battleLog{
+  border-radius:9px !important;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255,214,140,.2) 0%, rgba(255,214,140,0) 55%),
+    linear-gradient(180deg, rgba(58,41,26,.95) 0%, rgba(34,24,18,.97) 52%, rgba(22,15,13,.98) 100%) !important;
+  box-shadow:0 0 0 1px rgba(10,6,12,.95), inset 0 1px 0 rgba(255,228,166,.3), inset 0 0 12px rgba(255,180,70,.07), 0 6px 16px rgba(0,0,0,.5) !important;
+}
+
+/* 手牌：悬停抬升 + 选中时背景/其他牌轻微压暗突出当前牌 */
+body.v24-battle:not(.portrait) #game:has(#handArea .card.selected) .stage .shade{background-color:rgba(5,3,14,.34) !important}
+body.v24-battle:not(.portrait) #game #handArea .card.hover,
+body.v24-battle:not(.portrait) #game #handArea .card:hover{translate:0 -3vh !important}
+body.v24-battle:not(.portrait) #game:has(#handArea .card.selected) #handArea .card:not(.selected):not(:hover){
+  filter:drop-shadow(0 16px 22px rgba(0,0,0,.6)) brightness(.78) saturate(.86) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .art::after{
+  height:30% !important;
+  background:linear-gradient(180deg, rgba(27,19,46,0) 0%, rgba(27,19,46,.42) 55%, #1b132e 100%) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .type{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 2px 6px rgba(0,0,0,.5) !important;
+}
+
+/* 卡面文字：名称/效果放大到概念图字阶，效果区加高避免长描述被裁 */
+body.v24-battle:not(.portrait) #game #handArea .card .name{
+  top:49.2% !important; height:28px !important; min-height:28px !important; max-height:28px !important; line-height:28px !important;
+  font-size:23px !important; letter-spacing:.05em !important;
+  text-shadow:0 2px 5px #000, 0 0 12px rgba(255,200,90,.28), 0 1px 0 rgba(60,30,0,.9) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .desc{
+  top:58.6% !important; height:25.6% !important; font-size:16px !important; line-height:1.28 !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in{font-size:16px !important; line-height:1.28 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:17px !important; line-height:1.2 !important}
+
+/* 底部关键词胶囊居中（概念图同款），右下圆形纹章徽章 */
+body.v24-battle:not(.portrait) #game #handArea .card .tag{
+  left:0 !important; right:0 !important; margin-left:auto !important; margin-right:auto !important;
+  width:max-content !important; max-width:none !important; bottom:3.8% !important;
+  height:22px !important; min-height:22px !important; padding:0 11px !important; font-size:12.5px !important; letter-spacing:.05em !important;
+  background:linear-gradient(180deg, rgba(48,35,74,.96), rgba(22,15,38,.98)) !important;
+  border-color:rgba(232,194,112,.72) !important;
+  box-shadow:inset 0 1px 0 rgba(255,228,160,.18), 0 2px 6px rgba(0,0,0,.4) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem{
+  right:12.2% !important; bottom:3.9% !important;
+  width:26px !important; height:26px !important; min-width:26px !important; min-height:26px !important;
+  border:1px solid rgba(226,188,106,.62) !important; border-radius:50% !important;
+  background:radial-gradient(circle at 38% 30%, rgba(74,56,112,.96) 0%, rgba(26,17,44,.98) 72%) !important;
+  box-shadow:0 0 0 2px rgba(12,8,22,.8), inset 0 1px 0 rgba(255,228,166,.22), 0 2px 8px rgba(0,0,0,.45) !important;
+}
+body.v24-battle:not(.portrait) #game #handArea .card .card-emblem svg{width:15px !important; height:15px !important; stroke-width:1.9 !important}
+
+@media (max-width:1499px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #game #handArea .card .name,
+  body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:20.5px !important; top:48.4% !important; height:26px !important; min-height:26px !important; max-height:26px !important; line-height:26px !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc{
+    top:58.8% !important; height:28% !important; font-size:15px !important; line-height:1.24 !important;
+  }
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in{
+    font-size:15px !important; line-height:1.24 !important;
+  }
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:15.5px !important; line-height:1.2 !important}
+  body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn{bottom:22.2% !important}
+  body.v24-battle:not(.portrait) #game .bottom .energy#energyOrb{width:108px !important; height:108px !important; min-width:108px !important; min-height:108px !important; bottom:56px !important}
+  body.v24-battle:not(.portrait) #game .bottom .energy .val{font-size:30px !important}
+  body.v24-battle:not(.portrait) #game #battleVsTitle .vs-name{font-size:38px !important}
+  body.v24-battle:not(.portrait) #game #battleVsTitle .vs-mid{font-size:26px !important}
+  body.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule{width:clamp(380px, 37vw, 520px) !important}
+}
+
+/* ==========================================================================
+   五、设置弹窗 —— 商业级暗黑哥特鎏金 UI（四标签）
+   ========================================================================== */
+#settings.overlay{
+  background:
+    radial-gradient(60% 62% at 50% 46%,rgba(22,16,48,.62),rgba(4,3,12,.84) 86%),
+    rgba(4,3,12,.66);
+  -webkit-backdrop-filter:blur(7px) saturate(.86);
+  backdrop-filter:blur(7px) saturate(.86);
+}
+#settings .settings-box{
+  position:relative;
+  width:min(94vw,1180px);
+  height:min(86vh,760px);
+  max-height:86vh;
+  margin:0;
+  padding:1.9vh 2.1vw 0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  text-align:left;
+  border-radius:14px;
+  border:1px solid rgba(231,188,104,.62);
+  color:#efe2c8;
+  background:
+    linear-gradient(180deg,rgba(255,238,194,.08) 0%,rgba(255,238,194,0) 16%),
+    radial-gradient(86% 120% at 10% 0%,rgba(104,76,190,.24),transparent 58%),
+    radial-gradient(70% 90% at 92% 100%,rgba(112,58,126,.16),transparent 62%),
+    linear-gradient(158deg,rgba(27,21,58,.98),rgba(10,8,25,.985) 64%,rgba(7,5,18,.99));
+  box-shadow:
+    0 0 0 1px rgba(4,3,12,.96),
+    0 0 0 4px rgba(137,98,42,.24),
+    0 30px 80px rgba(0,0,0,.74),
+    inset 0 1px 0 rgba(255,240,200,.18),
+    inset 0 -22px 46px rgba(0,0,0,.34),
+    inset 0 0 64px rgba(66,42,136,.26);
+  animation:v33SetIn .24s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes v33SetIn{from{opacity:.72;transform:scale(.955) translateY(6px)}to{opacity:1;transform:none}}
+#settings .settings-box::before{
+  content:'';position:absolute;inset:5px;border-radius:10px;pointer-events:none;z-index:0;
+  border:1px solid rgba(231,188,104,.18);
+  background:
+    var(--corner-flourish) left top/34px 34px no-repeat,
+    var(--corner-flourish) right top/34px 34px no-repeat,
+    var(--corner-flourish) left bottom/34px 34px no-repeat,
+    var(--corner-flourish) right bottom/34px 34px no-repeat;
+  opacity:.9;
+}
+#settings .settings-box > *{position:relative;z-index:1}
+#settings .settings-box h2{
+  margin:.35vh 0 .25vh;
+  text-align:center;
+  font-family:var(--font-display);
+  font-size:max(16px,2.55vh);
+  font-weight:800;
+  letter-spacing:.42em;
+  padding-left:.42em;
+  color:#ffeec2;
+  text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 22px rgba(240,200,110,.45);
+}
+#settings .settings-box h2::before,
+#settings .settings-box h2::after{
+  content:'';display:inline-block;vertical-align:middle;
+  width:4.6vw;height:1px;margin:0 1.2vw 4px;
+  background:linear-gradient(90deg,transparent,rgba(231,188,104,.72));
+}
+#settings .settings-box h2::after{background:linear-gradient(90deg,rgba(231,188,104,.72),transparent)}
+#settings .settings-box .overlay-sub{
+  margin:0 0 1.1vh;
+  text-align:center;
+  font-size:max(12px,1.16vh);
+  letter-spacing:.1em;
+  color:#aaa0c8;
+}
+#settings .settings-box .v33-set-head-actions{
+  position:absolute;
+  right:1.5vw;top:1.5vh;
+  display:flex;align-items:center;gap:8px;
+  z-index:6;
+}
+#settings .v33-set-x{
+  width:3.2vh;height:3.2vh;min-width:30px;min-height:30px;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border-radius:50%;cursor:pointer;
+  font-family:var(--font-ui);font-size:max(15px,1.7vh);line-height:1;
+  color:#d8c8ea;
+  background:rgba(20,15,42,.72);
+  border:1px solid rgba(160,144,200,.36);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.08);
+  transition:border-color .15s,color .15s,box-shadow .15s,background .15s;
+}
+#settings .v33-set-x:hover{
+  color:#fff2d0;border-color:var(--gold-3,#d5a34a);
+  background:rgba(64,44,30,.72);
+  box-shadow:0 0 12px rgba(240,200,120,.26),inset 0 1px 0 rgba(255,240,200,.16);
+}
+#settings .settings-box .v33-set-head-actions #settingsExit{
+  margin:0;padding:.42vh 1.15vw;min-height:30px;
+  font-family:var(--font-ui);font-size:max(12px,1.14vh);font-weight:700;letter-spacing:.08em;
+  border-radius:999px;color:#e9d9ba;white-space:nowrap;
+  background:rgba(22,17,46,.76);
+  border:1px solid rgba(160,144,200,.34);
+  box-shadow:none;
+}
+#settings .settings-box .v33-set-head-actions #settingsExit:hover{border-color:var(--gold-3,#d5a34a);color:#fff2d0;box-shadow:0 0 12px rgba(240,200,120,.22)}
+#settings .settings-box .v33-set-head-actions #settingsExit[hidden]{display:none !important}
+
+/* 四标签 */
+#settings #v31SetTabs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  margin:.2vh 0 0;
+  padding:0 .2vw;
+  border-bottom:1px solid rgba(231,188,104,.24);
+}
+#settings .v31-set-tab{
+  position:relative;
+  display:inline-flex;align-items:center;justify-content:center;gap:.62em;
+  min-height:5.4vh;
+  padding:.8vh .8vw;
+  border-radius:7px 7px 0 0;
+  border:1px solid rgba(126,116,164,.28);
+  border-bottom:0;
+  cursor:pointer;
+  font-family:var(--font-display);
+  font-size:max(13px,1.48vh);
+  font-weight:700;
+  letter-spacing:.18em;
+  color:#9d95bb;
+  background:linear-gradient(180deg,rgba(30,24,58,.62),rgba(10,8,24,.78));
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.05);
+  transition:background .18s,color .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+#settings .v31-set-tab::before{
+  content:'';width:1.95vh;height:1.95vh;min-width:16px;min-height:16px;flex:none;
+  background:currentColor;
+  -webkit-mask:var(--v33-tab-ico,none) center/contain no-repeat;
+  mask:var(--v33-tab-ico,none) center/contain no-repeat;
+  opacity:.85;
+}
+#settings .v31-set-tab[data-set-tab="graphics"]{
+  --v33-tab-ico:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.5'/%3E%3Cpath d='M4 17l5-4 4 3 3-2 4 3'/%3E%3C/svg%3E");
+}
+#settings .v31-set-tab[data-set-tab="audio"]{
+  --v33-tab-ico:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='16.5' cy='16' r='2.5'/%3E%3C/svg%3E");
+}
+#settings .v31-set-tab[data-set-tab="aux"]{
+  --v33-tab-ico:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='2.6'/%3E%3C/svg%3E");
+}
+#settings .v31-set-tab[data-set-tab="adv"]{
+  --v33-tab-ico:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 2.5v2.6M12 18.9v2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.8 19.2l1.9-1.9M17.3 6.7l1.9-1.9'/%3E%3C/svg%3E");
+}
+#settings .v31-set-tab:hover{color:#f3e3bc;border-color:rgba(231,188,104,.55)}
+#settings .v31-set-tab.on{
+  color:#fff1cc;
+  border-color:rgba(231,188,104,.8);
+  background:
+    radial-gradient(80% 100% at 50% 100%,rgba(255,196,96,.22),transparent 72%),
+    linear-gradient(180deg,rgba(102,72,36,.56),rgba(26,19,13,.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255,240,200,.24),
+    inset 0 -14px 20px -14px rgba(255,196,96,.82),
+    0 0 18px rgba(240,180,90,.22);
+  transform:translateY(-2px);
+}
+#settings .v31-set-tab.on::after{
+  content:'';position:absolute;left:16%;right:16%;bottom:0;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--gold-1,#fff0c4),transparent);
+  box-shadow:0 0 10px rgba(255,230,170,.85);
+}
+#settings .v31-set-tab.on::before{opacity:1;filter:drop-shadow(0 0 6px rgba(255,222,140,.65))}
+
+/* 内容滚动区 */
+#settings .settings-box .set-rows{
+  display:block;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  margin:0;
+  padding:1.45vh 1.01vw 1.2vh .95vw;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(201,164,92,.55) rgba(10,8,22,.5);
+}
+#settings .settings-box .set-rows::-webkit-scrollbar{width:7px}
+#settings .settings-box .set-rows::-webkit-scrollbar-thumb{background:rgba(201,164,92,.42);border-radius:4px}
+#settings .settings-box .set-rows::-webkit-scrollbar-track{background:rgba(10,8,22,.4)}
+#settings #v26SetBlock{display:block !important;padding:0 !important;border:0 !important;background:transparent !important;margin:0 !important}
+#settings #v31SetPanes{display:flex;flex-direction:column;gap:0}
+#settings .v31-set-pane{
+  display:flex;flex-direction:column;gap:1.22vh;
+  padding:0 .18vw .2vh;
+  animation:v33PaneIn .2s ease-out both;
+}
+@keyframes v33PaneIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#settings .v31-set-pane[hidden]{display:none !important}
+#settings .v31-set-desc{
+  margin:.2vh 0 0;
+  font-size:max(12px,1.08vh);
+  line-height:1.5;
+  color:#998fba;
+  letter-spacing:.02em;
+}
+#settings .v31-set-pane > .v31-set-desc:first-child{margin-top:0}
+
+/* 行卡片通用样式 */
+#settings .v31-set-pane .v26-row,
+#settings .v31-set-pane .set-row{
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.55vh .85vw;
+  margin:0;
+  padding:1vh 1.05vw;
+  border-radius:8px;
+  border:1px solid rgba(170,156,214,.15);
+  background:
+    linear-gradient(180deg,rgba(255,240,200,.035),transparent 40%),
+    linear-gradient(160deg,rgba(56,44,104,.26),rgba(14,11,34,.5));
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.06),inset 0 0 22px rgba(0,0,0,.18);
+  font-size:max(12px,1.26vh);
+  color:#efe2c8;
+}
+#settings .v31-set-pane .v26-row.v33-theme-row{
+  display:block;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+#settings .v31-set-pane .v26-label,
+#settings .v31-set-pane .set-row > label:first-child{
+  flex:0 0 7.4em;
+  min-width:7.4em;
+  margin:0;
+  font-family:var(--font-display);
+  font-size:max(14px,1.5vh);
+  font-weight:700;
+  letter-spacing:.08em;
+  color:var(--gold-2,#f2d48e);
+  text-shadow:0 1px 2px rgba(0,0,0,.6);
+}
+#settings .v31-set-pane .v26-row.v33-theme-row > .v26-label{
+  display:block;
+  flex:none;
+  margin:0 0 .75vh 2px;
+  font-size:max(12px,1.28vh);
+  letter-spacing:.14em;
+  color:#dfc38b;
+}
+#settings .v31-set-pane .v26-note,
+#settings .v31-set-pane .set-note{
+  flex:1 1 100%;
+  margin:0;
+  font-size:max(12px,1.05vh);
+  line-height:1.45;
+  color:#968cb8;
+}
+#settings .v31-set-pane .v26-row.v33-hide-note > .v26-note,
+#settings .v31-set-pane .v26-row.v33-hide-note > .set-note{display:none}
+#settings .v31-set-pane .v26-row.v33-hide-note > .v33-inline-hc{
+  margin-left:auto;
+  min-height:36px;
+  padding:.36vh 1.05vw .36vh 2.8em;
+  font-size:max(12px,1.16vh);
+  white-space:nowrap;
+}
+#settings .v31-set-pane .v26-row > .v26-label + .v26-seg-row,
+#settings .v31-set-pane .v26-row > .v26-label + .seg-opts{
+  flex:0 1 auto;
+  justify-content:flex-start;
+}
+
+/* 分段选择器：金属槽 + 金色指示 */
+#settings .settings-box .v26-seg-row,
+#settings .settings-box .seg-opts{
+  display:inline-flex;
+  flex-wrap:wrap;
+  gap:3px;
+  padding:3px;
+  border-radius:7px;
+  background:linear-gradient(180deg,rgba(8,6,20,.72),rgba(22,17,44,.66));
+  border:1px solid rgba(146,132,186,.24);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.5);
+}
+#settings .settings-box .v26-seg,
+#settings .settings-box .seg-opt{
+  min-height:3.2vh;
+  padding:.36vh 1.15vw;
+  border-radius:5px;
+  border:1px solid transparent;
+  cursor:pointer;
+  font-family:var(--font-ui);
+  font-size:max(12px,1.2vh);
+  font-weight:700;
+  letter-spacing:.06em;
+  color:#b7add4;
+  background:transparent;
+  box-shadow:none;
+  transition:background .16s,color .16s,border-color .16s,box-shadow .16s;
+}
+#settings .settings-box .v26-seg:hover,
+#settings .settings-box .seg-opt:hover{color:#fff0cc;border-color:rgba(231,188,104,.4)}
+#settings .settings-box .v26-seg.on,
+#settings .settings-box .seg-opt.on{
+  color:#2a1a06;
+  border-color:#fff0c4;
+  background:linear-gradient(180deg,#fff0c4 0%,#e9bf6d 58%,#c08c34 100%);
+  box-shadow:0 0 12px rgba(240,207,122,.34),inset 0 1px 0 rgba(255,255,242,.68);
+}
+
+/* 开关：光晕滑动开关样式 */
+#settings .settings-box .v26-toggle,
+#settings .settings-box .set-toggle{
+  position:relative;
+  min-height:44px;
+  padding:.42vh 1.15vw .42vh 2.95em;
+  border-radius:999px;
+  cursor:pointer;
+  font-family:var(--font-ui);
+  font-size:max(12px,1.16vh);
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:.04em;
+  color:#cfc4e6;
+  background:linear-gradient(180deg,rgba(20,15,42,.82),rgba(10,8,24,.86));
+  border:1px solid rgba(150,136,190,.32);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.06),inset 0 2px 5px rgba(0,0,0,.36);
+  transition:border-color .16s,color .16s,box-shadow .16s,background .16s;
+}
+#settings .settings-box .v26-toggle::before,
+#settings .settings-box .set-toggle::before{
+  content:'';position:absolute;left:4px;top:50%;width:1.7vh;height:1.7vh;min-width:14px;min-height:14px;
+  transform:translateY(-50%);border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#9b91ba,#4f466b 70%);
+  box-shadow:0 1px 3px rgba(0,0,0,.55);
+  transition:background .16s,box-shadow .16s,transform .16s;
+}
+#settings .settings-box .v26-toggle.on,
+#settings .settings-box .set-toggle.on{
+  color:#fff3d4;
+  border-color:rgba(231,188,104,.72);
+  background:linear-gradient(180deg,rgba(96,68,36,.6),rgba(32,23,14,.72));
+  box-shadow:0 0 14px rgba(240,190,100,.24),inset 0 1px 0 rgba(255,240,200,.16);
+}
+#settings .settings-box .v26-toggle.on::before,
+#settings .settings-box .set-toggle.on::before{
+  background:radial-gradient(circle at 36% 30%,#fffbe8,#ffdf9c 42%,#d49a3c 100%);
+  box-shadow:0 0 10px rgba(255,216,132,.75),0 1px 3px rgba(0,0,0,.5);
+}
+#settings .settings-box .v26-toggle:hover,
+#settings .settings-box .set-toggle:hover{border-color:rgba(255,228,166,.78)}
+
+/* 主题三卡：缩略图 + 色板 + 解锁注记 */
+#settings .v26-theme-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.85vw;
+}
+#settings .v26-theme-opt{
+  position:relative;
+  display:block;
+  height:12.6vh;
+  min-height:90px;
+  padding:0;
+  border-radius:9px;
+  overflow:hidden;
+  cursor:pointer;
+  text-align:left;
+  border:1.5px solid rgba(150,136,190,.3);
+  background:#120e28;
+  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 0 0 1px rgba(5,4,12,.7);
+  transition:transform .18s ease,border-color .18s,box-shadow .18s;
+}
+#settings .v26-theme-opt::before{
+  content:'';position:absolute;inset:0 0 34% 0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(8,6,20,.14),rgba(8,6,20,.22) 55%,rgba(10,8,24,.96) 100%),
+    url("../../assets/bg_hall_v33.jpg") center 42%/cover no-repeat;
+  transition:transform .35s cubic-bezier(.2,.8,.3,1);
+}
+#settings .v26-theme-opt[data-theme-id="frost"]::before{
+  background:
+    linear-gradient(180deg,rgba(22,66,116,.22),rgba(8,24,46,.22) 52%,rgba(7,16,28,.96) 100%),
+    url("../../assets/story/act2_eternal_night.jpg") center 38%/cover no-repeat;
+  filter:brightness(1.28) saturate(1.15);
+}
+#settings .v26-theme-opt[data-theme-id="emberdusk"]::before{
+  background:
+    linear-gradient(180deg,rgba(96,44,16,.16),rgba(46,22,10,.2) 52%,rgba(22,10,6,.96) 100%),
+    url("../../assets/story/act1_ember_cloister.jpg") center 38%/cover no-repeat;
+  filter:brightness(1.16) saturate(1.1);
+}
+#settings .v26-theme-opt::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,rgba(255,246,214,.12),transparent 36%);
+  opacity:.55;
+}
+#settings .v26-theme-opt:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(231,188,104,.72);box-shadow:0 12px 22px rgba(0,0,0,.5),0 0 16px rgba(240,200,120,.2)}
+#settings .v26-theme-opt:hover:not(:disabled)::before{transform:scale(1.04)}
+#settings .v26-theme-opt.on{
+  border-color:#fff0c4;
+  box-shadow:0 0 0 1px rgba(231,188,104,.55),0 0 22px rgba(240,200,120,.32),inset 0 0 0 1px rgba(255,240,200,.2),0 10px 20px rgba(0,0,0,.48);
+}
+#settings .v26-theme-opt.locked{opacity:.88;cursor:not-allowed;border-style:solid;filter:saturate(.82)}
+#settings .v26-theme-opt.locked::before{filter:brightness(1.06) saturate(.86)}
+#settings .v26-theme-opt .v26-theme-swatch{
+  position:absolute;left:9px;top:9px;z-index:2;
+  width:2.5vh;height:2.5vh;min-width:22px;min-height:22px;
+  border-radius:50%;
+  border:1px solid rgba(255,240,200,.55);
+  box-shadow:0 2px 6px rgba(0,0,0,.55),inset 0 0 8px rgba(0,0,0,.35);
+  font-size:max(10px,.9em);
+}
+#settings .v26-theme-opt.locked .v26-theme-swatch::after{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:
+    linear-gradient(45deg,transparent 43%,rgba(255,240,220,.86) 46% 54%,transparent 57%),
+    linear-gradient(-45deg,transparent 43%,rgba(255,240,220,.86) 46% 54%,transparent 57%);
+}
+#settings .v26-theme-copy{
+  position:absolute;left:11px;right:11px;bottom:8px;z-index:2;
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+#settings .v26-theme-copy b{
+  font-family:var(--font-display);
+  font-size:max(12px,1.32vh);
+  letter-spacing:.05em;
+  color:#fff2d2;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#settings .v26-theme-opt.on .v26-theme-copy b::after{
+  content:'✓';margin-left:.5em;color:#ffe39a;font-family:var(--font-ui);font-weight:900;
+}
+#settings .v26-theme-copy em{
+  display:none;
+}
+#settings .v26-theme-copy i{
+  display:block;
+  font-style:normal;
+  font-size:max(12px,1.0vh);
+  line-height:1.25;
+  color:#d8b877;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+#settings .v26-theme-opt.on .v26-theme-copy i{color:#b7e3d8}
+
+/* 自定义细节折叠卡 */
+#settings .v31-fold{
+  border:1px solid rgba(170,156,214,.16);
+  border-radius:8px;
+  background:linear-gradient(180deg,rgba(44,34,86,.22),rgba(12,10,30,.46));
+  padding:0 1vw;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.05);
+}
+#settings .v31-fold > summary{
+  position:relative;
+  list-style:none;
+  display:flex;align-items:center;gap:8px;
+  padding:1vh 2px;
+  cursor:pointer;
+  font-family:var(--font-display);
+  font-size:max(12px,1.24vh);
+  font-weight:700;
+  letter-spacing:.08em;
+  color:#e6ca94;
+}
+#settings .v31-fold > summary::-webkit-details-marker{display:none}
+#settings .v31-fold > summary::before{
+  content:'';width:7px;height:7px;flex:none;transform:rotate(45deg);
+  border-right:1.5px solid #e2bf78;border-bottom:1.5px solid #e2bf78;
+  transition:transform .18s ease;
+  margin-left:2px;
+}
+#settings .v31-fold[open] > summary::before{transform:rotate(225deg) translate(-1px,-1px)}
+#settings .v31-fold[open]{padding-bottom:9px}
+#settings .v31-fold[open] > summary{margin-bottom:6px;border-bottom:1px dashed rgba(201,164,92,.2)}
+#settings .v31-fold > .v26-row,
+#settings .v31-fold > .set-row{
+  margin-top:.6vh;
+  padding:.85vh .95vw;
+  background:rgba(10,8,24,.34);
+  border-color:rgba(170,156,214,.12);
+}
+#settings .v31-fold > .v26-row.v33-hidden-dup{display:none !important}
+#settings .v31-fold > .v26-toggles{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.6vh .55vw;
+  padding:.9vh .95vw;
+}
+#settings .v31-fold .v26-toggles > .v26-label{flex:1 1 100%;margin-bottom:2px}
+#settings .v31-fold .v26-toggles > .v26-toggle{font-size:max(12px,1.08vh);padding:.36vh .85vw .36vh 2.4em}
+#settings .v31-fold .v26-toggles > .v26-note{flex:1 1 100%}
+
+/* 辅助页：键位折叠 */
+#settings .v26-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55vh .6vw;flex:1 1 100%;min-width:0}
+#settings .v26-key-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:.5em;
+  padding:.46vh .7vw;border-radius:6px;cursor:pointer;
+  font-family:var(--font-ui);font-size:max(12px,1.08vh);color:#e3d6bf;
+  background:rgba(12,9,28,.6);border:1px solid rgba(170,156,214,.16);
+}
+#settings .v26-key-btn:hover{border-color:rgba(231,188,104,.6)}
+#settings .v26-key-btn kbd{
+  font-family:var(--font-ui);font-size:max(12px,1.02vh);
+  padding:.16em .55em;border-radius:4px;
+  background:#0b091b;border:1px solid rgba(231,188,104,.48);color:#ffe9a8;white-space:nowrap;
+}
+#settings .v26-key-btn.capturing{border-color:#ffeec2;box-shadow:0 0 0 1px #ffeec2,0 0 12px rgba(240,207,122,.45)}
+#settings .v26-key-foot{display:flex;align-items:center;justify-content:space-between;gap:.8vw;flex-wrap:wrap;flex:1 1 100%;margin-top:.4vh}
+#settings .v26-reset-btn{
+  font-family:var(--font-ui);font-size:max(12px,1.05vh);padding:.34vh 1vw;border-radius:5px;cursor:pointer;
+  color:#e9d8b4;background:rgba(62,44,26,.5);border:1px solid rgba(231,188,104,.42);
+}
+#settings .v26-reset-btn:hover{border-color:#ffe4a6;color:#fff2d0}
+
+/* 画面页：主常驻行间距与折叠 */
+#settings #v31SetPane-graphics > .v31-fold{margin-top:.2vh}
+#settings #v31SetPane-graphics .v31-row-inline{gap:.6vh .8vw}
+
+/* 画面页：5 个体验反馈芯片（三列网格，开启态点亮） */
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.72vh .72vw;
+  align-items:stretch;
+  padding:1.05vh 1.05vw;
+  border-radius:8px;
+  border:1px solid rgba(170,156,214,.16);
+  background:
+    linear-gradient(180deg,rgba(255,240,200,.035),transparent 42%),
+    linear-gradient(160deg,rgba(56,44,104,.24),rgba(14,11,34,.48));
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.05),inset 0 0 22px rgba(0,0,0,.16);
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-label{
+  grid-column:1 / -1;
+  flex:none;
+  margin:0 0 .1vh 2px;
+  font-size:max(12px,1.28vh);
+  letter-spacing:.14em;
+  color:#dfc38b;
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-toggle{
+  position:relative;
+  width:100%;
+  min-height:4.25vh;
+  padding:.55vh .72vw .55vh 2.15em;
+  display:flex;align-items:center;justify-content:flex-start;
+  border-radius:7px;
+  text-align:left;
+  font-family:var(--font-ui);
+  font-size:max(12px,1.12vh);
+  font-weight:700;
+  letter-spacing:.03em;
+  color:#b3a9d0;
+  background:linear-gradient(180deg,rgba(22,17,48,.7),rgba(10,8,24,.84));
+  border:1px solid rgba(146,132,186,.24);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.045),inset 0 2px 6px rgba(0,0,0,.34);
+  transition:border-color .16s,color .16s,background .16s,box-shadow .16s;
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-toggle::before{
+  content:'';position:absolute;left:11px;top:50%;
+  width:8px;height:8px;min-width:0;min-height:0;
+  transform:translateY(-50%) rotate(45deg);
+  border-radius:1.5px;
+  background:rgba(150,136,190,.4);
+  border:1px solid rgba(190,176,226,.32);
+  box-shadow:none;
+  transition:background .16s,border-color .16s,box-shadow .16s;
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-toggle:hover{
+  color:#f6e7c4;
+  border-color:rgba(231,188,104,.55);
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-toggle.on{
+  color:#fff2d2;
+  border-color:rgba(231,188,104,.72);
+  background:linear-gradient(180deg,rgba(94,63,32,.5),rgba(30,20,15,.8));
+  box-shadow:
+    0 0 14px rgba(240,190,100,.2),
+    inset 0 1px 0 rgba(255,240,200,.16),
+    inset 0 -9px 14px -10px rgba(255,196,96,.62);
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-toggle.on::before{
+  background:radial-gradient(circle at 35% 30%,#fffbe8,#ffdf9c 45%,#d49a3c 100%);
+  border-color:#fff0c4;
+  box-shadow:0 0 10px rgba(255,216,132,.85);
+}
+#settings #v31SetPane-graphics > .v31-fx-row#v31FxRow > .v26-note{
+  grid-column:1 / -1;
+  margin:0;
+  font-size:max(12px,1.02vh);
+  line-height:1.4;
+  color:#8f85b0;
+}
+
+/* 音频页：开关双卡 + 立体滑块 */
+#settings #v31SetPane-audio{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.2vh 1vw;
+  align-content:start;
+}
+#settings #v31SetPane-audio > .v33-audio-slider,
+#settings #v31SetPane-audio > .v33-audio-desc{grid-column:1 / -1}
+#settings #v31SetPane-audio > .v33-audio-desc{margin-top:-.2vh}
+#settings #v31SetPane-audio .set-row input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  flex:1 1 200px;min-width:140px;height:3.1vh;
+  background:transparent;cursor:pointer;
+  --p:50%;
+}
+#settings #v31SetPane-audio .set-row input[type=range]::-webkit-slider-runnable-track{
+  height:7px;border-radius:6px;
+  background:
+    linear-gradient(90deg,rgba(255,232,176,.95) 0%,rgba(231,178,88,.95) var(--p),rgba(16,12,34,.92) var(--p),rgba(16,12,34,.92) 100%);
+  border:1px solid rgba(231,188,104,.42);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 8px rgba(240,200,120,.16);
+}
+#settings #v31SetPane-audio .set-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:18px;height:18px;margin-top:-6.5px;border-radius:50%;
+  background:radial-gradient(circle at 36% 28%,#fffdf0,#ffe3a0 38%,#c88f36 100%);
+  border:1px solid #fff2cc;
+  box-shadow:0 0 0 2px rgba(20,14,34,.9),0 0 12px rgba(255,210,120,.72),0 2px 4px rgba(0,0,0,.55);
+}
+#settings #v31SetPane-audio .set-row input[type=range]::-moz-range-track{
+  height:7px;border-radius:6px;background:rgba(16,12,34,.92);border:1px solid rgba(231,188,104,.42);
+}
+#settings #v31SetPane-audio .set-row input[type=range]::-moz-range-progress{height:7px;border-radius:6px;background:linear-gradient(90deg,#ffe8b0,#d9a34a)}
+#settings #v31SetPane-audio .set-row input[type=range]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 36% 28%,#fffdf0,#ffe3a0 38%,#c88f36 100%);
+  border:1px solid #fff2cc;box-shadow:0 0 10px rgba(255,210,120,.7);
+}
+#settings #v31SetPane-audio .set-val{
+  flex:0 0 auto;min-width:48px;text-align:center;
+  padding:.28vh .5vw;border-radius:999px;
+  font-size:max(12px,1.12vh);font-weight:800;font-variant-numeric:tabular-nums;
+  color:#ffe9b8;background:rgba(20,15,42,.72);border:1px solid rgba(231,188,104,.38);
+}
+
+/* 辅助页：双列卡片 */
+#settings #v31SetPane-aux{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.2vh 1vw;
+  align-content:start;
+}
+#settings #v31SetPane-aux > .v31-set-desc{display:none}
+#settings #v31SetPane-aux > .v30-set-story,
+#settings #v31SetPane-aux > #v31KeyFold{grid-column:1 / -1}
+#settings #v31SetPane-aux > .v30-set-story{
+  display:flex;flex-wrap:wrap;align-items:center;gap:.7vh .85vw;
+  padding:1.1vh 1.1vw;
+}
+#settings #v31SetPane-aux > .v30-set-story > label{flex:0 0 8.2em;min-width:8.2em}
+#settings #v31SetPane-aux > .v30-set-story > .seg-opts{flex:0 1 auto}
+#settings #v31SetPane-aux > .v30-set-story > #v30SkipRead{flex:0 1 auto;margin-left:auto}
+#settings #v31SetPane-aux > .v30-set-story > .set-note{flex:1 1 100%}
+#settings #v31SetPane-aux > .set-row:not(.v30-set-story){
+  flex-direction:column;align-items:flex-start;gap:.72vh;
+  min-height:13.2vh;
+  padding:1.15vh 1.05vw;
+}
+#settings #v31SetPane-aux > .set-row:not(.v30-set-story) > label:first-child{
+  flex:none;font-family:var(--font-display);font-size:max(14px,1.5vh);
+  color:#e8cc92;letter-spacing:.08em;
+}
+#settings #v31SetPane-aux > .set-row:not(.v30-set-story) .set-note{margin-top:auto}
+
+/* 高级页：语言 / 缩放卡片 + 维护与调试隔离卡 */
+#settings #v31SetPane-adv{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.2vh 1vw;
+  align-content:start;
+}
+#settings #v31SetPane-adv > .v31-set-desc{grid-column:1 / -1;margin:0}
+#settings #v31SetPane-adv > .set-row{min-height:11.2vh;flex-direction:column;align-items:flex-start;gap:.72vh}
+#settings #v31SetPane-adv > .set-row > label:first-child{flex:none}
+#settings #v31SetPane-adv > .set-row .set-note{margin-top:auto}
+#settings .v33-adv-tools{
+  grid-column:1 / -1;
+  padding:1.2vh 1.1vw;
+  border-radius:9px;
+  border:1px solid rgba(170,156,214,.18);
+  background:linear-gradient(160deg,rgba(20,15,44,.68),rgba(8,6,22,.82));
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.06);
+}
+#settings .v33-adv-tools h3{
+  margin:0 0 .9vh;
+  font-family:var(--font-display);
+  font-size:max(12px,1.28vh);
+  font-weight:700;
+  letter-spacing:.14em;
+  color:#dfc38b;
+}
+#settings .v33-adv-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75vw}
+#settings .v33-adv-btn{
+  min-height:4.6vh;
+  padding:.6vh .7vw;border-radius:7px;cursor:pointer;
+  font-family:var(--font-ui);font-size:max(12px,1.14vh);font-weight:700;letter-spacing:.04em;
+  color:#e6d8c0;background:linear-gradient(180deg,rgba(46,36,88,.62),rgba(16,12,36,.82));
+  border:1px solid rgba(170,156,214,.28);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.07);
+  transition:border-color .15s,color .15s,background .15s,box-shadow .15s;
+}
+#settings .v33-adv-btn:hover{border-color:rgba(231,188,104,.7);color:#fff2d0;box-shadow:0 0 14px rgba(240,190,100,.18)}
+#settings .v33-adv-btn.danger{
+  color:#ffb4a4;border-color:rgba(200,78,62,.58);
+  background:linear-gradient(180deg,rgba(78,28,24,.56),rgba(28,11,12,.82));
+}
+#settings .v33-adv-btn.danger:hover{border-color:#ff8d76;color:#ffe4dc;box-shadow:0 0 14px rgba(220,80,64,.28)}
+#settings .v33-adv-btn.danger.confirm{
+  color:#fff1e6;border-color:#ff9b82;
+  background:linear-gradient(180deg,rgba(128,42,30,.78),rgba(52,16,12,.9));
+  box-shadow:0 0 16px rgba(255,110,80,.38),inset 0 1px 0 rgba(255,240,200,.16);
+}
+#settings .v33-adv-msg{
+  margin:.8vh 0 0;min-height:1.7vh;
+  font-size:max(12px,1.06vh);line-height:1.45;color:#9fb7b2;
+}
+#settings .v33-adv-msg.warn{color:#ffb093}
+#settings .v33-debug-info{
+  margin-top:.8vh;padding:.75vh .85vw;border-radius:6px;
+  font-family:var(--font-ui);font-size:max(12px,1.05vh);line-height:1.55;color:#b9acd8;
+  background:rgba(8,6,20,.62);border:1px dashed rgba(170,156,214,.3);
+  white-space:pre-wrap;word-break:break-all;
+}
+#settings .v33-debug-info[hidden]{display:none !important}
+
+/* 固定底栏：左自动保存提示，右恢复默认 + 关闭设置 */
+#settings .settings-foot{
+  position:relative;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  flex-wrap:nowrap;
+  padding:1.15vh 1.25vw 1.45vh;
+  border-top:1px solid rgba(231,188,104,.18);
+  background:linear-gradient(180deg,rgba(8,6,20,0),rgba(6,5,15,.58));
+}
+#settings .settings-foot::before{
+  content:'更改已自动保存';
+  position:absolute;left:1.85vw;top:50%;transform:translateY(-50%);
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--font-ui);font-size:max(12px,1.12vh);letter-spacing:.06em;
+  color:#7fc4b8;text-shadow:0 1px 2px rgba(0,0,0,.6);
+}
+body.lang-en #settings .settings-foot::before{content:'Changes are saved automatically'}
+#settings .settings-foot #settingsClose{
+  margin:0;
+  min-height:4.4vh;
+  padding:.7vh 2vw;
+  border-radius:6px;
+  font-family:var(--font-display);
+  font-size:max(13px,1.4vh);
+  font-weight:700;
+  letter-spacing:.16em;
+  color:#2a1a06;
+  background:linear-gradient(180deg,#fff0c4 0%,#e6ba64 58%,#ba842e 100%);
+  border:1px solid #fff0c8;
+  box-shadow:0 0 18px rgba(240,196,104,.32),inset 0 1px 0 rgba(255,255,244,.72);
+  transition:filter .15s,box-shadow .15s,transform .1s;
+}
+#settings .settings-foot #settingsClose:hover{filter:brightness(1.06);box-shadow:0 0 22px rgba(255,214,130,.48),inset 0 1px 0 rgba(255,255,244,.8)}
+#settings .settings-foot #settingsClose:active{transform:translateY(1px)}
+#settings .settings-foot #v31SetReset,
+#settings .v31-set-reset{
+  margin:0;
+  min-height:4.4vh;
+  padding:.65vh 1.55vw;
+  border-radius:6px;
+  cursor:pointer;
+  font-family:var(--font-ui);
+  font-size:max(12px,1.2vh);
+  font-weight:700;
+  letter-spacing:.06em;
+  color:#e7a79b;
+  background:rgba(70,24,20,.34);
+  border:1px solid rgba(196,86,74,.54);
+  box-shadow:inset 0 1px 0 rgba(255,220,200,.08);
+  transition:border-color .15s,color .15s,background .15s,box-shadow .15s;
+}
+#settings .settings-foot #v31SetReset:hover,
+#settings .v31-set-reset:hover{
+  color:#ffd9ce;border-color:rgba(232,118,98,.86);
+  background:rgba(100,34,26,.46);
+  box-shadow:0 0 14px rgba(210,80,64,.24);
+}
+
+@keyframes v33FloatIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body[data-anim="off"] #settings .settings-box,
+body[data-visual="minimal"] #settings .settings-box,
+body.v26-reduce-motion #settings .settings-box,
+body[data-anim="off"] #settings .v31-set-pane,
+body[data-visual="minimal"] #settings .v31-set-pane,
+body.v26-reduce-motion #settings .v31-set-pane{animation:none}
+
+/* 窄屏 / 竖屏适配 */
+body.portrait #settings .settings-box{
+  width:96vw;height:94vh;max-height:94vh;
+  padding:1.5vh 3vw 0;
+}
+/* BUG-31 同批复核：竖屏窄屏（≤760）设置弹窗页签条第 4 签会被右上角关闭按钮压住 → 右侧留出 44px 让位 */
+body.portrait #settings #v31SetTabs{grid-template-columns:repeat(4,minmax(0,1fr));padding-right:44px}
+body.portrait #settings .v31-set-tab{min-height:44px;padding:.7vh .2vw;font-size:13px;letter-spacing:.08em;gap:.35em}
+body.portrait #settings .v31-set-tab::before{width:16px;height:16px;min-width:16px;min-height:16px}
+@media (max-width:760px){
+  #settings #v31SetTabs{padding-right:44px}
+  #settings .settings-box{width:96vw;height:min(94vh,820px);padding:1.5vh 3vw 0}
+  #settings .settings-box h2::before,#settings .settings-box h2::after{width:8vw;margin:0 .5vw 3px}
+  #settings .v31-set-pane .v26-row,
+  #settings .v31-set-pane .set-row{padding:1vh 2vw}
+  #settings #v26SetBlock .v26-theme-grid,
+  body.portrait #settings #v26SetBlock .v26-theme-grid{grid-template-columns:1fr;gap:.7vh}
+  #settings .v26-theme-opt{height:9.2vh;min-height:68px}
+  #settings #v31SetPane-audio,
+  #settings #v31SetPane-aux,
+  #settings #v31SetPane-adv{grid-template-columns:1fr}
+  #settings #v31SetPane-graphics > .v31-fx-row#v31FxRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings #v31SetPane-adv > .set-row{min-height:0}
+  #settings #v33-adv-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings .v26-key-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings .settings-foot{flex-wrap:wrap;justify-content:flex-end;padding-left:3vw;padding-right:3vw}
+  #settings .settings-foot::before{position:static;transform:none;flex:1 1 100%;margin-bottom:4px}
+  #settings .v33-set-head-actions{right:2vw;top:1vh}
+}
+/* ==========================================================================
+   v3.4 人工测试 BUG 修复（BUG-02 / BUG-03 / BUG-06 / BUG-11）
+   ========================================================================== */
+
+/* ---------- BUG-02：矮屏（≤820px 高）右侧按钮两行收紧，避免压住敌方面板 ---------- */
+@media (max-height:820px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #battleLog,
+  body.v24-battle:not(.portrait) #settingsBtn,
+  body.v24-battle:not(.portrait) #soundBtn{height:44px !important}
+  body.v24-battle:not(.portrait) #exitBtn,
+  body.v24-battle:not(.portrait) #fxPresetBtn{top:calc(2.4vh + 45px) !important;height:42px !important}
+}
+@media (max-height:740px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #battleLog,
+  body.v24-battle:not(.portrait) #settingsBtn,
+  body.v24-battle:not(.portrait) #soundBtn{height:42px !important}
+  body.v24-battle:not(.portrait) #exitBtn,
+  body.v24-battle:not(.portrait) #fxPresetBtn{top:calc(2.4vh + 43px) !important;height:40px !important}
+}
+
+/* ---------- BUG-03：单敌意图牌左移避开敌人立绘（宽 118px → 右缘距立绘 14px） ---------- */
+body.v24-battle:not(.portrait) #game .stage:not(.multi-enemy) #intentBadge.intent{left:-132px !important}
+
+/* ---------- BUG-11：敌人立绘可点击切换目标（存活可点，已击败/玩家不拦截） ---------- */
+body.v24-battle:not(.portrait) #game .stage .actor.enemy:not(.dead){pointer-events:auto !important;cursor:pointer !important}
+body.v24-battle:not(.portrait) #game .stage .actor.enemy:not(.dead) img{pointer-events:none !important}
+
+/* ---------- 英文界面：设置弹窗标签与卡片排版自适应（v3.4.0 EN 通读修复） ---------- */
+#settings #v31SetPane-aux > .set-row:not(.v30-set-story),
+#settings #v31SetPane-adv > .set-row{flex-wrap:nowrap}
+body.lang-en #settings .v31-set-pane .v26-row > .v26-label,
+body.lang-en #settings .v31-set-pane .set-row > label:first-child{flex:0 0 11em;min-width:11em}
+body.lang-en #settings #v31SetPane-aux > .v30-set-story > label{flex:0 0 11em;min-width:11em}
+body.lang-en #settings #v31SetPane-adv > .set-row > label:first-child,
+body.lang-en #settings #v31SetPane-aux > .set-row:not(.v30-set-story) > label:first-child,
+body.lang-en #settings .v31-set-pane .v26-row.v33-theme-row > .v26-label,
+body.lang-en #settings #v31FxRow > .v26-label{flex:none;min-width:0}
+
+/* ---------- BUG-06：字号缩放 100%/110%/120% 真正作用于核心界面文字（--v26-fs 由 v26.applyFont 写入） ---------- */
+/* 设置弹窗 */
+#settings .settings-box h2{font-size:calc(2.55vh * var(--v26-fs,1)) !important}
+#settings .settings-box .overlay-sub{font-size:calc(13px * var(--v26-fs,1)) !important}
+#settings .v31-set-tab{font-size:calc(1.48vh * var(--v26-fs,1)) !important}
+#settings .v31-set-desc,
+#settings .v31-set-pane .v26-note,
+#settings .v31-set-pane .set-note{font-size:calc(12px * var(--v26-fs,1)) !important}
+#settings .v31-set-pane .v26-row,
+#settings .v31-set-pane .set-row{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .v31-set-pane .v26-label,
+#settings .v31-set-pane .set-row > label:first-child{font-size:calc(14.5px * var(--v26-fs,1)) !important}
+#settings #v31FxRow > .v26-toggle{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .v31-set-pane .v26-row.v33-theme-row > .v26-label{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .settings-box .v26-seg,
+#settings .settings-box .seg-opt,
+#settings .settings-box .v26-toggle,
+#settings .settings-box .set-toggle,
+#settings .v31-fold .v26-toggles > .v26-toggle{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .v26-theme-copy b{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .v26-theme-copy i{font-size:calc(12px * var(--v26-fs,1)) !important}
+#settings .v31-fold > summary{font-size:calc(13px * var(--v26-fs,1)) !important}
+#settings .v26-key-btn,
+#settings .v33-adv-btn{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .v26-key-btn kbd,
+#settings .v26-key-foot,
+#settings .v26-reset-btn,
+#settings .v33-adv-msg,
+#settings .v33-debug-info{font-size:calc(12px * var(--v26-fs,1)) !important}
+#settings .v33-adv-tools h3{font-size:calc(13px * var(--v26-fs,1)) !important}
+#settings .settings-foot::before{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+#settings .settings-foot #settingsClose{font-size:calc(13.5px * var(--v26-fs,1)) !important}
+#settings .settings-foot #v31SetReset,
+#settings .v31-set-reset{font-size:calc(12.5px * var(--v26-fs,1)) !important}
+/* 战斗 HUD */
+body.v24-battle:not(.portrait) #game .panel .pname-txt{font-size:calc(19px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game #runHud.run-hud{width:calc(560px * var(--v26-fs,1)) !important;max-width:calc(560px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game #runHud .run-act,
+body.v24-battle:not(.portrait) #game #runHud .run-turn,
+body.v24-battle:not(.portrait) #game #runHud .run-act b{font-size:calc(14.5px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game #runHud .run-txt{font-size:calc(13.5px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game #runHud .run-txt b{font-size:calc(14px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game .bottom .energy .val{font-size:calc(29px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game .bottom .energy .cap{font-size:calc(15px * var(--v26-fs,1)) !important}
+body.v24-battle:not(.portrait) #game .bottom #endTurn.endturn{font-size:calc(23px * var(--v26-fs,1)) !important}
+/* 手牌卡名 / 描述 */
+body.v24-battle:not(.portrait) #game #handArea .card .name,
+body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:calc(23px * var(--v26-fs,1)) !important;line-height:1 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in{font-size:calc(16px * var(--v26-fs,1)) !important;line-height:1.24 !important}
+body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:calc(17px * var(--v26-fs,1)) !important;line-height:1.18 !important}
+@media (max-width:1499px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #game #runHud.run-hud{width:calc(500px * var(--v26-fs,1)) !important;max-width:calc(500px * var(--v26-fs,1)) !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .name,
+  body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:calc(20.5px * var(--v26-fs,1)) !important;line-height:1 !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in{font-size:calc(15px * var(--v26-fs,1)) !important;line-height:1.22 !important}
+  body.v24-battle:not(.portrait) #game #handArea .card .desc-in b{font-size:calc(15.5px * var(--v26-fs,1)) !important;line-height:1.16 !important}
+}
+@media (max-width:1100px) and (min-width:700px){
+  body.v24-battle:not(.portrait) #game #runHud.run-hud{width:calc(430px * var(--v26-fs,1)) !important;max-width:calc(430px * var(--v26-fs,1)) !important}
+}
+/* 标题界面 */
+#titleScreen .title-sub{font-size:calc(13px * var(--v26-fs,1)) !important}
+#titleScreen .tstat-cap{font-size:calc(12px * var(--v26-fs,1)) !important}
+#titleScreen .tstat-val{font-size:calc(13.5px * var(--v26-fs,1)) !important}
+#titleScreen .char-name{font-size:calc(20px * var(--v26-fs,1)) !important}
+#titleScreen .ctag{font-size:calc(12px * var(--v26-fs,1)) !important}
+
+/* ==========================================================================
+   六、English 排版适配（仅 body.lang-en，中文界面不受影响）
+   ========================================================================== */
+/* 桌面战斗已由 v3.3 的 #battleVsTitle 承担 VS 金标题：隐藏旧版开场标题卡，避免两套标题重叠闪烁 */
+body.v24-battle:not(.portrait) #intro{display:none !important}
+/* 标题：四角色卡 12 字母英文名完整显示，不撑破卡片 */
+body.lang-en #charOpts .char-opt .char-copy{padding-left:.55em;padding-right:.55em}
+body.lang-en #charOpts .char-opt .char-name{font-size:16px !important;letter-spacing:.02em !important}
+
+/* 地图/非战斗页：设置/声音圆钮仅显示图标（英文标签会撑出 38px 圆钮）；支线徽标英文短词 */
+body.lang-en:not(.v24-battle) #soundBtn .btn-label,
+body.lang-en:not(.v24-battle) #settingsBtn .btn-label{display:none !important}
+body.lang-en .v30-side-row::after{content:"Side" !important;font-size:10px !important;line-height:1.35 !important;padding:0 4px !important;top:-5px !important;right:-4px !important;letter-spacing:.02em !important}
+
+/* 战斗：HUD 英文两行排布（牌组+金币+药水收进第二行，不再折成三行） */
+body.lang-en.v24-battle:not(.portrait) #game #runHud.run-hud::before{order:12 !important}
+/* 战斗：盾牌徽章加宽，Block 不再贴边裁切 */
+body.lang-en.v24-battle:not(.portrait) #game .panel .blockhex{
+  width:48px !important;min-width:48px !important;height:54px !important;min-height:54px !important;
+  right:6px !important;padding:3px 0 5px !important;
+}
+body.lang-en.v24-battle:not(.portrait) #game .panel .blockhex em{font-size:11px !important}
+/* 战斗：VS 金标题英文分级字号 */
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-name{font-size:32px !important;letter-spacing:.03em !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-mid{font-size:24px !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule{width:clamp(340px,32vw,500px) !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-long .vs-name{font-size:26px !important}
+/* 超长英文对阵（>40 字符）改双行居中：角色名 / vs / 敌人名，避免横扫两侧立绘 */
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-row{flex-direction:column;align-items:center !important;gap:0 !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-name{font-size:26px !important;line-height:1.12 !important;text-align:center !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-mid{font-size:15px !important;line-height:1.15 !important;padding:1px 0 !important;text-align:center !important;min-width:3.4em !important;background-position:center !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-mid::before,
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-mid::after{width:42px !important}
+body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-rule{width:clamp(320px,29vw,470px) !important}
+/* 战斗：英文卡名略缩字号，长名不再省略 */
+body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{
+  font-size:calc(16px * var(--v26-fs,1)) !important;letter-spacing:.01em !important;
+}
+/* 战斗：右上 Battle Log 按钮收紧间距，计数徽章不挤边 */
+body.lang-en.v24-battle:not(.portrait) #battleLog{padding:0 5px !important;gap:4px !important}
+body.lang-en.v24-battle:not(.portrait) #battleLog .v24-log-label{font-size:12.5px !important}
+
+/* 图鉴剧情详情：右侧“剧情档案”标签不再被长标题挤成两行 */
+.v30-detail-box .meta-head h2{flex:1 1 auto;min-width:0}
+body.lang-en .v30-detail-box .meta-head h2{font-size:22px !important;letter-spacing:.06em !important;line-height:1.25 !important}
+.v30-detail-box .meta-head .meta-count{flex:0 0 auto;white-space:nowrap}
+.v30-detail-box .meta-head .meta-close{flex:none}
+
+/* 余烬残忆：深色滚动条 + 英文角色名列对齐不折行 */
+.v30-ember-view .v30-ember-box{scrollbar-width:thin;scrollbar-color:rgba(201,164,92,.55) rgba(10,8,22,.6)}
+.v30-ember-view .v30-ember-box::-webkit-scrollbar{width:9px;height:9px}
+.v30-ember-view .v30-ember-box::-webkit-scrollbar-track{background:rgba(10,8,22,.6);border-radius:4px}
+.v30-ember-view .v30-ember-box::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(201,164,92,.65),rgba(120,82,34,.65));border-radius:4px;border:1px solid rgba(10,8,22,.6)}
+body.lang-en .v30-em-row > b{flex:0 0 118px;white-space:nowrap}
+
+/* 试炼大厅：英文标题/难度徽章缩小，5 卡标题不折行 */
+body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-head{gap:6px !important}
+body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-title b{font-size:15px !important;letter-spacing:.02em !important}
+body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-diff{padding:1px 5px !important;font-size:10.5px !important;letter-spacing:.03em !important}
+body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-sigil{width:28px !important;height:28px !important;font-size:14px !important}
+
+/* 统计：Zoom 按钮缩小避开首卡/首行；英文时间线把日期放到第二行，避免右侧被裁 */
+.v31-chart-zoom-btn{top:5px !important;right:8px !important;padding:1px 7px !important;line-height:1.35 !important;font-size:max(12px,1.05vh) !important}
+body.lang-en #statsBody .stl-row{grid-template-columns:8px 1.2em minmax(0,1fr) auto auto auto auto;row-gap:1px}
+body.lang-en #statsBody .stl-row time{grid-column:1 / -1;margin-left:0}
+
+/* 历史：Side Story 胶囊不换行、不溢出边框 */
+body.lang-en .history-item .hist-ending{white-space:nowrap;flex:none}
+
+@media (max-width:1499px) and (min-width:700px){
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-name{font-size:28px !important}
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-mid{font-size:20px !important}
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle .vs-rule{width:clamp(300px,29vw,430px) !important}
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-long .vs-name{font-size:23px !important}
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-name{font-size:23px !important}
+  body.lang-en.v24-battle:not(.portrait) #game #battleVsTitle.vs-xlong .vs-mid{font-size:13px !important}
+  body.lang-en.v24-battle:not(.portrait) #game #handArea .card .name{font-size:calc(14.5px * var(--v26-fs,1)) !important}
+  body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-title b{font-size:13px !important}
+  body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-diff{font-size:9.5px !important}
+}

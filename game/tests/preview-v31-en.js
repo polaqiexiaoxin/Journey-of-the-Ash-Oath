@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · v3.1 #19 英文通读证据（Chrome DevTools Protocol）
- * 生成 20 张英文全流程截图到 ../预览图/v3.2预览图/04_英文通读/，同时逐屏审计：
+ * 生成 20 张英文全流程截图到 ../预览图/v3.4预览图/04_英文通读/，同时逐屏审计：
  *   1) 可见文本无 CJK 残留（允许“中文”语言选项本身）
  *   2) 可见文本无被容器裁切（overflow hidden 的截断）
  *   3) 无横向溢出、无脚本报错
@@ -15,7 +15,7 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const URL_FILE = 'file:///' + encodeURI(SRC.replace(/\\/g, '/'));
-const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '04_英文通读');
+const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.4预览图', '04_英文通读');
 
 function findBrowser() {
   const list = [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -222,12 +222,28 @@ async function main() {
   let fails = 0;
   let idx = 0;
   const take = async (tag, file) => {
-    await sleep(180);
+    await sleep(260);
+    // 截图前收起瞬态提示条/成就横幅（仅影响截图，不改游戏行为）
+    await evalJS(cdp, `(function(){
+      var p = document.getElementById('v24PresetToast'); if (p) { p.classList.remove('show'); p.style.display = 'none'; }
+      var t = document.getElementById('v27Toast'); if (t) { t.classList.remove('show'); t.style.display = 'none'; }
+      var bs = document.querySelectorAll('.ember-banner'); for (var i = 0; i < bs.length; i++) { bs[i].classList.remove('show'); bs[i].style.display = 'none'; }
+    })()`);
+    await sleep(60);
     const a = await audit(cdp, tag);
     fails += a.bad;
     await shot(cdp, file);
     idx++;
     console.log('  [' + idx + '/20] ' + file + (a.bad ? '  <-- ' + a.bad + ' issue' : '  ok'));
+  };
+  // v3.4 BUG-19：对阵标题仅开场展示 3 秒，战斗预览等它淡出后再拍稳定态
+  const waitVsTitleGone = async () => {
+    for (let i = 0; i < 45; i++) {
+      const gone = await evalJS(cdp, `(function(){ var el = document.getElementById('battleVsTitle'); return !el || getComputedStyle(el).display === 'none'; })()`);
+      if (gone) break;
+      await sleep(120);
+    }
+    await sleep(120);
   };
   try {
     /* 1 标题（解锁满档案） */
@@ -275,10 +291,12 @@ async function main() {
       var e = Object.assign({}, st.enemy, { hp: Math.max(1, Math.round(st.enemy.maxHp * 0.55)), status: Object.assign({}, st.enemy.status, { scorch: 3 }) });
       b.setState({ player: p, enemy: e, enemies: [e] });
     })()`);
+    await waitVsTitleGone();
     await take('battle-ash-hud', SHOTS[8]);
 
     /* 10 墓誓祭司：特性 chip + 5 步仪轨意图（英文） */
     await evalJS(cdp, "window.__battle.startBattle('cryptpriest', 12346);"); await sleep(360);
+    await waitVsTitleGone();
     await take('battle-cryptpriest', SHOTS[9]);
 
     /* 11 无昼之王二阶段 */
@@ -288,6 +306,7 @@ async function main() {
       var e = Object.assign({}, st.enemy, { phase: 2, phase2: true, hp: 170, portrait: 'assets/enemies/noctking_p2.png', status: Object.assign({}, st.enemy.status, { strength: 3, thorns: 2 }) });
       b.setState({ enemy: e, enemies: [e] });
     })()`);
+    await waitVsTitleGone();
     await take('boss-phase2', SHOTS[10]);
 
     /* 12–14 图鉴：卡牌 / 第三幕故事 / 支线详情 */
@@ -298,7 +317,7 @@ async function main() {
     await evalJS(cdp, "window.__battle.closeMetaViews && window.__battle.closeMetaViews();"); await sleep(80);
     await evalJS(cdp, "window.__battle.openCodex('act3');"); await sleep(260);
     await take('codex-act3', SHOTS[12]);
-    await evalJS(cdp, "var c=document.querySelector('#codexGrid [data-v27-key=\"side:vera\"]'); if(c) c.click();"); await sleep(220);
+    await evalJS(cdp, "var c=document.querySelector('#codexGrid [data-v27-key=\"side:vera\"]'); if(c) c.click(); var ob=document.getElementById('v31CodexOpenBtn'); if(ob) ob.click();"); await sleep(220);
     await take('codex-side-detail', SHOTS[13]);
     await evalJS(cdp, "var cl=document.getElementById('v30DetailClose'); if(cl) cl.click(); window.__battle.closeMetaViews && window.__battle.closeMetaViews();"); await sleep(80);
 

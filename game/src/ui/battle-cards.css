@@ -1,0 +1,195 @@
+/* 祭坛 · 横屏手牌。尺寸由 renderHand 写入；飞行残影在 body 下面，沿用同一张牌面。 */
+body.v24-battle:not(.portrait) :is(#game #handArea .card, .card.card-ghost) {
+  --hand-accent:#1689b4;
+  --hand-size:var(--hand-width, 210px);
+  --hand-font:var(--v26-fs, 1);
+  --hand-fx:drop-shadow(0 5px 4px #0009) drop-shadow(0 12px 15px #03020585);
+  --hand-text:max(12px, calc(var(--hand-size) * .066));
+  --hand-tag:max(12px, calc(var(--hand-size) * .055));
+  --hand-coin:radial-gradient(ellipse at 34% 16%, #c39457, #86582b 52%, #472818 92%);
+  border:0 !important; padding:0 !important; background:none !important;
+  overflow:visible !important; box-shadow:none !important;
+  filter:var(--hand-fx) !important;
+  &.atk { --hand-accent:#c62d27; }
+  &:has(.em-steel) {
+    --hand-accent:#297ba2;
+    --hand-coin:radial-gradient(ellipse at 34% 16%, #4c5868, #253041 52%, #0f1924 92%);
+  }
+  &:has(.em-moon) { --hand-accent:#924188; }
+  &:has(.em-fire) { --hand-accent:#db582a; }
+  &:has(.em-gold) { --hand-accent:#bc792a; }
+  &.hand-long { --hand-text:max(12px, calc(var(--hand-size) * .057)); }
+  &::before, &::after, & .cost::before, & .cost::after, & .art::before { content:none !important; }
+
+  /* 与 SVG 的 240×350 尖拱孔径对齐，插画向框内多铺约 2px，避免缩放透底。 */
+  & .card-frame-svg {
+    display:block !important; position:absolute !important; inset:0 !important;
+    width:100% !important; height:100% !important; z-index:8 !important;
+    pointer-events:none !important; overflow:visible !important;
+  }
+  & .cf-gem { fill:#a57446 !important; }
+  &.upgraded .cf-gem { fill:#9cf1b8 !important; filter:drop-shadow(0 0 3px #3ae699); }
+  &.upgraded .name { color:#c6f0c8 !important; }
+  & .art {
+    position:absolute !important; left:0 !important; top:0 !important;
+    width:100% !important; height:47% !important; z-index:3 !important;
+    clip-path:polygon(4% 16%, 24% 14%, 50% 5%, 76% 14%, 96% 16%, 96% 100%, 4% 100%) !important;
+    border:0 !important; border-radius:0 !important; background:#201819 !important;
+  }
+  & .art img {
+    width:100% !important; height:100% !important; object-fit:cover !important;
+    object-position:50% 38% !important; transform:none !important;
+    filter:brightness(var(--shade,1)) saturate(.97) !important;
+  }
+  & .art::after {
+    height:100% !important; inset:0 !important;
+    background:radial-gradient(ellipse 62% 68% at 50% 57%,transparent 48%,#0a060b66 95%),linear-gradient(transparent 76%,#190f1366) !important;
+  }
+  & .cost {
+    position:absolute !important; left:.5% !important; top:2.6% !important;
+    width:20.5% !important; height:auto !important; aspect-ratio:1; min-width:0 !important; min-height:0 !important;
+    display:flex !important; align-items:center; justify-content:center;
+    font:600 max(18px, calc(var(--hand-size) * .135))/1 Georgia, 'Times New Roman', serif !important;
+    color:#fff3d6 !important; text-shadow:0 1px 2px #130b06, 0 0 3px #170601 !important;
+    background:var(--hand-coin) padding-box,linear-gradient(140deg,#fff7db,#a27951 37%,#f5d499 62%,#573522) border-box !important;
+    border:1.5px solid transparent !important; border-radius:50% !important;
+    box-shadow:0 0 0 2px #42281b,0 0 0 3px #d5ae75,0 0 0 4px #170e0c,0 5px 8px #000c,inset 0 0 0 1px #462213,inset 1px 2px 5px #f9dfb15c !important;
+    z-index:30 !important;
+  }
+  & .type, &.atk .type {
+    position:absolute !important; top:10% !important; right:16% !important;
+    display:flex !important; gap:.32em; padding:0 .53em !important;
+    width:auto !important; min-width:0 !important; height:max(17px,6.25%) !important; min-height:0 !important;
+    border:1px solid #bb9974 !important; border-radius:3px !important;
+    background:linear-gradient(#284459,#131e29) !important; color:#f4ebdf !important;
+    font-size:var(--hand-tag) !important; font-weight:600 !important; line-height:1 !important;
+    box-shadow:inset 0 1px #ffffff30,0 2px 4px #000a !important; z-index:22 !important;
+  }
+  &.atk .type { background:linear-gradient(#a4451e,#62200f) !important; border-color:#d49256 !important; }
+  & .type::before { background:#dab173; box-shadow:inset 1px 1px #ffedc6; width:.52em; height:.52em; }
+  & .type .type-txt { font-size:inherit !important; }
+
+  /* 名称、效果文字与关键词分别占据 47–57%、58–85%、87–96%。 */
+  & .name {
+    top:46.9% !important; left:8% !important; right:10% !important;
+    display:flex !important; align-items:center; justify-content:center;
+    height:10.3% !important; min-height:0 !important; max-height:none !important;
+    font-family:var(--eo-font-display, serif) !important; font-weight:700 !important;
+    font-size:max(12px,min(var(--name-limit,30px),calc(var(--hand-size) * .098 * var(--hand-font)))) !important;
+    line-height:1.1 !important; color:#ffebbf !important; letter-spacing:.025em !important;
+    text-shadow:0 2px 2px #080506,0 0 7px #e6883b44 !important;
+  }
+  & .desc {
+    top:58% !important; left:9% !important; right:13% !important; height:27% !important;
+    display:flex !important; align-items:center; justify-content:center;
+    padding:0 !important; background:none !important; border:none !important;
+    z-index:16 !important; color:#f4e8d8 !important;
+    text-shadow:0 1px 2px #090603 !important; font-size:calc(var(--hand-text) * var(--hand-font)) !important;
+  }
+  & .desc-in {
+    font-size:inherit !important; line-height:1.32 !important;
+    overflow-wrap:anywhere; text-wrap:pretty;
+  }
+  & .desc-in b { font-size:1.04em !important; font-weight:700 !important; color:#efcc8e !important; text-shadow:none !important; }
+  &.skill .desc-in b { color:#94dee9 !important; }
+  & .desc-in .kw { font-size:inherit !important; font-weight:500 !important; text-shadow:none !important; }
+  & .kw-cyan { color:#9cd8e5 !important; }
+  & .kw-red, & .kw-ember { color:#eca482 !important; }
+  & .tag {
+    left:0 !important; right:4% !important; bottom:4.6% !important; height:max(16px,6.4%) !important;
+    min-height:0 !important; max-width:48% !important; padding:0 .72em !important;
+    font-size:var(--hand-tag) !important; line-height:1 !important; font-weight:500 !important;
+    background:linear-gradient(#291d1c,#100e0e) !important; border:1px solid #af845a !important;
+    color:#e9cda4 !important; box-shadow:inset 0 1px #f1ce9620,0 1px 3px #0008 !important;
+    z-index:16 !important;
+  }
+  & .card-emblem {
+    position:absolute !important; display:flex !important; align-items:center; justify-content:center;
+    right:21% !important; bottom:3.7% !important; width:10% !important; height:auto !important; aspect-ratio:1;
+    min-width:0 !important; min-height:0 !important; background:#110d0f66 !important;
+    box-shadow:inset 0 0 5px #f7d7ac24 !important; border:1px solid #e9cda435 !important;
+    pointer-events:none; z-index:15 !important;
+  }
+  & .card-emblem svg { width:87% !important; height:87% !important; }
+  & .card-zoom {
+    left:10% !important; right:auto !important; bottom:4.6% !important;
+    width:max(14px,9%) !important; height:auto !important; aspect-ratio:1;
+    min-width:0 !important; min-height:0 !important;
+    background:#160d0c7a !important; color:#e3c595 !important; border:1px solid #bf9c6e80 !important;
+    opacity:.62 !important;
+  }
+  & .card-zoom:hover, & .card-zoom:focus-visible { opacity:1 !important; }
+  &.compact .card-emblem { display:none !important; }
+  &.compact .tag {
+    max-width:60% !important; padding:0 .3em !important; overflow:hidden !important;
+    font-size:12px !important; letter-spacing:0 !important; left:7% !important;
+  }
+  &.compact .art { height:46% !important; }
+  &.compact .desc { top:54.8% !important; height:34% !important; left:7.5% !important; right:13% !important; }
+  &.compact .desc-in { line-height:1.18 !important; }
+  &.compact .type { padding-inline:.3em !important; right:17% !important; }
+  &.compact .type::before { display:none !important; }
+  &.compact .name { top:46.7% !important; height:8% !important; right:14% !important; }
+  &:last-child .type { right:10% !important; }
+  &:last-child .card-emblem { right:10% !important; }
+  &.hand-long .tag { padding-inline:.32em !important; }
+  & .card-reason {
+    top:38% !important; max-width:87%; padding:2px 4px !important;
+    height:auto !important; min-height:0 !important; white-space:normal !important;
+    line-height:1.15 !important; letter-spacing:0; width:max-content !important;
+    opacity:0; transition:opacity .15s;
+  }
+}
+
+body.lang-en.v24-battle:not(.portrait) #game #handArea .card {
+  & .name { white-space:normal !important; letter-spacing:0 !important; line-height:1 !important; }
+  & .tag { max-width:64% !important; padding-inline:.4em !important; white-space:normal !important; text-align:center; }
+  & .card-emblem { right:5.8% !important; }
+  & .card-zoom { left:6.4% !important; }
+  & .type { padding-inline:.35em !important; right:7% !important; }
+  & .card-reason { top:29% !important; }
+}
+
+/* 使用独立 translate 过渡；拖拽时 input.js 已按实测矩形接管位置与大小，不再叠加缩放。 */
+body.v24-battle:not(.portrait) #game #handArea .card {
+  transition:transform .18s ease-out, translate .18s ease-out, filter .18s ease-out !important;
+  &:is(.hover,:hover,.selected,:focus-visible):not(.dragging) {
+    transform:rotate(0deg) scale(1.08) !important;
+    translate:0 var(--hand-rise) !important;
+    z-index:230 !important;
+    --hand-fx:drop-shadow(0 12px 13px #000b) drop-shadow(0 0 11px #ffb85d94);
+    filter:var(--hand-fx) !important;
+    & .cf-select-ring { opacity:1 !important; stroke:#ffe3a5; filter:drop-shadow(0 0 4px #ffae4d) !important; }
+    & .card-reason { opacity:1; }
+    /* 补回上浮后底缘的鼠标悬停区域，避免刚靠近牌底时反复起落。 */
+    &::after {
+      content:"" !important; display:block !important; position:absolute !important;
+      inset:98% 0 auto !important; width:100% !important; height:9% !important;
+      background:none !important; border:none !important; box-shadow:none !important; pointer-events:auto;
+    }
+  }
+  &:is(.hover,:hover):not(.dragging) { z-index:240 !important; }
+  &:not(.compact) .tag { left:-6% !important; max-width:43% !important; padding-inline:.42em !important; }
+  &.v32-overflow .desc { mask-image:none; }
+  &.v32-overflow .desc::after { bottom:0; background:#1d1717; padding:0 4px; border:1px solid #8f694a; border-radius:4px; }
+  &.dragging {
+    transform:none; translate:none !important; transition:none !important; z-index:420 !important;
+  }
+  &.dragging.invalid .cf-select-ring { opacity:1 !important; stroke:#ec674d; filter:none !important; }
+  &:is(.no-energy,.invalid-target):not(.dragging) {
+    filter:var(--hand-fx) brightness(.64) saturate(.58) !important;
+    & .cost { --hand-coin:radial-gradient(circle at 30% 20%,#a3432d,#4f1a11 78%); }
+    &:is(.hover,:hover,:focus-visible) { filter:var(--hand-fx) brightness(.84) saturate(.78) !important; }
+  }
+}
+body.v24-battle:not(.portrait) .card.card-ghost {
+  position:fixed !important; pointer-events:none !important; z-index:950 !important;
+  transition:none !important; animation:none !important;
+  & .card-zoom { display:none !important; }
+}
+body.v24-battle:not(.portrait):is([data-anim="off"],.v26-reduce-motion,.reduce-motion) #game #handArea .card {
+  transition:none !important;
+}
+@media (prefers-reduced-motion:reduce) {
+  body.v24-battle:not(.portrait) #game #handArea .card { transition:none !important; }
+}

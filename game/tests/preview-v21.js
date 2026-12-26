@@ -95,8 +95,17 @@ async function launch(browser) {
 }
 
 const MEASURE = `(function(){
+  function inClosedFold(el){
+    // v3.3 设置弹窗「自定义细节」为默认收起的 <details>（content-visibility:hidden），折叠内控件不算可见
+    var d=el.closest && el.closest('details');
+    if(!d || d.open) return false;
+    var s=d.querySelector(':scope > summary');
+    return !(s && s.contains(el));
+  }
   function vis(el){
     if(!el || !el.isConnected) return false;
+    if(inClosedFold(el)) return false;
+    if(el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     var r=el.getBoundingClientRect(); var s=getComputedStyle(el);
     return r.width>1 && r.height>1 && s.display!=='none' && s.visibility!=='hidden' && parseFloat(s.opacity)!==0;
   }
@@ -144,9 +153,26 @@ const MEASURE = `(function(){
     var r=el.getBoundingClientRect(); return r.width>6 && r.height>6;
   });
   res.oobCtrl=[];
+  // v3.3 起设置弹窗为固定尺寸 + 内部滚动区（.set-rows overflow-y:auto），v3.0 更新公告框 max-height:88vh overflow-y:auto；
+  // 位于“可滚动祖先”内、滚动即可到达的控件不算越界（scrollReach=true），只有真正滚不到或横向超出才算 oobCtrl。
+  function scrollReach(el, r){
+    var p=el.parentElement;
+    while(p && p!==document.body && p!==document.documentElement){
+      var cs=getComputedStyle(p);
+      if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight>p.clientHeight+2){
+        var pr=p.getBoundingClientRect();
+        var topInContent=r.top-pr.top+p.scrollTop, botInContent=r.bottom-pr.top+p.scrollTop;
+        if(topInContent>=-2 && botInContent<=p.scrollHeight+8 && r.left>=pr.left-2 && r.right<=pr.right+2) return true;
+      }
+      p=p.parentElement;
+    }
+    return false;
+  }
   els.forEach(function(el){
     var r=el.getBoundingClientRect();
-    if(r.left<-2 || r.top<-2 || r.right>innerWidth+2 || r.bottom>innerHeight+2) res.oobCtrl.push({el:desc(el),l:Math.round(r.left),t:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)});
+    if(r.left<-2 || r.top<-2 || r.right>innerWidth+2 || r.bottom>innerHeight+2){
+      if(!scrollReach(el,r)) res.oobCtrl.push({el:desc(el),l:Math.round(r.left),t:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)});
+    }
     if(modal){ var box=modal.querySelector('.overlay-box,.deck-box,.result-card,.reward-box'); if(box && (r.bottom>box.getBoundingClientRect().bottom+2 || r.right>box.getBoundingClientRect().right+2)) { /* 记录在 modal 内但被滚动裁切的控件 */ } }
   });
   res.overlaps=[];

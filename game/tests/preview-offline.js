@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · 单机去联网清理本版预览
- * 输出 3 张设置 · 高级页截图到 ../预览图/v3.2预览图/05_单机设置/：
+ * 输出 3 张设置 · 高级页截图到 ../预览图/v3.4预览图/05_单机设置/：
  *   01_settings-adv-1600.png / 02_settings-adv-500.png / 03_settings-adv-en-1600.png
  * 同时输出各视口高级页的几何检查结果（无溢出、无裁切、语言/缩放/说明齐全）。
  * 用法：node tests/preview-offline.js
@@ -14,7 +14,7 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const URL_FILE = 'file:///' + encodeURI(SRC.replace(/\\/g, '/'));
-const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '05_单机设置');
+const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.4预览图', '05_单机设置');
 
 function findBrowser() {
   const list = [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',

@@ -1,0 +1,24 @@
+/* v3.5 技能特效层样式（美术重制版：三温渐变 + 流体丝带 + 物理粒子 + 体积序列帧）
+   所有节点均显式指定 fill/stroke，样式表只负责通用线条端点、非缩放描边、火焰参数与降级开关。 */
+.skill-fx { pointer-events: none; overflow: visible; }
+.skill-fx, .skill-fx * { pointer-events: none; }
+.skill-fx svg { overflow: hidden; }
+
+/* 非缩放描边：用于缩放为贴地椭圆的法阵/冲击波组，保持线宽锐利均匀 */
+.sx-ns { vector-effect: non-scaling-stroke; }
+.sx-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sx-arc { fill: none; stroke-linecap: round; }
+
+/* 火星亮线 / 碎屑拖尾 */
+.sx-spark { fill: none; stroke-linecap: round; }
+.sx-spark-gold { stroke: #ffe5a8; }
+
+/* 火舌复用余烬飞弹的双层焰瓣：hot/warm 控制内焰亮度 */
+.sx-flame-hot { --ember-flame-core: .96; }
+.sx-flame-warm { --ember-flame-core: .55; }
+
+/* 关闪光辅助模式：压暗光晕层 */
+.skill-fx.is-muted .sx-flash-only { display: none; }
+
+/* 动画强度为“关闭”时彻底隐藏，与余烬飞弹一致 */
+body[data-anim="off"] .skill-fx { display: none !important; }

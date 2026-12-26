@@ -169,7 +169,7 @@ test('v2.2 新遗物 3 件：守誓铃 / 连契指环 / 猎卫徽章 钩子', ()
   assert.strictEqual(R.getRelic('hunter_medal').name, '猎卫徽章');
 });
 
-test('v2.2 精英护卫编队（v3.1 调整）：奇数种子无护卫；偶数种子第一幕仅第 5 层精英带 28 血小护卫（守护 15%），第二幕第 5 层精英带完整护卫', () => {
+test('v2.2 精英护卫编队（v3.4 BUG-12 调整）：第一幕偶数种子多敌名额由 row3/row4 编队占用，精英不再带护卫；第二幕偶数种子第 5 层精英带铁誓护卫', () => {
   const odd = R.genMap(12345, 1);
   odd.nodes.filter((n) => n.kind === 'elite').forEach((n) => {
     assert.ok(!Array.isArray(n.pack) || !n.pack.some((p) => p.enemyId === 'warden'), '奇数种子无精英护卫编队');
@@ -179,6 +179,14 @@ test('v2.2 精英护卫编队（v3.1 调整）：奇数种子无护卫；偶数�
       const map = R.genMap(seed, chap);
       const elites = map.nodes.filter((n) => n.kind === 'elite');
       assert.ok(elites.length > 0);
+      if (chap === 1) {
+        elites.forEach((n) => {
+          assert.ok(!(Array.isArray(n.pack) && n.pack.some((p) => p.enemyId === 'warden')), `${seed}/1/${n.id} 第一幕不带铁誓护卫（保证同幕最多 1 场多敌）`);
+        });
+        const multis = map.nodes.filter((n) => n.pack || n.summon || n.packName);
+        assert.strictEqual(multis.length, 1, `${seed} 第一幕恰好 1 场多敌编队`);
+        continue;
+      }
       elites.forEach((n) => {
         const escort = Array.isArray(n.pack) && n.pack.find((p) => p.enemyId === 'warden');
         if (n.enemyId === 'veil_bound' || n.row < 4) {
@@ -187,20 +195,14 @@ test('v2.2 精英护卫编队（v3.1 调整）：奇数种子无护卫；偶数�
         }
         assert.ok(escort, `${seed}/${chap}/${n.id} 带铁誓护卫`);
         assert.strictEqual(n.packName, '铁誓护卫编队');
-        if (chap === 1) {
-          assert.strictEqual(escort.hpMult, 0.7, '第一幕护卫降为 28 血');
-          assert.strictEqual(escort.guardReduction, 0.15, '第一幕护卫守护减伤 15%');
-        }
       });
     }
   }
-  const enc = R.mapNodeEncounter(R.genMap(12346, 1).nodes.find((n) => n.kind === 'elite' && n.row >= 4));
+  const enc = R.mapNodeEncounter(R.genMap(12346, 2).nodes.find((n) => n.kind === 'elite' && n.row >= 4));
   const defs = R.scaleEncounterEnemies(enc, 0);
   assert.strictEqual(defs.length, 2);
   assert.strictEqual(defs[1].id, 'warden');
-  assert.strictEqual(defs[1].maxHp, 28);
   assert.ok(defs[1].passive && defs[1].passive.guard);
-  assert.strictEqual(defs[1].passive.guard.reduction, 0.15);
 });
 
 test('v2.2 第二幕 12348 精英墓誓祭司编队可含 2 护卫 + 召唤；场上敌人上限 5 名', () => {

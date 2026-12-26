@@ -16,7 +16,30 @@
 
   const ICON = { attack: 'i-swords', block: 'i-shield', weak: 'i-wind', summon: 'i-flame', heal: 'i-heart', blockAlly: 'i-shield' };
 
-  /* v3.1 #18 P1-09：敌人独有规则 / 变体仪轨的 HUD 可读说明（中英跟随当前语言） */
+  /* ---------------- v3.3.1：哥特鎏金卡框与关键词着色工具 ---------------- */
+  const isEnUi = () => !!(document.body && document.body.classList.contains('lang-en'));
+
+  const KW_TOKENS = [
+    ['余烬护盾', 'kw-cyan'], ['护盾', 'kw-cyan'], ['护甲', 'kw-cyan'], ['格挡', 'kw-cyan'],
+    ['Ember Shield', 'kw-cyan'], ['Shield', 'kw-cyan'], ['Block', 'kw-cyan'], ['block', 'kw-cyan'],
+    ['灼烧', 'kw-ember'], ['灼痕', 'kw-ember'], ['引爆', 'kw-ember'], ['Scorch', 'kw-ember'], ['scorch', 'kw-ember'],
+    ['Burn', 'kw-ember'], ['burn', 'kw-ember'], ['Detonate', 'kw-ember'],
+    ['能量', 'kw-gold'], ['Energy', 'kw-gold'], ['蓄力', 'kw-gold'], ['Charge', 'kw-gold'],
+    ['抽牌', 'kw-cyan'], ['抽', 'kw-cyan'], ['Draw', 'kw-cyan'], ['draw', 'kw-cyan'],
+    ['力量', 'kw-red'], ['易伤', 'kw-red'], ['Strength', 'kw-red'], ['Vulnerable', 'kw-red'],
+    ['虚弱', 'kw-violet'], ['Weak', 'kw-violet'], ['荆棘', 'kw-green'], ['Thorns', 'kw-green']
+  ];
+  const KW_RE = new RegExp(KW_TOKENS.map((k) => k[0]).join('|'), 'g');
+  const KW_CLASS = {};
+  KW_TOKENS.forEach((k) => { KW_CLASS[k[0]] = k[1]; });
+  function styleCardKeywords(html) {
+    if (!html) return '';
+    return String(html).replace(KW_RE, (m) => `<span class="kw ${KW_CLASS[m]}">${m}</span>`);
+  }
+
+/* 尖拱哥特金属卡框：坐标系 0..240 × 0..350 与 .card 内框精确对应，外部饰件依靠 overflow:visible 绘制 */
+/* 尖拱哥特金属卡框：外轮廓 0..240 × 0..350 内闭合，镂空插画窗露出 .art；所有描边使用 non-scaling-stroke 保证线宽一致 */
+/* v3.1 #18 P1-09：敌人独有规则 / 变体仪轨的 HUD 可读说明（中英跟随当前语言） */
   function traitInfo(unit) {
     const tr = unit && unit.trait;
     if (!tr || !tr.name) return '';
@@ -111,8 +134,6 @@
     return tip;
   }
 
-
-
   const UI = {
     ctx: null,
     el: {},
@@ -168,7 +189,7 @@
       if (s.burn > 0) tokens.push({ cls: 'burn', html: `${this.iconSVG('i-flame')}灼烧 ${s.burn}`, tip: '灼烧' });
       if (s.thorns > 0) tokens.push({ cls: 'thorns', html: `${this.iconSVG('i-thorn')}荆棘 ${s.thorns}`, tip: '荆棘' });
       if (s.charge > 0) tokens.push({ cls: 'charge', html: `${this.iconSVG('i-bolt')}蓄力 ${s.charge}`, tip: '蓄力' });
-      if (s.scorch > 0) tokens.push({ cls: 'scorch', html: `✹灼痕 ${s.scorch}/5`, tip: '灼痕：敌方回合结束自动引爆，每层 2 点无视护甲伤害' });
+      if (s.scorch > 0) tokens.push({ cls: 'scorch', html: `✹灼痕 ${s.scorch}/5`, tip: '灼痕：敌方行动前自动引爆，每层 2 点无视护甲伤害' });
       if (unit.emberShield > 0) tokens.push({ cls: 'embershield', html: `⬡余烬护盾 ${unit.emberShield}/12`, tip: '余烬护盾：上限 12，跨回合保留；受击顺序 护甲→余烬护盾→生命；归零时碎盾' });
       if (unit.healDown > 0) tokens.push({ cls: 'weak', html: '泣血 · 治疗-50%', tip: '泣血：本回合受到的治疗 -50%（含卡牌吸血 / 药水 / 遗物回复）' });
       // v3.1 #18 P1-09：敌人独有规则 / 变体仪轨常驻 chip（class=trait，不计入 5 个系统关键词）
@@ -181,11 +202,26 @@
 
     statusHTML(unit, compact) {
       const tokens = this.statusTokens(unit);
+      const tooltip = t => {
+        const label = t.html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '');
+        return label.includes(t.tip) ? label : `${label}：${t.tip}`;
+      };
+      // 护盾与普通护甲同时生效；状态过多时仍应优先显示护盾余量。
+      const shield = tokens.findIndex(t => t.cls === 'embershield');
+      if (shield > 0) tokens.unshift(...tokens.splice(shield, 1));
       const limit = compact ? 2 : 99;
       if (!tokens.length) return compact ? '' : '<span class="none">—— 无状态 ——</span>';
-      const shown = tokens.slice(0, limit).map((t) => `<span class="chip ${t.cls}" data-token="${t.tip}">${t.html}</span>`).join('');
+      const chip = (t) => `<span class="chip ${t.cls}" data-token="${t.tip}" title="${tooltip(t)}">${t.html}</span>`;
+      // 保留全部普通词条供竖屏及读屏使用；横屏窄状态行用 +N 展开提示。
+      if (!compact && tokens.length > 2) {
+        const rest = tokens.slice(2);
+        return tokens.slice(0, 2).map(chip).join('') +
+          `<span class="hud-overflow">${rest.map(chip).join('')}</span>` +
+          `<span class="hud-more" style="display:none" tabindex="0" title="${rest.map(tooltip).join(' / ')}">+${rest.length}</span>`;
+      }
+      const shown = tokens.slice(0, limit).map(chip).join('');
       if (tokens.length > limit) {
-        const rest = tokens.slice(limit).map((t) => t.tip).join(' / ');
+        const rest = tokens.slice(limit).map(tooltip).join(' / ');
         return shown + `<span class="chip more" title="${rest}">+${tokens.length - limit}</span>`;
       }
       return shown;
@@ -224,7 +260,8 @@
           ? (en ? `Phase ${cur}/${total} · next: ${next.nameEn || next.name} @ ${Math.round(next.threshold * 100)}%`
             : `阶段 ${cur}/${total}「${curName}」· 下一阶段「${next.name}」${Math.round(next.threshold * 100)}%`)
           : (en ? `Phase ${cur}/${total} · final: ${curName}` : `阶段 ${cur}/${total}「${curName}」· 终阶段`);
-        return { marks: marks.join(''), label: label };
+        const short = (en ? 'Phase ' : '阶段 ') + cur + '/' + total + (next ? ' · ' + Math.round(next.threshold * 100) + '%' : '');
+        return { marks: marks.join(''), label, short };
       }
       const cfg = (R.ENEMIES && R.ENEMIES[unit.id] && R.ENEMIES[unit.id].phase2) || null;
       if (!cfg) return { marks: '', label: '' };
@@ -233,30 +270,40 @@
       const label = unit.phase2
         ? (en ? `Enraged: ${nm}` : `已触发「${nm}」`)
         : (en ? `At 50% HP: ${nm}` : `半血触发「${nm}」50%`);
-      return { marks: marks.join(''), label: label };
+      return { marks: marks.join(''), label, short: unit.phase2 ? '' : `50% · ${nm}` };
     },
 
-    panelHTML(side, unit, ghostPct, opts) {
+    panelHTML(side, unit, opts) {
       const o = opts || {};
       const hpPct = (unit.hp / unit.maxHp * 100).toFixed(1);
-      const ghost = ghostPct == null ? hpPct : ghostPct;
       const status = this.statusHTML(unit, !!o.compact);
-      const danger = unit.hp / unit.maxHp <= this.ctx.getConfig().lowHpRatio ? ' danger' : '';
       const blockOn = unit.block > 0 ? ' on' : '';
       const img = unit.portrait || (side === 'player' ? 'assets/knight.png' : 'assets/demon.png');
       const tier = side === 'enemy' && unit.tier ? `<span class="ptier">${unit.tier}</span>` : '';
       const intent = side === 'enemy' && o.intent ? this.intentSummary(unit, true) : '';
       const phase = side === 'enemy' ? this.phaseInfo(unit) : { marks: '', label: '' };
+      const en = isEnUi();
+      const isP = side === 'player';
+      const armor = en ? 'Block' : '护甲';
+      const badge = unit.tier === '首领' ? 'i-enrage' : unit.tier === '精英' ? 'i-swords' : 'i-skull';
+      const crest = !isP && !o.intent && unit.tier ? `<span class="hud-tier" style="display:none" title="${unit.tier}" aria-label="${unit.tier}">${this.iconSVG(badge)}</span>` : '';
+      const shield = isP || unit.block > 0 ? `<span class="hud-block${blockOn}" style="display:none" title="${armor} ${unit.block}">${this.iconSVG('i-shield')}<span>${armor}</span><b>${unit.block}</b></span>` : '';
       return `
         <div class="avatar"><img src="${img}" alt=""></div>
+        ${crest}
         <div class="pinfo">
-          <div class="pname"><span class="pname-txt">${unit.name}${tier}</span>${side === 'player' && root.V25 && root.V25.titleChipHTML ? root.V25.titleChipHTML('inline') : ''}${o.compact ? `<span class="php">${unit.hp}/${unit.maxHp}</span>` : ''}${intent}</div>
-          <div class="hpbar"><div class="hpghost" style="width:${ghost}%"></div><div class="hpfill" style="width:${hpPct}%"></div><span class="hptxt">${unit.hp}/${unit.maxHp}</span>${phase.marks}</div>
-          ${phase.label ? `<div class="pphase">${phase.label}</div>` : ''}
+          <div class="pname" title="${unit.name}"><span class="pname-txt">${unit.name}${tier}</span>${isP && root.V25 && root.V25.titleChipHTML ? root.V25.titleChipHTML('inline') : ''}${o.compact ? `<span class="php">${unit.hp}/${unit.maxHp}</span>` : ''}${intent}</div>
+          <div class="hpbar"><div class="hpghost" style="width:${hpPct}%"></div><div class="hpfill" style="width:${hpPct}%"></div><span class="hptxt">${unit.hp}/${unit.maxHp}</span>${phase.marks}</div>
+          ${phase.label ? `<div class="pphase" data-short="${phase.short}" title="${phase.label}"><span>${phase.label}</span></div>` : ''}
           <div class="thinbar"></div>
-          <div class="statusrow">${status}</div>
+          <div class="statusrow">${shield}${status}</div>
         </div>
-        <div class="blockhex${blockOn}"><span class="bnum">${unit.block}</span><em>护甲</em></div>`;
+        <div class="blockhex${blockOn}" title="${en ? 'Block' : '护甲'}"><span class="bnum">${unit.block}</span><em>${en ? 'Block' : '护甲'}</em></div>`;
+    },
+
+    /* v3.3.1：战场中央偏下的金色对峙标题（桌面横屏显示，概念图同款 灰烬行者 vs 狂乱骨犬） */
+    renderVsTitle(S) {
+      if (root.V33UI && root.V33UI.renderVsTitle) root.V33UI.renderVsTitle(S);
     },
 
     /** v2.0 R3 / v2.2：同步敌人立绘槽位（1–2 单排 / 3 展开 / 4–5 两排，主目标描边箭头） */
@@ -391,32 +438,18 @@
       const list = (S && Array.isArray(S.enemies) && S.enemies.length) ? S.enemies : (S && S.enemy ? [S.enemy] : []);
       const multi = list.length > 1;
       const low = S.player.hp / S.player.maxHp <= cfg.lowHpRatio;
-      // v2.0：血条受击残影——仅在同一场战斗内记住上一帧生命值；多敌人按 uid 区分
-      if (this._panelBattleRef !== S.player) { this._panelBattleRef = S.player; this._lastHp = {}; }
-      const lastHp = this._lastHp || (this._lastHp = {});
-      const ghostFor = (side, unit, keyExtra) => {
-        const key = side + ':' + (unit.uid || '') + ':' + (unit.id || '') + ':' + unit.maxHp + (keyExtra || '');
-        const old = lastHp[key];
-        lastHp[key] = unit.hp;
-        const pct = (unit.hp / unit.maxHp * 100);
-        const oldPct = (old != null && old > unit.hp) ? (old / unit.maxHp * 100) : pct;
-        return oldPct.toFixed(1);
-      };
-      const pGhost = ghostFor('player', S.player);
       this.syncPlayerActor(S);
       el.playerPanel.className = 'panel' + (low ? ' danger' : '');
-      el.playerPanel.innerHTML = this.panelHTML('player', S.player, pGhost);
+      el.playerPanel.innerHTML = this.panelHTML('player', S.player);
 
       if (!multi) {
-        const eGhost = ghostFor('enemy', S.enemy);
         el.enemyPanel.className = 'panel enemy-panel-single' + (S.enemy.hp / S.enemy.maxHp <= cfg.lowHpRatio ? ' danger' : '') + (S.enemy.phase2 ? ' enraged' : '');
-        el.enemyPanel.innerHTML = this.panelHTML('enemy', S.enemy, eGhost);
+        el.enemyPanel.innerHTML = this.panelHTML('enemy', S.enemy);
       } else {
         this.syncEnemyActors(S);
         const dense = list.length >= 4;
         let html = '<div class="enemy-panel-list' + (dense ? ' dense' : '') + '">';
         list.forEach((unit) => {
-          const ghost = ghostFor('enemy', unit);
           const targeted = unit.uid === S.targetUid && unit.hp > 0;
           const cls = 'panel enemy-panel-item'
             + (unit.hp / unit.maxHp <= cfg.lowHpRatio ? ' danger' : '')
@@ -426,13 +459,42 @@
             + (unit.isMinion ? ' minion' : '')
             + (unit.tier === '精英' ? ' tier-elite' : '')
             + (unit.tier === '首领' ? ' tier-boss' : '');
-          html += `<div class="${cls}" data-uid="${unit.uid}">${this.panelHTML('enemy', unit, ghost, { compact: dense, intent: true })}</div>`;
+          html += `<div class="${cls}" data-uid="${unit.uid}">${this.panelHTML('enemy', unit, { compact: dense, intent: true })}</div>`;
         });
         html += '</div>';
         el.enemyPanel.className = 'panel enemy-panel-wrap multi' + (dense ? ' dense' : '');
         el.enemyPanel.innerHTML = html;
       }
+      // 面板用 innerHTML 重建，CSS transition 无法跨节点。只缓存 UI 动画起点，
+      // 同一单位的重复重绘接续原时间线；数值和最终宽度始终来自当前状态。
+      const seen = this._hpTween || (this._hpTween = new WeakMap());
+      const motion = ctx.animOn() && typeof el.playerPanel.animate === 'function' &&
+        document.body.matches('.v24-battle:not(.portrait):not(.v26-reduce-motion):not(.reduce-motion)') &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const now = performance.now();
+      const duration = 260;
+      const tween = (panel, unit) => {
+        const pct = 100 * unit.hp / unit.maxHp;
+        let track = seen.get(unit);
+        if (!track || !motion || track.to !== pct) {
+          // 连击时从上一帧的可见宽度继续，而不是突然跳到上次的终点。
+          const progress = track ? Math.min(1, (now - track.at) / duration) : 1;
+          const from = motion && track ? track.from + (track.to - track.from) * progress : pct;
+          track = { from, to: pct, at: now };
+          seen.set(unit, track);
+        }
+        const elapsed = now - track.at;
+        if (track.from === pct || elapsed >= 620) return;
+        const frames = [{ width: track.from + '%' }, { width: pct + '%' }];
+        const opts = { duration, delay: -elapsed, easing: 'linear', fill: 'backwards' };
+        if (elapsed < opts.duration) panel.querySelector('.hpfill').animate(frames, opts);
+        if (track.from > pct) panel.querySelector('.hpghost').animate(frames, { ...opts, delay: 140 - elapsed, duration: 480 });
+      };
+      tween(el.playerPanel, S.player);
+      if (multi) el.enemyPanel.querySelectorAll('.enemy-panel-item').forEach((panel, i) => tween(panel, list[i]));
+      else tween(el.enemyPanel, S.enemy);
       this.syncEnemyActors(S);
+      this.renderVsTitle(S);
 
       const lowEl = el.lowhp;
       if (low && !lowEl.classList.contains('on')) {
@@ -466,7 +528,10 @@
         if (discardEl) discardEl.setAttribute('aria-label', `查看弃牌堆（${S.discardPile.length} 张）`);
       }
       const zero = S.energy <= 0;
+      const ratio = S.maxEnergy > 0 ? Math.max(0, Math.min(1, S.energy / S.maxEnergy)) : 0;
       el.energyOrb.classList.toggle('zero', zero);
+      // v3.3.1 BUG-16：把当前能量比例写入 CSS 变量，0/3 明显为空槽、1/3 与 2/3 逐级点亮
+      el.energyOrb.style.setProperty('--e-fill', (ratio * 100).toFixed(1) + '%');
       el.energyOrb.querySelector('.val').textContent = `${S.energy}/${S.maxEnergy}`;
     },
 
@@ -481,7 +546,9 @@
         const num = badge.querySelector('.num');
         const mname = badge.querySelector('.mname');
         const ring = badge.querySelector('.ring');
-        if (ico) ico.innerHTML = this.iconSVG(ICON[it.type] || (it.type === 'summon' ? 'i-flame' : 'i-swords'));
+        const desktopWide = document.body.classList.contains('v24-battle') && !document.body.classList.contains('portrait');
+        const iconId = (it.type === 'attack' && desktopWide) ? 'i-claw' : (ICON[it.type] || (it.type === 'summon' ? 'i-flame' : 'i-swords'));
+        if (ico) ico.innerHTML = this.iconSVG(iconId);
         const full = intentFull(it, S, unit);
         const hits0 = Math.max(1, it.hits || 1);
         badge.dataset.lethalLabel = document.body.classList.contains('lang-en') ? 'Lethal' : '致命';
@@ -652,7 +719,7 @@
       return (R && R.rarityOf) ? R.rarityOf(id) : 'common';
     },
 
-    cardInnerHTML(card, inst) {
+    cardInnerHTML(card, inst, framePrefix) {
       const en = document.body.classList.contains('lang-en');
       const bi = window.BattleI18n;
       const trOld = (s) => (en && bi && typeof bi.t === 'function' ? bi.t(s) : s);
@@ -660,15 +727,18 @@
       const ctype = en ? (card.type === 'attack' ? 'Attack' : 'Skill') : (card.type === 'attack' ? '攻击' : '技能');
       const cflavor = en ? (card.flavorEn || trOld(card.flavor || '')) : (card.flavor || '');
       const ctag = en ? (card.tagEn || trOld(card.tag || '')) : (card.tag || '');
+      const em = root.V33UI.cardEmblemFor(card);
       return `
         <div class="cost">${card.cost}</div>
         <div class="type"><span class="type-txt">${ctype}</span></div>
-        <div class="name">${cname}</div>
-        <div class="art"><img src="assets/cards/${inst.id}.webp" alt="" onerror="this.parentElement.classList.add('noimg');this.remove()"><span>${card.glyph}</span></div>
-        <div class="desc"><span class="desc-in">${this.descHTML(card)}</span></div>
+        <div class="name" title="${cname}">${cname}</div>
+        <div class="art"><img src="assets/cards/${inst.id}.webp" alt="" draggable="false" onerror="this.parentElement.classList.add('noimg');this.remove()"><span>${card.glyph}</span></div>
+        <div class="desc"><span class="desc-in">${styleCardKeywords(this.descHTML(card))}</span></div>
         <div class="flavor">${cflavor}</div>
         <div class="tag" data-keyword="${ctag}">${ctag}</div>
-        <span class="card-zoom" role="button" tabindex="0" data-card-zoom="${inst.id}" aria-label="${en ? 'View large card: ' + cname : '查看卡牌大图：' + cname}" title="${en ? 'View large card' : '查看卡牌大图'}">⌕</span>`;
+        <span class="card-zoom" role="button" tabindex="0" data-card-zoom="${inst.id}" aria-label="${en ? 'View large card: ' + cname : '查看卡牌大图：' + cname}" title="${en ? 'View large card' : '查看卡牌大图'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:11px;height:11px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round"><circle cx="10.5" cy="10.5" r="5.6"></circle><path d="M14.8 14.8 L19.5 19.5"></path></svg></span>
+        <div class="card-emblem ${em.cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#${em.icon}"/></svg></div>
+        ${framePrefix ? root.V33UI.CARD_FRAME_SVG.replace(/v33cf/g, framePrefix) : ''}`;
     },
 
     createCardEl(inst, x, y, width, rot, lift = 0, order = 0) {
@@ -697,7 +767,10 @@
       el.tabIndex = 0;
       el.setAttribute('aria-label', (en ? (card.nameEn || card.name) : card.name) + '，' + (en ? 'Cost ' : '费用') + card.cost + (reason ? '，' + reason : ''));
       if (reason) { el.dataset.reason = reason; el.title = reason; }
-      el.innerHTML = this.cardInnerHTML(card, inst) + (reason ? `<div class="card-reason">${reason}</div>` : '');
+      // 每张横屏手牌独立的渐变引用，避免旧牌飞出时仍引用已移除的 SVG。竖屏与图鉴等原本不显示此框。
+      const framed = !document.body.classList.contains('portrait');
+      const framePrefix = framed ? 'handFrame' + (this._frameSeq = (this._frameSeq || 0) + 1) : '';
+      el.innerHTML = this.cardInnerHTML(card, inst, framePrefix) + (reason ? `<div class="card-reason">${reason}</div>` : '');
       ctx.attachPointer(el, inst);
       return el;
     },
@@ -709,49 +782,66 @@
       handArea.innerHTML = '';
       const n = S.hand.length;
       if (!n) { ctx.clearFlyIn(); return; }
-      const W = handArea.clientWidth;
-      const H = handArea.clientHeight;
       const portrait = document.body.classList.contains('portrait');
       let flyIndex = 0;
 
-      const place = (items, topY, rowH) => {
+      /* 横屏手牌：屏幕坐标算扇形，只在落位时换算本地 zoom。左右预留牌堆及回合操作区。 */
+      const placeDesktop = (items) => {
         const k = items.length;
         if (!k) return;
-        // 同时按可用宽度与行高算出卡宽，保证不溢出
-        const tight = portrait && S.hand.length > 5;   // 竖屏双排：尽量填满行高
-        const byWidth = (W * (portrait ? 0.86 : 0.96)) / (1 + 0.72 * (k - 1));
-        const byHeight = rowH * (tight ? 0.68 : (portrait ? 0.58 : 0.64));
-        const cardW = Math.min(Math.max(Math.min(byWidth, byHeight), 30), 240);
-        const cardH = cardW * 1.5;
-        // 牌多时允许轻微叠压，形成扇形
-        const edge = portrait ? 46 : 18;
-        const step = k > 1 ? Math.min(cardW * 0.84, (W - cardW - edge) / (k - 1)) : 0;
-        const total = cardW + step * (k - 1);
-        const startX = (W - total) / 2;
-        const maxRot = Math.min(6.5, 30 / k);   // 单张最大倾角
-        const arc = portrait ? cardW * 0.04 : cardW * 0.13;   // 竖屏双排收紧弧高，避免两行相撞
-        const baseY = topY + Math.max(0, (rowH - cardH)) - arc;
+        const z = parseFloat(document.body.style.zoom) || 1;
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const rowHLocal = Math.round((window.innerHeight || 900) * 0.44 / z);
+        handArea.style.height = rowHLocal + 'px';
+        const hr = handArea.getBoundingClientRect();
+        const vh = hr.bottom || window.innerHeight;
+        const aspect = 350 / 240;
+        const maxRot = Math.min(6, (k - 1) * 3);
+        const edge = maxRot * Math.PI / 180;
+        const stride = 0.85;
+        // 旋转外接框、费用币与悬停放大都计入左右留白，不能靠截断外侧卡牌中心限位。
+        const span = Math.max(1.08, Math.cos(edge) + aspect * Math.sin(edge)) + 0.05 + stride * (k - 1);
+        const cardW = Math.min(vh * 0.357 / aspect, vw * 0.69 / span);
+        const cardH = cardW * aspect;
+        const step = cardW * stride;
+        const arcLift = cardH * 0.12;
+        const cwLocal = cardW / z;
+        const chLocal = cardH / z;
         items.forEach((inst, i) => {
-          const t = k > 1 ? i - (k - 1) / 2 : 0;
-          const norm = k > 1 ? t / ((k - 1) / 2) : 0;   // -1 … 1
+          const norm = k > 1 ? (i / (k - 1)) * 2 - 1 : 0;
           const rot = norm * maxRot;
-          const lift = norm * norm * arc;
-          const el = this.createCardEl(inst, startX + step * i, baseY, cardW, rot, lift, i);
-          // v2.0：手牌扇形前后明暗层次（两侧略暗，中间提亮）
-          el.style.setProperty('--shade', (1 - Math.abs(norm) * 0.13).toFixed(3));
+          const rad = Math.abs(rot) * Math.PI / 180;
+          const halfSpanY = (cardW / 2) * Math.sin(rad) + (cardH / 2) * Math.cos(rad);
+          const botLimit = vh * 0.989 - (1 - norm * norm) * arcLift;
+          const centerScreenY = botLimit - halfSpanY;
+          const cx = vw / 2 + (i - (k - 1) / 2) * step;
+          const topInHand = (centerScreenY - cardH / 2 - hr.top) / z;
+          const leftInHand = (cx - cardW / 2 - hr.left) / z;
+          const el = this.createCardEl(inst, leftInHand, topInHand, cwLocal, rot, 0, i);
+          el.style.width = cwLocal + 'px';
+          el.style.height = chLocal + 'px';
+          el.style.setProperty('--hand-width', cwLocal + 'px');
+          // 侧牌上浮时避开角色脚底，中央留白允许更大抬升。费用、卡名始终保持朝上。
+          const clearY = vh * (Math.abs(cx / vw - 0.5) < 0.12 ? 0.53 : 0.58);
+          const rise = Math.max(0, Math.min(cardH * 0.085, centerScreenY - cardH * 0.54 - clearY));
+          el.style.setProperty('--hand-rise', (-rise / z) + 'px');
+          const name = el.querySelector('.name').textContent;
+          const units = Array.from(name).reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 1 : 0.59), 0);
+          el.style.setProperty('--name-limit', (cwLocal * 0.78 / Math.max(1, units)) + 'px');
+          el.classList.toggle('hand-long', el.querySelector('.desc-in').textContent.length > (isEnUi() ? 54 : 23));
+          el.style.setProperty('--shade', (1 - Math.abs(norm) * 0.04).toFixed(3));
           handArea.appendChild(el);
 
-          // 新抽到的牌：从抽牌堆位置飞入（动画强度关闭时跳过）
           const flyDur = (typeof V24 !== 'undefined' && V24.timeScale) ? V24.timeScale(300) : 300;
           if (ctx.isFlyIn(inst.uid) && (!ctx.animOn || ctx.animOn()) && flyDur > 0) {
             const dr = this.el.drawPile.getBoundingClientRect();
             const cr = el.getBoundingClientRect();
             const rotStr = el.style.getPropertyValue('--rot') || '0deg';
-            const dx = dr.left + dr.width / 2 - (cr.left + cr.width / 2);
-            const dy = dr.top + dr.height / 2 - (cr.top + cr.height / 2);
+            const dx = (dr.left + dr.width / 2 - (cr.left + cr.width / 2)) / z;
+            const dy = (dr.top + dr.height / 2 - (cr.top + cr.height / 2)) / z;
             el.animate([
               { transform: `translate(${dx}px, ${dy}px) scale(.32) rotate(${rotStr})`, opacity: 0 },
-              { transform: `translate(0, 0) scale(1) rotate(${rotStr})`, opacity: 1 }
+              { transform: `translate(0, 0) rotate(${rotStr})`, opacity: 1 }
             ], {
               duration: flyDur,
               delay: flyIndex * (typeof V24 !== 'undefined' && V24.timeScale ? V24.timeScale(45) : 45),
@@ -763,7 +853,42 @@
         });
       };
 
-      if (!portrait || n <= 5) {
+      if (!portrait) {
+        placeDesktop(S.hand);
+        ctx.clearFlyIn();
+        return;
+      }
+      const W = handArea.clientWidth;
+      const H = handArea.clientHeight;
+      handArea.style.height = '';
+
+      const place = (items, topY, rowH) => {
+        const k = items.length;
+        if (!k) return;
+        const tight = S.hand.length > 5;
+        const byWidth = (W * 0.86) / (1 + 0.72 * (k - 1));
+        const byHeight = rowH * (tight ? 0.68 : 0.58);
+        const cardW = Math.min(Math.max(Math.min(byWidth, byHeight), 30), 240);
+        const cardH = cardW * 1.5;
+        const edge = 46;
+        const step = k > 1 ? Math.min(cardW * 0.84, (W - cardW - edge) / (k - 1)) : 0;
+        const total = cardW + step * (k - 1);
+        const startX = (W - total) / 2;
+        const maxRot = Math.min(6.5, 30 / k);
+        const arc = cardW * 0.04;
+        const baseY = topY + Math.max(0, (rowH - cardH)) - arc;
+        items.forEach((inst, i) => {
+          const t = k > 1 ? i - (k - 1) / 2 : 0;
+          const norm = k > 1 ? t / ((k - 1) / 2) : 0;
+          const rot = norm * maxRot;
+          const lift = norm * norm * arc;
+          const el = this.createCardEl(inst, startX + step * i, baseY, cardW, rot, lift, i);
+          el.style.setProperty('--shade', (1 - Math.abs(norm) * 0.13).toFixed(3));
+          handArea.appendChild(el);
+        });
+      };
+
+      if (n <= 5) {
         place(S.hand, 0, H);
       } else {
         const rowH = H / 2 - 2;
@@ -780,7 +905,7 @@
       const ctx = this.ctx;
       const S = ctx.getState();
       const Run = ctx.getRun();
-      // v2.5：试炼局专属 HUD（试炼名 · 第 x/y 战 · 当前敌人 · 牌组），不显示层数 / 幕 / 金币 / 遗物 / 药水槽
+      // v2.5：试炼局专属 HUD
       if (Run && Run.trial && Run.trial.id) {
         const enT = document.body.classList.contains('lang-en');
         const foeT = S && S.enemy ? S.enemy.name : '';
@@ -788,64 +913,15 @@
           `<span class="run-trial-name">${enT ? (Run.trial.nameEn || Run.trial.name) : Run.trial.name}</span>` +
           `<span class="run-trial-step">${enT ? `Battle ${Run.trial.index + 1}/${Run.trial.battleCount}` : `第 <b>${Run.trial.index + 1}</b>/${Run.trial.battleCount} 战`}</span>` +
           `<span class="run-trial-foe">${foeT}</span>` +
+          `<span class="run-turn">${enT ? 'Turn ' + S.stats.turns : '第 ' + S.stats.turns + ' 回合'}</span>` +
           `<button type="button" class="run-deck" id="runDeckBtn" title="${enT ? 'View Deck (D)' : '查看牌组（D）'}">${enT ? 'Deck' : '牌组'} ${Run.deck ? Run.deck.length : 0}</button>`;
         return;
       }
-      // v3.2.1 BUG-11：S 可能为 null（商店/篝火/奇遇里刷新 HUD，如调试钩子 addGold），逐项做空值防护
-      const total = (S && S.floorTotal) || 7;
-      const floor = (S && S.floor) || (Run && Run.floor) || 0;
-      let pips = '';
-      for (let i = 0; i < total; i++) {
-        pips += `<i class="run-pip${i < floor ? ' done' : i === floor ? ' on' : ''}"></i>`;
-      }
-      const deckN = Run ? Run.deck.length : '-';
       const curEnemy = (S && S.enemy) ? S.enemy : null;
-      const tier = (curEnemy && curEnemy.tier) ? ` · ${curEnemy.tier}` : '';
-      const totalFoes = (S && S.enemies && S.enemies.length) ? S.enemies.length : 1;
-      const aliveFoes = (S && S.enemies && S.enemies.length) ? S.enemies.filter((u) => u && u.hp > 0).length : (curEnemy && curEnemy.hp > 0 ? 1 : 0);
-      const foeCount = aliveFoes || 1;
-      const foeName = totalFoes > 1 ? `${curEnemy ? curEnemy.name : ''} 等 ${totalFoes} 名敌人` : (curEnemy ? curEnemy.name : '');
-      const remainTxt = totalFoes > 1 ? ` · 剩余 <b>${foeCount}</b> 敌` : '';
-      const gold = Run ? `<span class="run-gold" title="金币：商店购买用">◆ <b>${Run.gold || 0}</b></span>` : '';
-      const asc = (Run && Run.ascension) ? `<span class="run-asc" title="进阶难度：敌人生命 +7%/级、每 3 级攻击 +1">进阶 <b>${Run.ascension}</b></span>` : '';
-      const R0 = root.BattleRules;
-      const dMods = (Run && Run.daily && R0) ? R0.dailyModifiers(Run.daily).map((id) => R0.DAILY_MODS[id]).filter(Boolean) : [];
-      const daily = (Run && Run.daily) ? `<span class="run-asc run-daily" title="每日挑战：固定种子与进阶 3 · 词缀：${dMods.map((m) => m.name + '（' + m.desc + '）').join('；')}">每日 <b>${Run.daily.slice(5)}</b>${dMods.map((m) => `<i class="run-mod" data-mod="${m.id}">${m.glyph}</i>`).join('')}</span>` : '';
-      let potions = '';
-      if (Run && ctx.getPotion) {
-        const slots = ctx.getPotionSlots ? ctx.getPotionSlots() : 3;
-        const list = Array.isArray(Run.potions) ? Run.potions : [];
-        let inner = '';
-        for (let i = 0; i < slots; i++) {
-          const pid = list[i];
-          const p = pid ? ctx.getPotion(pid) : null;
-          if (p) {
-            inner += `<button type="button" class="run-potion" data-potion-idx="${i}" title="${p.name}：${p.desc}（点击使用）">${p.glyph}</button>`;
-          } else {
-            inner += `<span class="run-potion empty" data-potion-empty="${i}" title="空药水栏">·</span>`;
-          }
-        }
-        potions = `<span class="run-potions" title="药水栏（战斗中点击使用，${slots} 格）">${inner}</span>`;
-      }
-      let relics = '';
-      if (Run && Run.relics && Run.relics.length && ctx.getRelic) {
-        relics = '<span class="run-relics">' + Run.relics.map((id) => {
-          const r = ctx.getRelic(id);
-          return r ? `<span class="run-relic${r.boss ? ' boss' : ''}" data-relic="${id}" title="${r.name}：${r.desc}">${r.glyph}</span>` : '';
-        }).join('') + '</span>';
-      }
-      const act = Run ? Math.min((root.BattleRules && root.BattleRules.ACT_MAX) || 2, Math.max(1, (Run.chapter | 0) || 1)) : 1;
-      const actMax = (root.BattleRules && root.BattleRules.ACT_MAX) || 2;
-      const en = document.body.classList.contains('lang-en');
-      const actTag = en
-        ? `<span class="run-act" title="Act ${act} / ${actMax}">Act ${act}/${actMax}</span>`
-        : `<span class="run-act" title="当前幕：${act} / ${actMax}">第 <b>${act}</b>/${actMax} 幕</span>`;
-      const foeTxtEn = totalFoes > 1 ? `${curEnemy ? curEnemy.name : ''} +${totalFoes - 1} · ${foeCount} foes left` : `${curEnemy ? curEnemy.name : ''}${tier}`;
-      const foeTxtZh = totalFoes > 1 ? `${foeName}${remainTxt}` : `${curEnemy ? curEnemy.name : ''}${tier}`;
-      const runTxt = en
-        ? `<span class="run-txt" title="Floor progress & encounter">Floor ${floor + 1}/${total}${foeTxtEn ? ' · ' + foeTxtEn : ''}</span>`
-        : `<span class="run-txt" title="层数进度与当前遭遇">第 <b>${floor + 1}</b>/${total} 层${foeTxtZh ? ' · ' + foeTxtZh : ''}</span>`;
-      el.innerHTML = `${actTag}<span class="run-pips">${pips}</span>${runTxt}${asc}${daily}${gold}${potions}${relics}<button type="button" class="run-deck" id="runDeckBtn" title="${en ? 'View Deck (D)' : '查看牌组（D）'}">${en ? 'Deck' : '牌组'} ${deckN}</button>`;
+      el.innerHTML = root.V33UI.buildRunHudHTML(S, Run, {
+        curEnemy: curEnemy,
+        getPotion: ctx.getPotion, getPotionSlots: ctx.getPotionSlots, getRelic: ctx.getRelic
+      });
     },
 
     /* ---------------- v2.1 抽牌堆 / 弃牌堆只读查看（排序：费用 → 类型 → 名称，不改动实际牌堆顺序） ---------------- */
@@ -1056,19 +1132,22 @@
       const ctx = this.ctx;
       const CARDS = ctx.getCards();
       const en = document.body.classList.contains('lang-en');
-      this.el.rewardSub.innerHTML = meta.noRest
-        ? `选择一张卡牌加入牌组 <span class="reward-heal">血契圣杯：战斗胜利后不再休整回复生命（${meta.hp}/${meta.maxHp}）</span>`
-        : `选择一张卡牌加入牌组 <span class="reward-heal">休整回复 +${meta.healed} 生命（${meta.hp}/${meta.maxHp}）</span>`;
+      const healLine = meta.noRest
+        ? `血契圣杯：战斗胜利后不再休整回复生命（${meta.hp}/${meta.maxHp}）`
+        : (meta.healed > 0
+          ? `休整回复 +${meta.healed} 生命（${meta.hp}/${meta.maxHp}）`
+          : `生命已满（${meta.hp}/${meta.maxHp}）`);
+      this.el.rewardSub.innerHTML = `选择一张卡牌加入牌组 <span class="reward-heal">${healLine}</span>`;
       const extra = this.el.rewardExtra;
       if (extra) {
         const parts = [];
         if (meta.relic) {
           const r = meta.relic;
-          parts.push(`<span class="reward-relic"><span class="relic-glyph">${r.glyph}</span>${r.boss ? '首领遗物' : '精英掉落遗物'} <b>${r.name}</b><span class="rr-desc">${r.desc}</span></span>`);
+          parts.push(`<span class="reward-relic"><span class="relic-glyph"><img class="item-art" src="assets/relics/${r.id}.jpg" alt=""><span class="sr-only">${r.glyph}</span></span>${r.boss ? '首领遗物' : '精英掉落遗物'} <b>${r.name}</b><span class="rr-desc">${r.desc}</span></span>`);
         }
         if (meta.potion) {
           const p = meta.potion;
-          parts.push(`<span class="reward-relic reward-potion"><span class="relic-glyph">${p.glyph}</span>获得药水 <b>${p.name}</b><span class="rr-desc">${p.desc}</span></span>`);
+          parts.push(`<span class="reward-relic reward-potion"><span class="relic-glyph"><img class="item-art" src="assets/potions/${p.id}.jpg" alt=""><span class="sr-only">${p.glyph}</span></span>获得药水 <b>${p.name}</b><span class="rr-desc">${p.desc}</span></span>`);
         }
         if (meta.actClear) {
           parts.push(`<span class="reward-relic reward-actclear"><span class="relic-glyph">✦</span>幕间晋升 <b>${meta.nextAct || '下一幕'}</b><span class="rr-desc">首领已击败，幕间休整额外回复 ${meta.actClearBonus || 0} 生命（最大生命 20%），领奖后进入下一幕</span></span>`);
@@ -1200,7 +1279,7 @@
           const r = ctx.getRelic(shop.relic.id);
           const sold = shop.relic.sold;
           const armedR = armKey === 'relic' && !sold && gold >= shop.relic.price;
-          relicBox.innerHTML = `<div class="shop-relic${sold ? ' sold' : ''}${armedR ? ' v32-armed' : ''}"><span class="relic-glyph">${r.glyph}</span>` +
+          relicBox.innerHTML = `<div class="shop-relic${sold ? ' sold' : ''}${armedR ? ' v32-armed' : ''}"><span class="relic-glyph"><img class="item-art" src="assets/relics/${shop.relic.id}.jpg" alt=""><span class="sr-only">${r.glyph}</span></span>` +
             `<div class="relic-info"><b>${r.name}</b><span>${r.desc}</span></div>` +
             `<button type="button" class="shop-buy${(!sold && gold < shop.relic.price) ? ' poor' : ''}${armedR ? ' v32-armed' : ''}" data-kind="relic" ${sold ? 'disabled' : ''} aria-pressed="${armedR ? 'true' : 'false'}">${buyLabel(shop.relic.price, sold, armedR)}</button></div>`;
         }
@@ -1482,8 +1561,8 @@
       }
       if (charBox) {
         const tagDefs = {
-          knight: [['i-heart', '生命 ' + (CH.knight ? CH.knight.maxHp : 78), 'hp'], ['i-swords', '均衡', 'style'], ['i-book', '标准牌组', 'misc']],
-          pyromancer: [['i-heart', '生命 ' + (CH.pyromancer ? CH.pyromancer.maxHp : 76), 'hp'], ['i-flame', '灼烧流', 'style'], ['i-bolt', '灼烧 +1', 'misc']],
+          knight: [['i-heart', '生命 ' + (CH.knight ? CH.knight.maxHp : 88), 'hp'], ['i-swords', '均衡', 'style'], ['i-shield', '开局护甲 +1', 'misc'], ['i-heart', '胜利回复 +1', 'misc']],
+          pyromancer: [['i-heart', '生命 ' + (CH.pyromancer ? CH.pyromancer.maxHp : 84), 'hp'], ['i-flame', '灼烧流', 'style'], ['i-bolt', '灼烧 +1', 'misc'], ['i-flame', '开场灼烧 2', 'misc']],
           bonewalker: [['i-heart', '生命 ' + (CH.bonewalker ? CH.bonewalker.maxHp : 60), 'hp'], ['i-thorn', '荆棘吸血', 'style'], ['i-shield', '开局荆棘 +1', 'misc']],
           ash_wanderer: [['i-heart', '生命 ' + (CH.ash_wanderer ? CH.ash_wanderer.maxHp : 70), 'hp'], ['i-flame', '余烬护盾', 'style'], ['i-shield', '灼痕引爆', 'misc']]
         };
@@ -1593,7 +1672,7 @@
         b.type = 'button';
         b.className = 'boss-relic-opt';
         b.dataset.relicId = id;
-        b.innerHTML = `<span class="br-glyph">${r.glyph}</span><b>${r.name}</b><span class="br-desc">${r.desc}</span>`;
+        b.innerHTML = `<span class="br-glyph"><img class="item-art" src="assets/relics/${id}.jpg" alt=""><span class="sr-only">${r.glyph}</span></span><b>${r.name}</b><span class="br-desc">${r.desc}</span>`;
         box.appendChild(b);
       });
     },
@@ -1661,8 +1740,10 @@
         if (it.key) { el.dataset.v27Key = it.key; el.classList.add('v27-codex-item', 'v30-codex-item'); el.tabIndex = 0; el.setAttribute('role', 'button'); }
         const title = en ? (it.titleEn || it.title) : it.title;
         const sub = en ? (it.subEn || it.sub) : it.sub;
-        el.innerHTML = (it.img ? `<img src="${it.img}" alt="" loading="lazy">` : `<span class="ach-glyph">${it.glyph || '✦'}</span>`) +
-          `<div><b>${title}</b><span>${sub}</span></div>`;
+        const artHtml = it.img
+          ? `<img src="${it.img}" alt="" loading="lazy">`
+          : (it.svg ? `<span class="ach-glyph v32-art-icon">${it.svg}</span>` : `<span class="ach-glyph">${it.glyph || '✦'}</span>`);
+        el.innerHTML = artHtml + `<div><b>${title}</b><span>${sub}</span></div>`;
         grid.appendChild(el);
       });
     },

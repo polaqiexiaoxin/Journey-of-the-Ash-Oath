@@ -128,11 +128,15 @@ body.lang-en .card .name {
   border-radius: .26em;
   overflow: hidden;
 }
+/* v3.4 BUG-05：Chromium 121+ 的 scrollbar-width:thin 会画原生浅色滚动条；描述区一律隐藏滚动条，改用 .v32-overflow 渐隐+下拉提示 */
 .card .desc-in {
   display: block; width: 100%; max-height: 100%;
   overflow-y: auto; overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none !important; -ms-overflow-style: none !important;
 }
+.card .desc-in::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+/* v3.4.1 BUG-22：牌组 / 抽牌堆 / 选牌卡面利用标签上方留白，默认完整显示长描述 */
+.deck-grid .card.deck-card .desc { top: 46%; height: 41.5%; padding: .22em .28em; line-height: 1.36; }
 .card .desc b { font-size: 1.06em; color: #ff9d60; }
 
 /* 风味文字：从手牌 / 奖励 / 商店等常规卡面移除（大图详情里以 .v24-flavor 单独展示） */
@@ -728,9 +732,9 @@ body[data-theme="emberdusk"] .v30-story-view { background: radial-gradient(circl
 body[data-theme="emberdusk"] .v30-story-box { border-color: rgba(240, 168, 74, .5); background: linear-gradient(165deg, rgba(58, 29, 14, .94), rgba(20, 9, 4, .97)); }
 body.v26-hc .v30-story-box { border-color: #fff; background: #100e1c; }
 
-/* --- 竖屏长卡：两级自适应紧缩，目标零内部溢出（仍溢出的极端语言走可滚+渐隐兜底） --- */
-body.portrait .card.v32-tight .desc-in { font-size: 12.5px; line-height: 1.28; }
-body.portrait .card.v32-tight2 .desc-in { font-size: 12px; line-height: 1.18; letter-spacing: -.01em; }
+/* --- 长卡：两级自适应紧缩，目标零内部溢出（竖屏全卡面 / 桌面牌组卡面；仍溢出的极端语言走可滚+渐隐兜底） --- */
+.card.v32-tight .desc-in { font-size: 12.5px; line-height: 1.28; }
+.card.v32-tight2 .desc-in { font-size: 12px; line-height: 1.18; letter-spacing: -.01em; }
 /* 仅奖励 / 商店长卡（非 compact 手牌）在竖屏下把效果区向下扩展至标签上方安全线内 */
 body.portrait .reward-cards .card.v32-tight .desc,
 body.portrait .shop-offer .card.v32-tight .desc { top: 47%; height: 38%; padding: .12em .16em; }

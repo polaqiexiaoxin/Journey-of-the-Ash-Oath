@@ -117,10 +117,10 @@ test('v2.4 伤害构成归一化：五类之和恒等于 dmgDealt；不足补 ot
 
 test('v2.4 静态资源与发布口径：index ≤120KB、v24 壳接入、音效 / 面板 / i18n / SW 预缓存齐全', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '3.2.1');
+  assert.strictEqual(pkg.version, '3.5');
   assert.ok(pkg.scripts['test:e2e:v24'] && pkg.scripts['test:preview:v24'], 'v2.4 npm scripts');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 184320, 'index.html ≤ 184320 字节');
+  assert.ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 276480, 'index.html ≤ 276480 字节');
   assert.ok(html.includes('href="src/ui/theme-v24.css"'), '引入 theme-v24.css');
   assert.ok(html.includes('src="src/ui/v24.js"'), '引入 v24.js');
   assert.ok(html.includes('Object.assign(window.__battle, window.V24.hooks())'), '__battle 挂载 v24 hooks');
@@ -139,7 +139,7 @@ test('v2.4 静态资源与发布口径：index ≤120KB、v24 壳接入、音效
     assert.ok(i18n.includes(k), 'i18n.js 含 ' + k);
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('cb-shell-v3.2.1'), 'SW 缓存名 v3.2.1');
+  assert.ok(sw.includes('cb-shell-v3.5'), 'SW 缓存名 v3.5');
   assert.ok(sw.includes("'./src/ui/theme-v24.css'") && sw.includes("'./src/ui/v24.js'"), 'SW 预缓存 v24 壳');
   const rc = fs.readFileSync(path.join(ROOT, 'scripts/release-check.ps1'), 'utf8');
   assert.ok(rc.includes('v24-rules.test.js') && rc.includes('e2e-v24.js') && rc.includes('preview-v24.js'), 'release-check 纳入 v2.4 检查');

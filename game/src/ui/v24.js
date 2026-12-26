@@ -187,6 +187,7 @@
     lastPresetNotice = { preset: LEVEL_TO_ID[level()] || 'full', text: text, live: !!live, at: Date.now() };
     const el = document.getElementById('v24PresetToast');
     if (el) {
+      el.dataset.live = live ? '1' : '0';
       el.textContent = text;
       el.classList.remove('show');
       void el.offsetWidth;
@@ -985,11 +986,14 @@
         return;
       }
       const t = e.target;
-      if (t && t.id === 'battleLog') { toggleLog(); return; }
-      if (t && t.id === 'fxPresetBtn') { cyclePreset(); return; }
-      if (t && t.id === 'battleLogClose') { closeLog(); return; }
-      if (t && t.id === 'v24LogBackdrop') { closeLog(); return; }
-      if (t && t.id === 'cardDetailClose') { closeCardDetail(); return; }
+      if (t && t.closest) {
+        // v3.4.1 BUG-20：按钮/图标内可能含 span / svg，命中需用 closest 而非比较 target.id
+        if (t.closest('#battleLog')) { toggleLog(); return; }
+        if (t.closest('#fxPresetBtn')) { cyclePreset(); return; }
+        if (t.closest('#battleLogClose')) { closeLog(); return; }
+        if (t.closest('#v24LogBackdrop')) { closeLog(); return; }
+        if (t.closest('#cardDetailClose')) { closeCardDetail(); return; }
+      }
       if (t && t.id === 'cardDetail') { closeCardDetail(); return; }
       const pb = e.target && e.target.closest ? e.target.closest('#v24PresetOpts .seg-opt') : null;
       if (pb) {

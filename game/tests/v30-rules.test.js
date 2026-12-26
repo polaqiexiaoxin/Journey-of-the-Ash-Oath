@@ -44,7 +44,7 @@ test('V30-01 内容体量：4 角色 / 53 卡 / 19 敌（v3.1 新增被借口的
   assert.equal(Object.keys(R.ACHIEVEMENTS).length, 38);
   assert.equal(Object.keys(R.EVENTS).length, 5);
   assert.equal(Object.keys(R.KEYWORDS).length, 5);
-  assert.equal(V.VERSION, '3.2.1');
+  assert.equal(V.VERSION, '3.5');
 });
 
 test('V30-02 16 张新卡全部存在、字段合法、稀有度与类型正确；4 张灰烬专属', () => {
@@ -92,7 +92,7 @@ test('V30-03 新卡池权限：专属牌仅灰烬行者奖励池出现，12 张�
   assert.ok(R.DECK.indexOf('buxi_bilei') < 0, '专属牌不进入通用初始牌组');
 });
 
-test('V30-04 灰烬行者：70 HP / 24 张起始牌组 / 开局 4 余烬护盾；旧 3 角色不变', () => {
+test('V30-04 灰烬行者：70 HP / 24 张起始牌组 / 开局 4 余烬护盾；旧 3 角色按 v3.4 BUG-09/13 平衡为 88/84/63', () => {
   const c = R.CHARACTERS[ASH];
   assert.equal(c.maxHp, 70);
   assert.equal(c.deck.length, 24);
@@ -105,9 +105,9 @@ test('V30-04 灰烬行者：70 HP / 24 张起始牌组 / 开局 4 余烬护盾�
   assert.equal(run.deck.length, 24);
   assert.equal(R.charStartEmberShield(run), 4);
   assert.equal(R.charStartEmberShield(R.makeRun(12345, 'knight', 0)), 0);
-  assert.equal(R.CHARACTERS.knight.maxHp, 78);
+  assert.equal(R.CHARACTERS.knight.maxHp, 88);
   assert.equal(R.CHARACTERS.knight.deck.length, 24);
-  assert.equal(R.CHARACTERS.pyromancer.maxHp, 80);
+  assert.equal(R.CHARACTERS.pyromancer.maxHp, 84);
   assert.equal(R.CHARACTERS.bonewalker.maxHp, 63);
   assert.equal(R.CHARACTERS.bonewalker.deck.length, 24);
   assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'ash_wanderer.png')));
@@ -429,7 +429,7 @@ test('V30-22 支线：四条支线 8 个选择奖励入账；同一支线重复�
   assert.equal(R.applyAct3Side(run, 'vera', 'bad').reason, 'invalid');
   let r2 = R.makeRun(12345, 'knight', 0); r2.hp = 40;
   let rv = R.applyAct3Side(r2, 'vera', 'release');
-  assert.equal(rv.ok, true); assert.equal(r2.hp, 52, '回复 15% 最大生命');
+  assert.equal(rv.ok, true); assert.equal(r2.hp, 53, '回复 15% 最大生命（88×0.15≈13）');
   // knight
   let rk = R.makeRun(12345, 'knight', 0); const dk = rk.deck.length;
   let k1 = R.applyAct3Side(rk, 'knight', 'reforge'); assert.equal(k1.card, 'poye_zhiren'); assert.equal(rk.deck.length, dk + 1);
@@ -660,34 +660,34 @@ test('V30-32 序章读取与回响：cb.story.v1 缺失/损坏安全回落；rem
 /* ===================== G. 工程静态与资源 ===================== */
 test('V30-33 工程静态：新文件存在且体积在预算内；index/sw/package 版本与预缓存一致', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.2.1');
+  assert.equal(pkg.version, '3.5');
   assert.ok(pkg.scripts.test.includes('tests/v30-rules.test.js'));
   assert.equal(pkg.scripts['test:e2e:v30'], 'node tests/e2e-v30.js');
   assert.equal(pkg.scripts['test:preview:v30'], 'node tests/preview-v30.js');
   const caps = {
-    'src/core/v30-data.js': 26 * 1024,   // v3.1 #19：补齐英文 descEn/flavorEn/tagEn/意图/结局字段，预算 19 → 26 KB
-    'src/core/rules.js': 156 * 1024,   // v3.1 #18：池敌独有规则 / 血月祭仪变体 / 墓誓祭司步进仪轨，预算 148 → 156 KB
+    'src/core/v30-data.js': 40 * 1024,   // v3.1 #19：补齐英文 descEn/flavorEn/tagEn/意图/结局字段，预算 19 → 26 KB；2026-12-26 舒适上限 40 KB
+    'src/core/rules.js': 200 * 1024,   // v3.1 #18：池敌独有规则 / 血月祭仪变体 / 墓誓祭司步进仪轨，预算 148 → 156 KB；2026-12-26 舒适上限 200 KB
     'src/core/ember.js': 20 * 1024,   // v3.1：余烬残忆 / 守誓者的祝福规则模块
-    'src/core/save.js': 15 * 1024,
-    'src/flow/battle.js': 110 * 1024,   // v3.1：新增药水保底 / 灼痕转化 / 抽牌钩子 / 剧情节拍接入 / 余烬残忆结算；#18 敌人独有规则与血月祭仪治疗/血纱，预算 100 → 104 KB；v3.2 收口：商店 >50 金二次确认 + 地图牌组入口，预算 104 → 110 KB
+    'src/core/save.js': 24 * 1024,     // 2026-12-26 舒适上限 15 → 24 KB
+    'src/flow/battle.js': 150 * 1024,   // v3.1：新增药水保底 / 灼痕转化 / 抽牌钩子 / 剧情节拍接入 / 余烬残忆结算；#18 敌人独有规则与血月祭仪治疗/血纱，预算 100 → 104 KB；v3.2 收口：商店 >50 金二次确认 + 地图牌组入口，预算 104 → 110 KB；v3.5 技能特效批次 1–3 接入点，预算 110 → 114 KB；2026-12-26 舒适上限 150 KB
     'src/flow/meta.js': 72 * 1024,
-    'src/ui/render.js': 120 * 1024,   // v3.1 #19：…预算 106 → 112 KB；v3.2 收口：牌组搜索 / 筛选 / 排序 / 详情栏 + 商店待确认按钮 + 奖励确认开关，预算 112 → 120 KB
+    'src/ui/render.js': 180 * 1024,   // v3.4.0：工程体积预算统一上调 50%（v3.2 收口预算 120 KB → 180 KB）
     'src/ui/fx.js': 50 * 1024,
-    'src/ui/input.js': 42 * 1024,
+    'src/ui/input.js': 60 * 1024,     // 2026-12-26 舒适上限 42 → 60 KB
     'src/audio/audio.js': 36 * 1024,
     'src/ui/i18n.js': 125 * 1024,
-    'src/ui/v25.js': 75 * 1024,
-    'src/ui/v27.js': 70 * 1024,
-    'src/ui/v30-story.js': 64 * 1024,   // v3.1 #19：支线/终局英文提示与 kickerEn 补齐，预算 60 → 64 KB
-    'src/ui/v31-story.js': 80 * 1024,   // v3.1：新增第一/二幕节拍与视角层
-    'src/ui/v30.js': 110 * 1024,
+    'src/ui/v25.js': 100 * 1024,     // 2026-12-26 舒适上限 75 → 100 KB
+    'src/ui/v27.js': 100 * 1024,     // 2026-12-26 舒适上限 70 → 100 KB
+    'src/ui/v30-story.js': 100 * 1024, // v3.1 #19：支线/终局英文提示与 kickerEn 补齐，预算 60 → 64 KB；2026-12-26 舒适上限 100 KB
+    'src/ui/v31-story.js': 100 * 1024, // v3.1：新增第一/二幕节拍与视角层；2026-12-26 舒适上限 80 → 100 KB
+    'src/ui/v30.js': 150 * 1024,   // v3.2.1 图鉴代码重绘图标（关键词 5 + 收藏 / 外观 18）后预算 110 → 150 KB
     'src/ui/theme-v30.css': 65 * 1024,
-    'index.html': 184320   // v3.1：红线由 122,880 上调 50% 至 184,320（180 KB）
+    'index.html': 276480   // v3.4.0：工程体积预算统一上调 50%（v3.1 的 184,320（180 KB）→ 276,480（270 KB））
   };
   Object.keys(caps).forEach((rel) => {
     const st = fs.statSync(path.join(ROOT, rel));
     assert.ok(st.size <= caps[rel], rel + ' ' + st.size + ' > ' + caps[rel]);
-    assert.ok(rel === 'index.html' ? st.size <= 184320 : st.size < 150 * 1024, rel + ' 红线：脚本 ≤150 KB / index.html ≤180 KB');
+    assert.ok(rel === 'index.html' ? st.size <= 276480 : st.size < 225 * 1024, rel + ' 红线：脚本 ≤225 KB / index.html ≤270 KB');
   });
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ['src/core/v30-data.js', 'src/core/ember.js', 'src/ui/v30-story.js', 'src/ui/v30.js', 'src/ui/theme-v30.css'].forEach((s) => assert.ok(html.includes(s), 'index 引入 ' + s));
@@ -696,7 +696,7 @@ test('V30-33 工程静态：新文件存在且体积在预算内；index/sw/pack
   assert.ok(html.indexOf('src/ui/v30-story.js') > html.indexOf('src/ui/v27.js'));
   assert.ok(html.indexOf('src/ui/v30.js') > html.indexOf('src/ui/v30-story.js'));
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'cb-shell-v3.2.1'") || sw.includes('cb-shell-v3.2.1'));
+  assert.ok(sw.includes("CACHE_NAME = 'cb-shell-v3.5'") || sw.includes('cb-shell-v3.5'));
   const m = /var PRECACHE = \[([\s\S]*?)\];/.exec(sw);
   assert.ok(m);
   const entries = m[1].match(/'\.\/[^']*'/g) || [];

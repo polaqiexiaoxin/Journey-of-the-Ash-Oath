@@ -236,8 +236,8 @@ test('WB-NUM-07 意图模式/意图池与计数上限', () => {
 test('WB-NUM-08 角色初始属性、牌组与被动', () => {
   const ids = Object.keys(R.CHARACTERS);
   eq(ids, ['knight', 'pyromancer', 'bonewalker', 'ash_wanderer'], '4 名角色（v3.0 新增灰烬行者）');
-  eq(R.CHARACTERS.knight.maxHp, 78, '骑士 78 HP');
-  eq(R.CHARACTERS.pyromancer.maxHp, 80, '法师 80 HP（v2.1 平衡微调）');
+  eq(R.CHARACTERS.knight.maxHp, 88, '骑士 88 HP（v3.4 BUG-09 平衡增强）');
+  eq(R.CHARACTERS.pyromancer.maxHp, 84, '法师 84 HP（v3.4 BUG-13 平衡增强）');
   eq(R.CHARACTERS.bonewalker.maxHp, 63, '使徒 63 HP（v2.1 平衡微调）');
   for (const id of ids) {
     const ch = R.CHARACTERS[id];
@@ -250,7 +250,9 @@ test('WB-NUM-08 角色初始属性、牌组与被动', () => {
     eq(run.maxHp, ch.maxHp, id + ' 开局满血');
     eq(run.hp, ch.maxHp, id + ' hp=maxHp');
   }
-  eq(R.charStartBlock(R.makeRun(1, 'knight', 0)), 0, '骑士无开局护甲');
+  eq(R.charStartBlock(R.makeRun(1, 'knight', 0)), 1, '骑士开局 1 护甲（v3.4 BUG-09 模拟调平）');
+  eq(R.charHealOnWin(R.makeRun(1, 'knight', 0)), 1, '骑士胜利额外回复 1 生命');
+  eq(R.charStartBurn(R.makeRun(1, 'pyromancer', 0)), 2, '法师开场对当前目标施加 2 层灼烧');
   eq(R.charStartThorns(R.makeRun(1, 'knight', 0)), 0, '骑士无开局荆棘');
   eq(R.charStartThorns(R.makeRun(1, 'bonewalker', 0)), 1, '使徒开局 1 荆棘');
   eq(R.charBurnBonus(R.makeRun(1, 'pyromancer', 0)), 1, '法师灼烧 +1');
@@ -266,7 +268,7 @@ test('WB-NUM-09 开局参数清洗、成长与双幕推进', () => {
   eq(R.makeRun(1, 'knight', NaN).ascension, 0, 'NaN 进阶→0');
   const a = R.makeRun(7, 'knight', 0), b = R.makeRun(7, 'knight', 0);
   a.deck[0].deckUid = 'mutated'; a.hp = 1; a.stats.turns = 99;
-  ok(!b.deck[0].deckUid && b.hp === 78 && b.stats.turns === 0, '两局状态不共享引用');
+  ok(!b.deck[0].deckUid && b.hp === 88 && b.stats.turns === 0, '两局状态不共享引用');
   eq(r0.chapter, 1, '开局第 1 幕');
   eq(R.runChapter({ chapter: 2 }), 2, 'runChapter 读取 chapter');
   eq(R.runChapter({ chapter: 99 }), 3, 'runChapter 上限 3');
@@ -445,7 +447,7 @@ test('WB-NUM-13 篝火/升级/事件边界', () => {
   r2.hp = 40;
   const uid2 = r2.deck.find((c) => c.id === 'zhanhun').uid;
   R.campfireUpgrade(r2, uid2);
-  eq(r2.hp, 46, '锻造同时回复 8% 最大生命（v3.1：78*0.08≈6）');
+  eq(r2.hp, 47, '锻造同时回复 8% 最大生命（v3.4：88*0.08≈7）');
   const E = R.EVENTS;
   eq(Object.keys(E).length, 5, '5 个事件（v3.0 新增潮下遗市）');
   let x = { hp: 40, maxHp: 78, gold: 30, deck: [], relics: [] };
@@ -671,7 +673,7 @@ test('WB-META-03 历史对局清洗、截断与字段边界', () => {
   eq(bad.list.length, 1, '无效历史条目被过滤');
   eq([bad.list[0].result, bad.list[0].charId, bad.list[0].seed], ['win', 'knight', 1], '合法条目缺省值（seed 0 钳制到 1）');
   const entry = R.makeHistoryEntry('win', Object.assign(R.makeRun(12345, 'pyromancer', 2), { chapter: 2, battlesWon: 7, stats: { turns: 31, dmgDealt: 420, maxHit: 33 } }), { at: 1700000000000, daily: '2026-12-19' });
-  eq([entry.result, entry.charId, entry.ascension, entry.seed, entry.chapter, entry.turns, entry.dmgDealt, entry.maxHit, entry.battlesWon, entry.deckSize, entry.gold, entry.relics, entry.hp, entry.maxHp, entry.at], ['win', 'pyromancer', 2, 12345, 2, 31, 420, 33, 7, 24, 0, 0, 80, 80, 1700000000000], '历史条目字段完整');
+  eq([entry.result, entry.charId, entry.ascension, entry.seed, entry.chapter, entry.turns, entry.dmgDealt, entry.maxHit, entry.battlesWon, entry.deckSize, entry.gold, entry.relics, entry.hp, entry.maxHp, entry.at], ['win', 'pyromancer', 2, 12345, 2, 31, 420, 33, 7, 24, 0, 0, 84, 84, 1700000000000], '历史条目字段完整');
   eq(entry.daily, '2026-12-19', '历史条目保留 daily 字段（v2.0 ISSUE-02 升级 HISTORY_VERSION=2）');
   let h = R.emptyHistory();
   for (let i = 1; i <= 25; i++) h = R.addHistoryEntry(h, R.makeHistoryEntry('win', R.makeRun(i, 'knight', 0), { at: i }));
@@ -740,7 +742,7 @@ test('WB-SAVE-02 normalizeRun 边界/损坏/去重/夹取', () => {
   base.chapter = 2; base.potions = ['fire_flask', 'heal_brew'];
   base.deck[0].upgraded = true;
   const n = R.normalizeRun(JSON.parse(JSON.stringify(base)));
-  eq([n.seed, n.charId, n.ascension, n.chapter, n.hp, n.maxHp, n.floor, n.mapPos, n.deck.length, n.deck[0].upgraded, n.potions.length], [12345, 'pyromancer', 2, 2, 50, 80, 4, 'r4c1', 24, true, 2], '正常存档清洗后字段保持');
+  eq([n.seed, n.charId, n.ascension, n.chapter, n.hp, n.maxHp, n.floor, n.mapPos, n.deck.length, n.deck[0].upgraded, n.potions.length], [12345, 'pyromancer', 2, 2, 50, 84, 4, 'r4c1', 24, true, 2], '正常存档清洗后字段保持');
   const clamped = R.normalizeRun({ deck: [{ id: 'zhanhun' }, { id: 'zhanhun' }, { id: 'zhanhun' }], hp: -50, maxHp: -5, gold: -99, floor: 99, chapter: 99, ascension: 99, battlesWon: -3, potions: ['fire_flask', 'heal_brew', 'swift_tonic', 'iron_skin', 'bad'], relics: ['ember_crown', 'ember_crown', 'bad'], seed: 0, stats: { turns: -5, dmgDealt: -1, maxHit: 'x' } });
   ok(clamped, '最小合法 run 可清洗');
   eq([clamped.hp, clamped.maxHp, clamped.gold, clamped.floor, clamped.chapter, clamped.ascension, clamped.battlesWon, clamped.seed], [1, 1, 0, 6, 3, 5, 0, 1], '数值钳制（floor 上限 6 / chapter 上限 3 / 其他）');
@@ -862,7 +864,7 @@ test('WB-CORE-03 遭遇/奖励金币与分支事件种子偏移', () => {
 
 test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  eq(pkg.version, '3.2.1', 'package 版本 3.2.1（v3.2.0 QA 补丁）');
+  eq(pkg.version, '3.5', 'package 版本 3.5（v3.5 技能特效升级）');
   ok(pkg.scripts.test && pkg.scripts['test:e2e'] && pkg.scripts['test:e2e:fast'] && pkg.scripts.sim, 'npm scripts 完整');
   // 所有卡图/立绘/背景存在
   for (const id of Object.keys(R.CARDS)) ok(fs.existsSync(path.join(ROOT, 'assets/cards', id + '.webp')), '卡图 ' + id + '.webp 存在');
@@ -898,7 +900,7 @@ test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
     eq(b.readUInt32BE(16) + 'x' + b.readUInt32BE(20), ic.sizes, '图标实际尺寸 ' + ic.src);
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok(sw.indexOf('cb-shell-v3.2.1') >= 0, 'SW 缓存名 v3.2.1');
+  ok(sw.indexOf('cb-shell-v3.5') >= 0, 'SW 缓存名 v3.5');
   for (const s of ['src/core/rules.js', 'src/core/save.js', 'src/audio/audio.js', 'src/ui/render.js', 'src/ui/fx.js', 'src/ui/i18n.js', 'src/ui/input.js', 'src/flow/meta.js', 'src/flow/battle.js', 'src/ui/theme.css', 'src/ui/theme-v21.css', 'src/ui/theme-v22.css', 'src/ui/theme-v23.css', 'src/ui/theme-v24.css', 'src/ui/theme-v25.css', 'src/ui/theme-v26.css', 'src/ui/theme-v27.css', 'src/ui/theme-v30.css', 'src/ui/v24.js', 'src/ui/v25.js', 'src/ui/v26.js', 'src/ui/v27.js', 'src/ui/v30.js', 'src/ui/v30-story.js', 'src/core/v30-data.js', 'assets/story/prologue_gate.webp', 'assets/story/prologue_wanderer.webp', 'assets/story/prologue_throne.webp', 'index.html', 'manifest.webmanifest']) {
     ok(sw.indexOf("'./" + s + "'") >= 0, 'SW PRECACHE 包含 ' + s);
   }
@@ -926,13 +928,13 @@ test('WB-STATIC-01 资源/脚本/PWA/约束静态核对', () => {
   ok(fxSrc.indexOf('pyromancer.png') >= 0 && fxSrc.indexOf('bonewalker.png') >= 0, 'fx.js preloadPortraits 预加载三角色立绘');
   const i18nSrc = fs.readFileSync(path.join(ROOT, 'src/ui/i18n.js'), 'utf8');
   ok(i18nSrc.indexOf("'保存并返回主界面'") >= 0 && i18nSrc.indexOf("'放弃本局并返回主界面'") >= 0 && i18nSrc.indexOf("'继续游戏'") >= 0 && i18nSrc.indexOf("'继 续 征 程'") >= 0, 'i18n.js 含退出弹层与继续征程英文词条');
-  ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 180 * 1024, 'v2.1 index.html ≤120KB');
+  ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 270 * 1024, 'v3.4.0 index.html ≤270KB');
   const flowMetaSrc = fs.readFileSync(path.join(ROOT, 'src/flow/meta.js'), 'utf8');
   const flowBattleSrc = fs.readFileSync(path.join(ROOT, 'src/flow/battle.js'), 'utf8');
   ok(flowMetaSrc.length > 20000 && flowBattleSrc.length > 20000, 'v2.1 流程脚本 meta.js / battle.js 已拆出且非空');
   ok(flowMetaSrc.indexOf('function openSettings()') >= 0 && flowMetaSrc.indexOf('function openExitConfirm()') >= 0, 'meta.js 承载标题 / 退出 / 设置流程');
   ok(flowBattleSrc.indexOf('async function playCard(') >= 0 && flowBattleSrc.indexOf('function startRun(') >= 0 && flowBattleSrc.indexOf('UI.init(') >= 0, 'battle.js 承载战斗 / 地图 / UI.init 流程');
-  for (const s of ['src/flow/meta.js', 'src/flow/battle.js']) ok(fs.statSync(path.join(ROOT, s)).size <= 150 * 1024, 'v2.1 单脚本 ≤150KB：' + s);
+  for (const s of ['src/flow/meta.js', 'src/flow/battle.js']) ok(fs.statSync(path.join(ROOT, s)).size <= 225 * 1024, 'v3.4.0 单脚本 ≤225KB：' + s);
   ok(html.indexOf('window.__battle = {') >= 0 && flowMetaSrc.indexOf('window.__battle') < 0 && flowBattleSrc.indexOf('window.__battle') < 0, 'window.__battle 调试钩子仍保留在 index.html 内联启动脚本');
 });
 

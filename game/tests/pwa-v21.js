@@ -79,8 +79,10 @@ async function main() {
     const ready = await evalJs(cdp, sid, `(async function(){ try { var r=await Promise.race([navigator.serviceWorker.ready.then(function(){return true;}), new Promise(function(res){setTimeout(function(){res(false);},5000);})]); return r; } catch(e){ return false; } })()`);
     ok('http 下 Service Worker 注册并 ready', ready === true, ready);
     await sleep(1200);
-    const cacheInfo = await evalJs(cdp, sid, `(async function(){ try { var ks=await caches.keys(); var names=ks.slice(); var c=await caches.open('cb-shell-v3.2.1'); var reqs=await c.keys(); var urls=reqs.map(function(r){return new URL(r.url).pathname;}); return {names:names, count:urls.length, urls:urls.sort()}; } catch(e){ return {err:String(e)}; } })()`);
+    const cacheName = 'cb-shell-v3.5';
+    const cacheInfo = await evalJs(cdp, sid, `(async function(){ try { var names=await caches.keys(); var c=await caches.open(${JSON.stringify(cacheName)}); var reqs=await c.keys(); var urls=reqs.map(function(r){return new URL(r.url).pathname;}); return {names:names, count:urls.length, urls:urls.sort()}; } catch(e){ return {err:String(e)}; } })()`);
     const want = ['./index.html', './manifest.webmanifest', './src/core/v30-data.js', './src/core/rules.js', './src/core/save.js', './src/audio/audio.js', './src/ui/render.js', './src/ui/theme.css', './src/ui/theme-v21.css', './src/ui/theme-v22.css', './src/ui/theme-v23.css', './src/ui/theme-v24.css', './src/ui/theme-v25.css', './src/ui/theme-v26.css', './src/ui/theme-v27.css', './src/ui/theme-v30.css', './src/ui/v24.js', './src/ui/v25.js', './src/ui/v26.js', './src/ui/v27.js', './src/ui/v30.js', './src/ui/v30-story.js', './src/ui/fx.js', './src/ui/i18n.js', './src/ui/input.js', './src/flow/meta.js', './src/flow/battle.js', './assets/story/prologue_gate.webp', './assets/story/prologue_wanderer.webp', './assets/story/prologue_throne.webp', './assets/icon-192.png', './assets/icon-512.png'];
+    want.push('./src/ui/battle-altar.css', './src/ui/battle-hud.css', './src/ui/battle-cards.css', './src/ui/battle-skill-fx.css', './src/ui/fx-ember-missile.js', './src/ui/fx-skills.js', './assets/fx/skill-fx-blood.webp', './assets/fx/skill-fx-arcane.webp');
     const gotSet = new Set((cacheInfo && cacheInfo.urls) || []);
     const missing = want.filter((w) => !gotSet.has('/' + w.replace(/^\.\//, '')) && !gotSet.has(w));
     const assetRoot = path.join(ROOT, 'assets');
@@ -93,7 +95,7 @@ async function main() {
       }
     })(assetRoot);
     const missingAssets = allAssets.filter((u) => !gotSet.has(u));
-    ok('缓存 cb-shell-v3.2.1 包含全部核心壳与 ' + allAssets.length + ' 张美术资源', cacheInfo && cacheInfo.names && cacheInfo.names.indexOf('cb-shell-v3.2.1') >= 0 && missing.length === 0 && missingAssets.length === 0 && cacheInfo.count >= 120,
+    ok('缓存 ' + cacheName + ' 包含全部核心壳与 ' + allAssets.length + ' 张美术资源', cacheInfo && cacheInfo.names && cacheInfo.names.includes(cacheName) && missing.length === 0 && missingAssets.length === 0 && cacheInfo.count >= 120,
       JSON.stringify({ count: cacheInfo && cacheInfo.count, missing, missingAssets: missingAssets.slice(0, 10), assetTotal: allAssets.length }));
     const man = await evalJs(cdp, sid, `(async function(){ var r=await fetch('./manifest.webmanifest'); var j=await r.json(); var ic=Array.isArray(j.shortcuts)?j.shortcuts:[]; return {ok:r.ok, name:j.name, short:j.short_name, start:j.start_url, display:j.display, icons:(j.icons||[]).length, shortcuts:ic.map(function(s){return {name:s.name,url:s.url};})}; })()`);
     ok('manifest 可访问且 shortcuts 抽检通过', man && man.ok && man.display === 'standalone' && man.icons >= 2 && man.shortcuts.length === 2 && man.shortcuts[0].url.indexOf('daily=1') >= 0 && man.shortcuts[1].url.indexOf('seed=1') >= 0, JSON.stringify(man));
@@ -107,7 +109,7 @@ async function main() {
     const off = await evalJs(cdp, sid, `({battle:!!window.__battle, title:!!document.getElementById('titleScreen'), titleShow:!!(document.getElementById('titleScreen')&&document.getElementById('titleScreen').classList.contains('show')), v22:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v22.css')>=0;}), v23:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v23.css')>=0;}), v24:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v24.css')>=0;}) && !!window.V24, v25:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v25.css')>=0;}) && !!window.V25, v26:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v26.css')>=0;}) && !!window.V26, v27:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v27.css')>=0;}) && !!window.V27, v30:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v30.css')>=0;}) && !!window.V30 && !!window.V30_DATA && !!window.V30Story, bodyAnim:document.body.dataset.anim||''})`);
     ok('离线刷新仍可启动完整游戏（缓存命中 index / flow / theme-v22 … theme-v27 / theme-v30 / V30）', off && off.battle && off.title && off.v22 && off.v23 && off.v24 && off.v25 && off.v26 && off.v27 && off.v30, JSON.stringify(off));
     const imgs = await evalJs(cdp, sid, `(async function(){
-      var srcs=['assets/bg_hall.jpg','assets/knight.png','assets/demon.png','assets/cards/huobi.webp','assets/cards/tiebi.webp','assets/enemies/hound.png'];
+      var srcs=['assets/bg_hall.jpg','assets/knight.png','assets/demon.png','assets/cards/huobi.webp','assets/cards/tiebi.webp','assets/enemies/hound.png','assets/fx/ember-missile-core.webp','assets/fx/ember-missile-impact.webp'];
       var out=[];
       for (var i=0;i<srcs.length;i++){
         var s=srcs[i];
@@ -121,7 +123,7 @@ async function main() {
       return out;
     })()`);
     const badImgs = (imgs || []).filter((x) => !x.ok);
-    ok('离线刷新后立绘 / 卡面 / 背景图全部命中缓存', imgs && imgs.length >= 6 && badImgs.length === 0, JSON.stringify({ total: imgs && imgs.length, bad: badImgs }));
+    ok('离线刷新后立绘 / 卡面 / 背景图 / 余烬飞弹序列帧全部命中缓存', imgs && imgs.length === 8 && badImgs.length === 0, JSON.stringify({ total: imgs && imgs.length, bad: badImgs }));
     const baseUrl = 'http://127.0.0.1:' + port + '/index.html';
     await cdp.send('Page.navigate', { url: baseUrl + '?daily=1' }, sid);
     await sleep(1500);

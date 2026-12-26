@@ -95,7 +95,7 @@ test('QA-R5 守护 / 灼痕微教学与 KEYWORDS 规则一致（BUG-06/07）', (
   assert.ok(v30.includes('其他敌人受到的攻击牌伤害降低 25%（向下取整）'), '守护：写明攻击牌 -25%');
   assert.ok(v30.includes('25% less attack damage (rounded down)'), '守护英文说明同步');
   assert.ok(!v30.includes('挡下大部分伤害'), '移除与规则不符的旧说法');
-  assert.ok(v30.includes('最多 5 层；敌方回合结束时自动引爆——每层造成 2 点无视护甲的余烬伤害，随后清零'), '灼痕：写明 5 层上限 / 2 点 / 清零');
+  assert.ok(v30.includes('最多 5 层；敌方行动前自动引爆——每层造成 2 点无视护甲的余烬伤害，随后清零'), '灼痕：写明 5 层上限 / 2 点 / 清零 / 行动前引爆');
   assert.ok(v30.includes('each stack deals 2 Ember damage that ignores Block'), '灼痕英文说明同步');
   assert.ok(!v30.includes('层数会逐回合衰减'), '移除「逐回合衰减」错误说法');
   // 与关键词数据同源校对

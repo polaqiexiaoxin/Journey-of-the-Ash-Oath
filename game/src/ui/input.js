@@ -531,8 +531,13 @@ function attachPointer(el, inst) {
   el.addEventListener('pointerdown', (e) => {
     if (!S || S.turn !== 'player' || S.over) return;
     e.preventDefault();
-    if (selectedUid && selectedUid !== inst.uid) clearSelect();
+    const wasSelected = selectedUid === inst.uid;
+    // v3.3.1 BUG-17：拖起前先清掉选中缩放，卡面尺寸/坐标按基础状态测量，避免拖拽尺寸跳变
+    if (selectedUid) clearSelect();
     const r = el.getBoundingClientRect();
+    const hand = $('handArea');
+    const hr = hand ? hand.getBoundingClientRect() : { left: 0, top: 0 };
+    const z = parseFloat(document.body.style.zoom) || 1;
     drag = {
       inst, el,
       offX: e.clientX - r.left,
@@ -540,16 +545,18 @@ function attachPointer(el, inst) {
       startX: e.clientX, startY: e.clientY,
       startRect: { left: r.left, top: r.top, width: r.width, height: r.height },
       moved: false,
+      wasSelected,
       hoverUid: null,
       card: cardOf(inst)
     };
     el.classList.add('dragging');
     el.classList.remove('hover');
     hideTargetTrail();
-    el.style.width = r.width + 'px';
-    el.style.height = r.height + 'px';
-    el.style.left = r.left + 'px';
-    el.style.top = r.top + 'px';
+    // v3.3.1 BUG-17：#handArea 固定屏幕底部且是卡牌包含块，left/top 必须写容器局部坐标（并换算界面缩放）
+    el.style.width = (r.width / z) + 'px';
+    el.style.height = (r.height / z) + 'px';
+    el.style.left = ((r.left - hr.left) / z) + 'px';
+    el.style.top = ((r.top - hr.top) / z) + 'px';
     updateDmgPreview();          // 拖起攻击牌也显示预计伤害
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有活动指针，忽略 */ }
   });
@@ -559,14 +566,19 @@ function attachPointer(el, inst) {
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     if (Math.hypot(dx, dy) > 5) drag.moved = true;
-    el.style.left = (e.clientX - drag.offX) + 'px';
-    el.style.top = (e.clientY - drag.offY) + 'px';
+    // v3.3.1 BUG-17：指针视口坐标 → #handArea 局部坐标，避免再叠加 handArea.top 导致卡牌飞出屏幕
+    const hand = $('handArea');
+    const hr = hand ? hand.getBoundingClientRect() : { left: 0, top: 0 };
+    const z = parseFloat(document.body.style.zoom) || 1;
+    el.style.left = (((e.clientX - drag.offX) - hr.left) / z) + 'px';
+    el.style.top = (((e.clientY - drag.offY) - hr.top) / z) + 'px';
     updateDropFeedback(e.clientX, e.clientY);
   });
 
   el.addEventListener('pointerup', (e) => {
     if (!drag || drag.el !== el) return;
     const card = drag.card;
+    const wasSelected = drag.wasSelected;
     const multi = enemyUnitsNow().length > 1;
     if (multi && (card.target === 'enemy' || card.vuln || card.burn)) {
       const hitFoe = enemyActorAtPoint(e.clientX, e.clientY);
@@ -586,6 +598,7 @@ function attachPointer(el, inst) {
     cleanupDrag();
     // 轻点：选中 / 取消选中，不再直接出牌
     if (!canPlay(card)) { flashEnergy(); clearSelect(); UI.renderHand(); return; }
+    if (wasSelected) { clearSelect(); UI.renderHand(); return; }   // 再点已选中的牌：取消选中
     toggleSelect(inst);
   });
 
@@ -643,8 +656,9 @@ function returnDraggedCard(el, dragObj, after) {
   if (skip || !el || typeof el.animate !== 'function' || !dragObj || !dragObj.startRect) { finish(); return; }
   try {
     const cur = el.getBoundingClientRect();
-    const dx = Math.round(dragObj.startRect.left - cur.left);
-    const dy = Math.round(dragObj.startRect.top - cur.top);
+    const z = parseFloat(document.body.style.zoom) || 1;
+    const dx = Math.round((dragObj.startRect.left - cur.left) / z);
+    const dy = Math.round((dragObj.startRect.top - cur.top) / z);
     el.classList.remove('invalid');
     let done = false;
     const once = () => { if (done) return; done = true; finish(); };

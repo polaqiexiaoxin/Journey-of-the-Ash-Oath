@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -14,9 +15,28 @@ namespace EmberOathDesktop
 {
     internal static class Program
     {
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+        [DllImport("shcore.dll")]
+        private static extern int SetProcessDpiAwareness(int awareness);
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        /// <summary>
+        /// 让桌面壳声明 DPI 感知：否则 Windows 会把整个窗口按系统缩放（本机 125%）位图拉伸，
+        /// WebView2 里的文字（尤其设置弹窗的 12–14px 细小文案、折叠条款）会发虚。
+        /// </summary>
+        private static void EnableHighDpiAwareness()
+        {
+            try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch { /* 旧系统无此 API */ }
+            try { if (SetProcessDpiAwareness(2) == 0) return; } catch { /* shcore 不可用 */ }
+            try { SetProcessDPIAware(); } catch { /* 忽略 */ }
+        }
+
         [STAThread]
         private static void Main(string[] args)
         {
+            EnableHighDpiAwareness();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm(args));
@@ -72,8 +92,16 @@ namespace EmberOathDesktop
             ForeColor = Color.FromArgb(236, 228, 210);
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(1000, 640);
             KeyPreview = true;
+
+            // DPI 感知后按系统缩放换算初始窗口的物理像素尺寸，保持与旧版接近的可视大小且不拉伸发虚
+            float dpiScale = 1f;
+            try
+            {
+                using (Graphics sg = Graphics.FromHwnd(IntPtr.Zero)) dpiScale = Math.Max(1f, sg.DpiX / 96f);
+            }
+            catch { dpiScale = 1f; }
+            MinimumSize = new Size((int)Math.Round(1000 * dpiScale), (int)Math.Round(640 * dpiScale));
 
             try
             {
@@ -83,8 +111,10 @@ namespace EmberOathDesktop
             catch { /* 图标缺失不影响运行 */ }
 
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            int w = Math.Min(1600, Math.Max(1000, wa.Width - 40));
-            int h = Math.Min(1000, Math.Max(640, wa.Height - 60));
+            int minW = (int)Math.Round(1000 * dpiScale), minH = (int)Math.Round(640 * dpiScale);
+            int capW = (int)Math.Round(1600 * dpiScale), capH = (int)Math.Round(1000 * dpiScale);
+            int w = Math.Min(capW, Math.Max(minW, wa.Width - 40));
+            int h = Math.Min(capH, Math.Max(minH, wa.Height - 60));
             ClientSize = new Size(w, h);
 
             webView = new WebView2();

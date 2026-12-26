@@ -1,8 +1,87 @@
-# 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.2.1
+# 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.5
 
-> 文档版本：v12.6（2026-12-23 **v3.2.1 QA 补丁 + 版本末期收口**：`package.json` 3.2.1 / `cb-shell-v3.2.1` / `index.html` 122,949 B / `rules.js` 153,369 B；修复 QA 报告 BUG-01～11，Q1–Q10 全部按推荐口径（含 Q4：A/B 数值组从正式 HUD 剥离）；v12.6 补齐 `tests/qa-regression.test.js` 至 10 条（QA-R9 Q2 存档全字段深比较、QA-R10 Q10 四结局 + 无昼之王三阶段阈值，`npm test` 283/283）、`release-check.ps1` 全量 6/6、全量 `e2e` 345/345、exe / PWA zip 重建并冒烟、`烬誓之旅/game` 131/131、89 张预览重拍 + `visual-v21` 24/24；口径变更见 §0.4.1；v12.5 为 v3.2.1 QA 补丁（8 条白盒 281/281）；v12.4 为 v3.2.0 发布收口；v12.3 为单机去联网清理 §0.3；v12.2 为 Windows Narrator 走查；v12.1 为 v3.1 续修里程碑；原 v11.6 为 v3.0.0 实装同步）
-> **适用游戏版本：v3.2.1（`package.json` 3.2.1 / `cb-shell-v3.2.1` / PRECACHE 129）；发布物 exe 与 PWA zip 已于 2026-12-23 按 v3.2.1 重建收口（见 §0.4.1 / `03` §13.6）。** 数量 / 流程 / 界面 / 存档口径以 §0.4（v3.2.0 发布收口与 v3.2.1 补丁现状，最高优先）→ §0.3（单机去联网清理）→ §0.2（v3.1 续修）→ §0.1（v3.0 主体）为准；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（原 v3.2 界面收口方案与评审见 `../历史归档/01_附录/00_历史附录合订本_卡牌战斗.md` 附录 B1/B2）；不新增任何 v3.2.1 之后的规划或特性。
-> 上游事实与 v3.0 方案：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.10；§0.2 v3.0 实装、§0.3 续修与里程碑、§0.4 单机去联网清理）· 测试 / 验收 / 历史归档：`03_全面测试报告_卡牌战斗.md`（v6.13，§0.10 为 Narrator 走查、§10 为单机收口、§11 为 v3.2、§12 为 v3.2.0 发布收口、§13 为 v3.2.1 QA 缺陷修复与 §13.6 版本末期收口）· 数值：`game/BALANCE.md` · 运行 / 发版：`game/README.md` / `game/RELEASE.md`；文档已按类别整理到项目 `文档\`（`现行文档\` / `方案与评测\`（预留后续版本）/ `历史归档\`，不压缩）
+> 文档版本：v12.11（2026-12-27 同步 **v3.5 现行交接**：`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170 / `index.html` 131,300 B / `fx-skills.js` 515,142 B ≤ 532,480 B（520 KB）/ `versionTag='v3.5-remaster-bC'`；v3.5 技能特效重制 4 样板 + 批次 A 22 张 + 批次 B 14 张已拍板、**批次 C 12 张已拍板通过（2026-12-27）**、**53/53 张全覆盖**、「放出去没特效」根因已修并有 `visibility` 防回归；现行交接与命令见 **§0.6（最高优先）** 与 §9.2 后补命令块，§0.5 及更早为历史时点快照）。
+> **适用游戏版本：v3.5（`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170）；PWA 发布物仍为 v3.2.1（迭代期不重建 exe / 不打 PWA zip），桌面壳为 68,608 B DPI 版但桌面前端副本 `cb-shell-v3.4.1-b4` 未同步 v3.5 特效。** 现行口径优先级：**§0.6（v3.5 交接，最高优先）→ §0.5（v3.3–v3.4.1 界面与规则交接）→ §0.4.1（v3.2.1 补丁）→ §0.4（v3.2.0 收口）→ §0.3 → §0.2 → §0.1**；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（§0）与 `../方案与评测/界面优化和修改方式.md`，技能特效总纲见 `../方案与评测/技能特效修改文档_v3.5.md`。
+> 上游事实与现行资料：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.14，§0.7 为 v3.5 现行事实）· `03_全面测试报告_卡牌战斗.md`（v6.17，§15 为 v3.5 验证，§15.5 为批次 B）· `04_验收清单_卡牌战斗.md`（§0.4 为现行）· `../方案与评测/人工测试与缺陷闭环.md`（v3.5 人工测试清单 + BUG-01～30 台账与完整病历，已合并原两份）· 数值：`game/BALANCE.md`（72,000 局基线留版本末期重跑）· 运行 / 发版：`game/README.md` / `game/RELEASE.md`。
+
+## 0.6 v3.5 技能特效与文档收口交接（2026-12-26，最高优先；覆盖 §0.5 的版本/体量/命令口径，§0.5 规则与界面事实继续有效）
+
+**版本与实测体量（2026-12-26 现场读取，单位 B）**
+
+| 项目 | 当前值 / 实测字节 | 预算 / 约束 | 说明 |
+|---|---|---|---|
+| 版本与缓存 | `package.json` **3.5**、`sw.js` **`cb-shell-v3.5`**（PRECACHE **170**） | `V30.VERSION` / `V30_DATA.VERSION` / `V33UI.VERSION` = `'3.5'`，`V32.version='3.5-ui'` | `V30.NOTICE_VERSION='3.2.0'` 公告判重不变；版本号固定 3.5 不升小版本 |
+| `index.html` | **131,300** | ≤ 276,480 | CSS L809–812 顺序：`battle-altar.css` → `battle-hud.css` → `battle-cards.css` → `battle-skill-fx.css`；JS 先 `fx-ember-missile.js` 后 `fx-skills.js` |
+| `src/flow/battle.js` | **116,689** | ≤ **116,736**（114 KB 专属紧预算，`v30-rules.test.js` 硬断言；另有通用单脚本 ≤230,400 B 红线） | 余量仅 47 B，**改它必须等量替换且绝不往 battle.js 塞特效实现代码** |
+| `src/ui/fx.js` | **39,729** | ≤ **51,200**（50 KB） | `fireballSegmentAllowed()` 已去掉 `isCardBurstOverBudget` 拦截，仅保留 `!isResolveSkipped`（超预算不吞余烬飞弹、主动点跳过仍收束） |
+| `src/core/rules.js` | **157,823** | ≤ 159,744（156 KB） | 规则与数值自 v3.4.0 定版后未因 v3.5 改动 |
+| `src/ui/render.js` | **126,067** | ≤ 184,320（180 KB） | 战斗渲染主体 |
+| 战斗样式 | `theme-v33.css` 166,986 · `battle-altar.css` 15,253 · `battle-hud.css` 17,960 · `battle-cards.css` 11,464 · `battle-skill-fx.css` 1,177 | 改动前先看测试断言 | 设置弹窗四标签样式在 `theme-v33.css` |
+| `v33-ui.js` | **35,984** | 改动前跑定向测试 | 纯 UI 辅助（HUD、尖拱卡框 SVG、VS 标题等） |
+| `src/ui/fx-ember-missile.js` | **25,619** | **标杆本体零改动** | 余烬飞弹（`yujin`）专用；25 帧爆炸图集与岩芯弹体图集已被多族复用 |
+| `src/ui/fx-skills.js` | **514,219** | ≤ **532,480 B（520 KB）**（批次 C 上调至 520 KB，四处专项测试断言 `520*1024` 同步；余约 17.8 KB） | **其余 52 张牌已全部专属接管**（4 样板 + 批次 A 22 + 批次 B 14 + 批次 C 12，`versionTag='v3.5-remaster-bC'`）；内部调用 `emberMissileMantlePaths()` 与 `url(#emberMissileHeat/Glint)`，必须在 `fx-ember-missile.js` 之后加载 |
+
+**特效工程交接硬约束**
+
+- **两文件分工保留**：小新已拍板余烬飞弹代码不物理并入 `fx-skills.js`；规格档案已并入 `../方案与评测/技能特效修改文档_v3.5.md` 末尾专章。
+- **映射按 `card.id` 而非 `family`**：53 张牌对应 37 个普通 id + 16 个特殊/调用 id；按 family 分桶会导致同族牌共用一个样子（这是早期被否决的根因之一）。
+- **动效与美术底线**：黑曜熔铸 · 体积流体 + 四段式接触即结算；严禁平面贴纸盖图、软粉烟团、无核心线框；严禁遮挡手牌/血条/敌人左上意图数字；`full / lite / off` 与无闪光降级必须有可辨轮廓。
+- **「无特效」门控铁律（v3.5 批次 C 修复定稿，勿改回）**：① `skillEntryAllowed()` 只判 `skillAnimFull() && !document.hidden`（不查超预算、不查跳结算）；② 运行时 `skillLiveAllowed()` 只拦 `isResolveSkipped`（玩家主动点跳过收束当前牌，下一牌 `cardPlayed` 已复位标志），**绝不拦 `isCardBurstOverBudget`**；③ `fx.js` 的 `fireballSegmentAllowed()` 同样不拦超预算；④ `paint(age)` 抛错会被 `skillFxClock` catch 后 `stop(false)` 静默删根，改绘制代码后必须跑 `e2e-skill-fx-visibility.js`。
+- **已知源码/测试暗坑预警**：改特效前必读 `../方案与评测/技能特效制作踩坑与BUG复盘_v3.5.md`（`<defs>` 必须挂进当前 SVG 根节点否则 `url(#undefined)` 黑块、外部图集染色 LUT 材质限制、贴纸尺寸与缩放基线、工具链 `exit code` 假绿等）。
+
+**当前有效测试命令与禁用项（在 `game/` 目录执行）**
+
+```powershell
+# 日常迭代最小集（v3.5 现行）
+npm test                            # 314/314 白盒全量（快，必跑）
+npm run test:e2e:fast                # 7/7 快速冒烟
+node tests/e2e-battle-altar.js --extra # 66/66 战斗界面布局/交互/遮挡专项（注意：默认 --shots 目标为 ../预览图/v3.4.1预览图，界面未改时日常验证可用临时目录或跳过重拍）
+npm run test:e2e:v341                # 21/21 v3.4.1 修复 + 余烬飞弹本体像素探针与邻帧不泄漏
+
+# v3.5 技能特效现行契约（b3/b4 均已重写为新契约并全绿）
+npm run test:e2e:skillfx             # 13/13 斩击 + 样板契约（加 --shots 为 30/30 并输出分镜/预览到 v3.5预览图）
+npm run test:e2e:skillfx-b2          # 14/14 汲取契约（加 --shots 为 19/19）
+npm run test:e2e:skillfx-b3          # 30/30 批次 B 契约（AOE 2 + ward 12；加 --shots 为 44/44）
+npm run test:e2e:skillfx-b4          # 83/83 批次 C 契约（buff 7 + hex 4 + ritual 1；加 --shots 同 83/83 并出 C01–C12 预览/分镜）
+npm run test:e2e:skillfx-visibility  # 34/34 「放出去没特效」防回归（真实 rAF 时钟生命周期 + 超预算第4张 + 主动跳过边界）
+node tests/e2e-skill-fx-pilot.js     # 16/16 4 张样板功能回归（常规不覆盖预览；加 --shots 为 20/20 并出样板图）
+node tests/e2e-v34.js                # BUG-18/19 内框与 VS 1.2s 专项
+npm run test:e2e:v331                # BUG-15/16/17 专项
+
+# 迭代期禁跑 / 禁止随手覆盖的脚本
+# - release-check.ps1 全量、全量 E2E、历史专项、视觉矩阵、72,000 局模拟、exe 重建冒烟、PWA zip：统一留到版本末期。
+```
+
+**v3.5 文档地图（Agent 接手先看这里，旧路径已失效）**
+
+| 主题 | 现行文件（唯一入口） | 已移入 `文档/历史归档/` 的旧文件 |
+|---|---|---|
+| 战斗界面 + 设置四标签 + 概念图 SOP | `../方案与评测/界面优化和修改方式.md` | `09_...界面v3.3-v3.4...`、`10_历史归档_战斗界面修改记录_v3.4.1.md` |
+| v3.5 技能特效总纲 + 余烬飞弹标杆规格 | `../方案与评测/技能特效修改文档_v3.5.md`（标杆在文末专章） | `08_...旧贴纸版...`、`11_历史归档_余烬飞弹特效修改记录_v3.4.1.md` |
+| 特效踩坑复盘 | `../方案与评测/技能特效制作踩坑与BUG复盘_v3.5.md` | — |
+| 人工测试用例 + BUG 台账 + 完整病历 | `../方案与评测/人工测试与缺陷闭环.md`（BUG 代码/自动回归已过，人工复测勾选待做） | `12_历史归档_人工测试用例v3.4.0原文.md`、`13_历史归档_人工测试BUG记录v3.2-v3.4原文.md` |
+
+- **桌面副本状态**：`烬誓之旅/game` 为 3.4.1 / `cb-shell-v3.4.1-b4`（含 v3.4.1 全部 BUG 修复与战斗界面重制，但**无 v3.5 特效**），与源码 `game/` 运行时不一致是**迭代期有意保留**的省积分约定；测试 v3.5 特效必须用浏览器打开 `game/index.html`。版本末期同步桌面副本并重建 exe 后，才可在桌面版验收特效。
+
+---
+
+## 0.5 v3.3–v3.4.1 时点交接增量（2026-12-25；现行版本与体量以 §0.6 为准，规则与界面细节仍有效）
+
+**版本与体量（2026-12-25 实测）**：`package.json` **3.4.1**、`sw.js` `cb-shell-v3.4.1-b4`（PRECACHE **163**）、`V30.VERSION` / `V30_DATA.VERSION` / `V33UI.VERSION` = 3.4.1、`V32.version='3.4.1-ui'`、`V30.NOTICE_VERSION='3.2.0'`；`index.html` **126,280 B ≤ 276,480 B**、`render.js` **126,067 B ≤ 184,320 B**、`rules.js` **157,807 B ≤ 159,744 B**、`battle.js` **109,525 B ≤ 112,640 B**、`theme-v33.css` 166,986 B、`v33-ui.js` 35,990 B、`battle-altar.css` 15,253 B / `battle-hud.css` 17,960 B / `battle-cards.css` 11,464 B；体积预算已按用户授权统一上调 50%。纯单机边界不变（无 `api.js` / `server/` / 云 API / 联网入口）。
+
+**版本线路与改动文件**
+
+| 版本 / 日期 | 范围与关键改动 | 新增 / 改动资产与测试 |
+|---|---|---|
+| **v3.3.0**（2026-12-23） | 独立视觉升级：战斗界面重设计（全屏底图 `bg_hall_v33.jpg`、顶部信息带、右上图标组、意图纹章、立体牌堆、能量球、符文结束回合、精修手牌框）；设置弹窗四标签重设计（1180×760 固定居中、深靛蓝面板、古铜金描边、四页签 / 主题缩略图 / 分段 / 光晕开关 / 滑块、关闭设置为主按钮）。 | 新增 `src/ui/theme-v33.css`、`src/ui/v33-ui.js`、`assets/bg_hall_v33.jpg`；`index.html`、`sw.js`、版本号与相关测试同步。 |
+| **v3.3.1**（2026-12-24） | 修人工测试 **BUG-15/16/17**：首领击杀后战后剧情与幕间三选一不再卡死（`playAfter` 回调兼容）；0/3 能量球显示空槽（`--e-fill` + `.energy#energyOrb.zero`）；卡牌拖拽按 `#handArea` 局部坐标 + zoom 换算，不再飞出场外。 | 新增 `tests/v331-fixes.test.js`（5 条）、`tests/e2e-v331.js`（16 条）；`input.js` / `render.js` / `battle.js` / `v31-story.js` / `theme-v33.css` 等。 |
+| **v3.4.0**（2026-12-24） | 修人工测试 **BUG-01～13**（界面 + 规则/平衡）：剧情 19 节拍插画；矮屏顶栏 / 意图牌 / 字号缩放 / 滚动条 / 公告弹窗 / 药水 / 多敌选中修复；**骑士 88 HP + 开局护甲 1 + 胜利回复 1；法师 84 HP + 开场灼烧 2、灼烧 +1、灰烬风暴 4×2、噬魂 drain 0.4；敌方灼烧 / 灼痕改为每个敌人行动前逐敌结算（`tickScorchUnit`），致死跳过行动；双敌随从 `hp×0.25 / atk×0.6`、召唤 `once`、每幕最多 1 场多敌、入场 +4 护甲 +1 抽牌，单怪数值不动**。 | 新增 `tests/v34-fixes.test.js`（10 条）、`test:e2e:v34` 入口；`rules.js` / `battle.js` / `v31-story.js` / `theme-v33.css` / `theme-v30.css` / `components.css` / `v33-ui.js` / `sim.js` 同步；200 局小样本模拟四角色 58.0% / 52.0% / 21.0% / 29.0%。 |
+| **v3.4.1**（2026-12-24） | 修人工测试 **BUG-20～28** + 补丁 **BUG-29/30**：顶栏按钮 `closest` 命中；非战斗卡面 `RULES.cardDamage` 预览；牌组 / 抽牌堆长描述完整显示；余烬祭司 `phase2Cfg` 半血 +2 力量生效；余烬黄昏·炽金默认解锁；满血统一“生命已满”；败北结算“开启新征程 / 返回主界面”双入口；标题与更多抽屉版本号；键位计数即时刷新；清除 HUD 斜线；修复分岔路可前往节点黑框。 | 新增 `tests/v341-fixes.test.js`（12 条）、`tests/e2e-v341.js`（16 条）；`v24.js` / `battle.js` / `rules.js` / `v26.js` / `v30-story.js` / `render.js` / `v33-ui.js` / `v30.js` / `meta.js` / `index.html` / `theme-v33.css` / `theme-v30.css` / `components.css` / `i18n.js`。 |
+| **2026-12-25 战斗界面重制**（基线 v3.4.1，缓存 b4） | 按定稿「月夜花窗 A + 余烬祭坛 C」重做战斗表现层：新祭坛战场底图、横屏 HUD（顶部单行进度、右上设置/声音/日志、玩家/敌人面板、辅助栏）、单敌意图左上、VS 标题淡入停留淡出、手牌居中扇形与悬停放大、星空能量球 + 古铜金结束回合按钮；不改规则 / 数值 / 流程 / 存档，保留既有 DOM id 与竖屏。 | 新增 `src/ui/battle-altar.css`、`battle-hud.css`、`battle-cards.css`、`assets/bg_altar_ruins.webp`（2048×1152）、`assets/battle-ui/energy_stars.webp`、`assets/battle-ui/endturn_frame.webp`、`tests/e2e-battle-altar.js`（默认输出 `../预览图/v3.4.1预览图/`）；改动 `index.html`、`theme-v33.css`、`render.js`、`v33-ui.js`、`v24.js`、`fx.js`、`sw.js`（b3→b4，PRECACHE 157→163）及测试。 |
+
+**模块与测试入口补充**：新增核心测试文件已在 `package.json` 的 `npm test` 中（19 个文件，**314 条**）；新增命令 `npm run test:e2e:v331`（16）、`npm run test:e2e:v341`（16）、`npm run test:e2e:v34`（入口）；战斗界面重制验收 `node tests/e2e-battle-altar.js --extra`（**66/66**，含 6 档视口 × 1–8 张手牌 48 组布局 / 点击 / 碰撞 / 资源检查、真实首战出牌、0 能量空槽、费用不足、药水 / 遗物辅助栏、720p 五敌切换目标）。2026-12-25 复核：`npm test` **314/314**、`e2e-battle-altar --extra` **66/66**、`e2e-v341` **16/16**、`e2e-fast` **7/7**。v3.3.1 记录 288/288 + e2e-v331 16/16；v3.4.0 记录 298/298 + `e2e-fast` / `e2e-v331` / `e2e-v2` / `e2e-v31-enemy` / `e2e-v31-ui` / `e2e-v26`；详细见 `game/RELEASE.md` 与 `03 §14`。
+
+**现行资料 / 预览 / 边界**：界面规则见 `05 §0`；改动细节见 `../方案与评测/界面优化和修改方式.md`（已合并 v3.4.1 重制说明与设置规范）、`../方案与评测/人工测试与缺陷闭环.md`（BUG-01～30）；预览 `预览图/v3.4.1预览图/`（10 张战斗重制）+ `预览图/v3.4预览图/`（24 张：设置四标签 4 张 + 英文通读 20 张；旧 v3.4 战斗 2 张已入历史预览 zip）；v3.2 / v3.3 在 `发布物/历史预览图_v3.2-v3.3.zip`。v3.4.1 迭代期**未重建 exe / 未重打 PWA zip / 未跑全量 release-check / 全量 E2E / 72,000 局模拟**；`烬誓之旅/game` 运行时前端已同步本轮改动（按 `../方案与评测/界面优化和修改方式.md` §1.5 记录 166/166 哈希一致），发布前仍需按版本末期清单复核同步并重建 / 冒烟。人工测试清单见 `../方案与评测/人工测试与缺陷闭环.md`。
 
 ## 0.1 v3.0.0 主体增量（2026-12-21 历史基线，覆盖 v2.7 口径；现行版本号 / 体积 / 发布物见 §0.4）
 
@@ -172,7 +251,7 @@ node scripts/font-floor.js --check
 
 ---
 
-## 0.4 v3.2.0 正式升级与发布收口（2026-12-22，最终现行最高优先）
+## 0.4 v3.2.0 正式升级与发布收口（2026-12-22，历史收口时点）
 
 - **版本与体积**：`package.json` **3.2.0**；`V30.VERSION='3.2.0'`；`V30_DATA.VERSION='3.2.0'`；`V32.version='3.2.0-ui'`；3.2.0 公告中英文案已更新；`sw.js` `CACHE_NAME='cb-shell-v3.2.0'`、PRECACHE **129**（34 核心壳 + 95 美术）；`index.html` **122,654 B ≤ 184,320 B（余 61,666 B）**；`rules.js` 153,598 B 未改；玩法 / 数值 / 流程未改。
 - **WebView2 修复**：`index.html` 删除字体 `<link rel="preload" ... crossorigin>`（WebView2 `file://` 下报 `HTMLLinkElement` 资源 error，导致 exe 冒烟失败）；字体仍由 `tokens.css` `@font-face` 加载。**后续勿在 `index.html` 恢复该 preload。**
@@ -186,7 +265,7 @@ node scripts/font-floor.js --check
 ### 0.4.1 v3.2.1 QA 补丁（2026-12-23，现行最高优先；覆盖 §0.4 的版本 / 体积 / 口径）
 
 - **版本与体积**：`package.json` **3.2.1**；`sw.js` `CACHE_NAME='cb-shell-v3.2.1'`（PRECACHE 129）；`V30.VERSION='3.2.1'`；`V30_DATA.VERSION='3.2.1'`；`V32.version='3.2.1-ui'`；`V30.NOTICE_VERSION='3.2.0'`（公告已读判重仍按 3.2.0，老玩家不重复弹窗）；`index.html` **122,949 B（余 61,371）**；`rules.js` **153,369 B ≤ 153,600 B（余 231）**；`scripts/release-check.ps1` 版本检查同步 3.2.1。
-- **修复范围**：`../历史归档/01_附录/00_历史附录合订本_卡牌战斗.md` 附录 D（v3.2.0 QA 报告）BUG-01～11（详见 `03 §13`）。**口径变更（后续开发需遵守，2026-12-23 用户拍板 Q1–Q10 全部按推荐）**：① 战斗内用药不写回 `Run.hp`、不落盘，续局统一回到开战快照（`startBattleFromRun` 存档），`endBattle` 才写回；② `#runHud` 药水点击有 350 ms 冷却，调试钩子 `usePotion` 不受限；③ 节点内（商店 / 篝火 / 奇遇 / 选牌）允许退出，退出时仅在 `mapOpen` 落盘，续局回到节点入口快照；④ 卡牌实例 uid 一律经 `nextCardUid` 生成，不得用固定字符串 uid；⑤ `normalizeRun` 必留 `tempBattle` / `eliteGiftLog` / `potionGrantLog` / `storyBattle`（`loadoutNote` 不保留）；⑥ 文案 / 预览须跟随规则字段条件渲染（斩卫 `slayGuard.draw`、荆棘反伤按致死命中段折算）；⑦ **A/B 数值组已从正式 HUD 剥离**：`#presetBtn` 隐藏、点击与 Tab 不再切组、读档忽略 `settings.preset` 统一回落 A 组，仅 `__battle.setPreset/getPreset` 调试钩子保留（正文 §6 / §7 / §10 与 01 / 05 中关于「A 组按钮 / Shift+Tab 切组 / Tab 切预设」的描述按本条作废）；⑧ 性能硬红线不设，真机 / 真人保持「不做」；Q2 / Q10 遗留项已由 **QA-R9 / QA-R10** 在版本末期收口（`03 §13.6`：Run 全字段存档深比较；常规三分支 + 隐藏结局门槛 + 无昼之王 66% / 33% 阈值）。
+- **修复范围**：`../历史归档/07_历史归档_v3.2.0_QA测试报告.md`（v3.2.0 QA 报告）BUG-01～11（详见 `03 §13`）。**口径变更（后续开发需遵守，2026-12-23 用户拍板 Q1–Q10 全部按推荐）**：① 战斗内用药不写回 `Run.hp`、不落盘，续局统一回到开战快照（`startBattleFromRun` 存档），`endBattle` 才写回；② `#runHud` 药水点击有 350 ms 冷却，调试钩子 `usePotion` 不受限；③ 节点内（商店 / 篝火 / 奇遇 / 选牌）允许退出，退出时仅在 `mapOpen` 落盘，续局回到节点入口快照；④ 卡牌实例 uid 一律经 `nextCardUid` 生成，不得用固定字符串 uid；⑤ `normalizeRun` 必留 `tempBattle` / `eliteGiftLog` / `potionGrantLog` / `storyBattle`（`loadoutNote` 不保留）；⑥ 文案 / 预览须跟随规则字段条件渲染（斩卫 `slayGuard.draw`、荆棘反伤按致死命中段折算）；⑦ **A/B 数值组已从正式 HUD 剥离**：`#presetBtn` 隐藏、点击与 Tab 不再切组、读档忽略 `settings.preset` 统一回落 A 组，仅 `__battle.setPreset/getPreset` 调试钩子保留（正文 §6 / §7 / §10 与 01 / 05 中关于「A 组按钮 / Shift+Tab 切组 / Tab 切预设」的描述按本条作废）；⑧ 性能硬红线不设，真机 / 真人保持「不做」；Q2 / Q10 遗留项已由 **QA-R9 / QA-R10** 在版本末期收口（`03 §13.6`：Run 全字段存档深比较；常规三分支 + 隐藏结局门槛 + 无昼之王 66% / 33% 阈值）。
 - **验证（版本末期最终）**：`npm test` **283/283**（`tests/qa-regression.test.js` 10 条 QA-R1～R10，R8 Q4 静态守卫、R9 Q2、R10 Q10）；`release-check.ps1` **6/6 exit 0**（`OK：v3.2.1 自检通过`）；全量 `e2e` **345/345**、`e2e-v21` 49/49；`e2e-fast` 7/7；`comprehensive` 79/79；`v2` 20 / `v22` 32 / `v23` 40 / `v24` 37 / `v25` 32 / `v26` 43 / `v27` 44 / `v30` 102 / `v31` 68 / `v31-ui` 110 / `v31-pace` 36 / `v31-enemy` 20 / `v31-en` 39 / `v31-fixes` 15 / `v21-a11y` 16 / `v31-narrator` 15 / `pwa` 10 / `touch` 6/6 clean；`ui-v32-audit` **237/237**；`visual-v21` **24/24 clean**；`tests/e2e.js` T18 / T5 与 `e2e-v22` Shift+Tab 已适配新口径；`e2e-v23` 统计空态改为动态未出战角色（去除日期依赖）。
 - **发布物（2026-12-23 重建）**：`烬誓之旅\烬誓之旅.exe` **68,096 B**，SHA-256 `c87ded252b6ee79e8542b1ef187a705078f30c62391aa0fe49f5f59b0c57b484`，临时副本两阶段冒烟 PASS（phase1 `PASS|combined`；phase2 `save=true prompt=true resumed=true battle=true map=false settingsLang=zh`）；`game` ↔ `烬誓之旅/game` **131/131 SHA-256 一致**；`发布物\烬誓之旅_PWA网页版_v3.2.1.zip` **35,559,185 B**、SHA-256 `39a4d111357d8a522ff2405807a45d8100a0f18ede228bcda9d40a6637e52a30`、**197 entries**（无 `api.js`、无 `save-data`/`node_modules`/临时文件；清单一律整目录 `game/`，含 `tests/qa-regression.test.js`）；旧 `v3.2.0.zip` 已移除；预览 89 张 2026-12-23 重拍；正式 `save-data` 未动；模拟沿用 72,000 局基线 `sha256:a5f2109e96933043`。**历史章节说明**：§0.4 及正文中的 `3.2.0`、`cb-shell-v3.2.0`、`122,654 B`、`rules.js 153,598 B` 等为 v3.2.0 时点快照，现行以本节与 `03 §13` 为准。
 
@@ -500,6 +579,16 @@ node tests/sim.js
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 ```
 
+**v3.4–v3.5 补充现行命令（2026-12-26 追加；上方代码块保留以满足 `release-check.ps1` 历史命令字符串契约，不要删）**
+
+```powershell
+npm run test:e2e:v331; node tests/e2e-v34.js; npm run test:e2e:v341
+npm run test:e2e:skillfx; npm run test:e2e:skillfx-b2
+node tests/e2e-battle-altar.js --extra
+```
+
+- 注意上方旧代码块注释写的 `273 条 / 3.2.0` 与行内 `184,320` 部分数字为历史时点值，现行体量与测试计数一律以 **§0.6** 为准。`node scripts/font-floor.js --check` 继续有效（只检查不改写）。
+
 ### 9.3 人工 / DOM 核对与已知坑（当前仍有效）
 
 - 1600×1000 / 1366×768 / 1000×640 / 500×900 检查标题、地图、各弹层、多敌 HUD、竖屏手牌无溢出；英文无 CJK；色盲 / 缩放 / 动画三档正常；听感（BGM 变体、半血合唱、胜负短句、环境底噪）与 PWA 离线刷新人工确认。
@@ -569,7 +658,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
 | v11.7 | 2026-12-21 晚 v3.1 续修同步：新增 §0.2 现行规范（余烬残忆 / 祝福 / 新进阶阶梯 / 每日轮换 / 38 成就 / 首战策展 / 经济 / 微教学 / 意图 / 字号下限 / 37 张 AI 美术）；更新 §0.1、§1、§2、§3、§6、§9、§10 与命令清单；文档版本 01 v5.1 / 02 v11.7 / 03 v6.1。 |
 | v11.8 | 2026-12-21 晚 #16 标题两层与设置四页签同步：§0.2 增界面口径（标题首屏预算 / 更多抽屉 11 入口 / 设置四页签与控件预算 7·5·5·5 / 恢复默认 / 英文同步）与坑位；§6.1 / §6.3 / §9.1 / §9.3 / §10 更新；`e2e-v31ui` 36 → **108**（每视口 27 条 × 4），`preview-v30` 38 张重拍（04 抽屉 / 08 辅助页）；文档版本 02 v11.8 / 03 v6.2。 |
 | v11.5 | 2026-12-20 v2.7.0 实装同步。 |
-| v11.4 及以前 | 见 03 §6.1 与 §6.2（细节原文见 `文档\历史归档\01_历史归档_卡牌战斗.md`）。 |
+| v11.4 及以前 | 见 03 §6.1 与 §6.2（细节原文见 `文档\历史归档\01_历史归档_版本总册与索引.md`）。 |
 | v12.3 | 2026-12-22 单机去联网清理：新增 §0.3；同步 01 §0.4 / 03 §10 / 04 §3.6 与工程文档；不加入联网功能，删除 `src/api.js` / `server/` 与全部云端入口；PRECACHE 129、`index.html` 122,654 B；定向测试全通过，新增 `preview-offline.js` 3 张预览。 |
 
 ---

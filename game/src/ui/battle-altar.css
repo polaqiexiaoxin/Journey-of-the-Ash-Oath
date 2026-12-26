@@ -1,0 +1,176 @@
+/* 横屏战场。保持旧组件及事件，按舞台/操作区实际尺寸定位，兼容 body zoom。
+   旧主题跨多个版本使用 !important；限定在独立级联层，不影响弹窗或竖屏。 */
+@layer altar {
+  body.v24-battle:not(.portrait) #game {
+    --brass: #b38454;
+    --ivory: #ffebc5;
+    --battle-serif: var(--eo-font-display, 'Songti SC', SimSun, serif);
+    & #stage, & .bottom { container-type:size; }
+    & #stage .bg { object-position:50% 23.4375% !important; filter:none !important; }
+    & #stage .shade {
+      background:linear-gradient(180deg,#08070b36,transparent 18% 65%,#09080e40),radial-gradient(ellipse at 50% 43%,transparent 56%,#05050a66) !important;
+    }
+    /* 2048 × 1152 底图：内环 r=31，圆心 (1024,270)；使用与 cover 相同的等比缩放。 */
+    & #stage .shade::before {
+      --diameter:max(3.03cqw,5.38cqh);
+      inset:23.4375% auto auto 50% !important; transform:translate(-50%,-50%) !important;
+      width:var(--diameter) !important; height:var(--diameter) !important; border-radius:50%; clip-path:none; filter:none;
+      box-shadow:0 0 .5cqh #ffc677,0 0 2.2cqh #ff9242,0 0 7cqh 2.4cqh #ff7137aa,inset 0 0 1.6cqh #ff842e !important;
+      background:radial-gradient(circle,#ffb16620 40%,#ffd58c80 68%,transparent 74%) !important;
+      opacity:.54;
+    }
+    & #stage .shade::after {
+      background:radial-gradient(ellipse 11% 2.7% at 23.6% 58%,#6fd4ef40,transparent),radial-gradient(ellipse 13% 2.6% at 73.6% 58%,#ce66e837,transparent) !important;
+    }
+    & #stage .ember { box-shadow:0 0 6px 1px #fd803266; }
+    & #stage .actor { --ground:41.7%; --foot:1%; --unit-h:36%; }
+    & #stage .actor.player { left:23.6% !important; --unit-h:33%; }
+    & #stage:not(.multi-enemy) .actor.enemy { left:73.7% !important; --unit-h:36.8%; }
+    & #stage:not(.multi-enemy) .actor.enemy[data-enemy=hound] { --unit-h:37.4%; }
+    & #stage .actor.player, & #stage:not(.multi-enemy) .actor.enemy {
+      height:var(--unit-h) !important; bottom:var(--ground) !important;
+    }
+    /* 只扣透明像素，不改变原画宽高比。 */
+    & #stage .actor:is([data-enemy=cryptpriest],[data-enemy=priestess],[data-enemy=wraith],[data-enemy=warden]) { --foot:4.6%; --ground:40.4%; }
+    & #stage .actor:is([data-enemy=duskblade],[data-enemy=shade]) { --foot:7.9%; --ground:39.2%; }
+    & #stage:not(.multi-enemy) .actor[data-enemy=molge] { --unit-h:47.8%; --ground:35%; --foot:14.5%; }
+    & #stage .actor::before {
+      content:'' !important; display:block !important; position:absolute !important; z-index:-1 !important;
+      left:50% !important; bottom:var(--foot) !important; width:116% !important; height:10% !important;
+      transform:translate(-50%,53%) !important; pointer-events:none !important; border:0 !important;
+      background:radial-gradient(ellipse,#060408ed 0%,#06050ad9 25%,#10091461 52%,transparent 71%) !important;
+      box-shadow:none !important; filter:none !important; opacity:1 !important; animation:none !important;
+    }
+    & #stage .actor.dead::before {opacity:0 !important}
+    & #stage.multi-enemy .actor.enemy { bottom:41.6% !important; }
+    & #stage.multi-enemy .actor.two-row-top { bottom:54% !important; }
+    & #stage.multi-enemy #multiIntentBar {
+      left:28% !important; right:auto !important; top:7.8% !important; transform:none !important; width:27% !important; max-width:27% !important;
+      gap:.4cqh !important; justify-content:center !important;
+    }
+    & #multiIntentBar .mi-item { position:relative !important; min-height:20px !important; height:auto !important; padding:2px .35cqw !important; background:#221915ef !important; border-color:#ac774b !important; }
+    & #multiIntentBar .mi-item.lethal { border-color:#ff7552 !important; color:#ffd5ad; }
+    & #multiIntentBar .mi-item.lethal::after { position:static !important; transform:none !important; padding:0 .2em; }
+
+    /* VS 在角色之间；点击穿透，字体随名字总长度调整。 */
+    & #stage #battleVsTitle.show {
+      top:44% !important; width:37% !important; height:9.6% !important; gap:0 !important; justify-content:space-between !important;
+      background:linear-gradient(90deg,transparent,#140f18bd 18%,#150f19e8 49%,#140e17c7 80%,transparent) !important;
+    }
+    & #stage.multi-enemy #battleVsTitle.show { display:flex !important; top:36% !important; width:33% !important; left:45% !important; }
+    & #battleVsTitle .vs-row { gap:1.2cqw !important; flex-direction:row !important; align-items:center !important; }
+    & #battleVsTitle .vs-row .vs-name {
+      font-size:var(--vs-size) !important; letter-spacing:.035em !important; color:#ffe5a7 !important;
+      text-shadow:0 2px 3px #130907,0 0 1.6cqh #f891302d !important; line-height:1.12 !important;
+    }
+    & #battleVsTitle .vs-mid { font:500 1.95cqw/1 Georgia,serif !important; color:#ffe2a2 !important; text-transform:uppercase; padding:0 !important; min-width:0 !important; }
+    & #battleVsTitle .vs-mid::before, & #battleVsTitle .vs-mid::after, & #battleVsTitle .top::before, & #battleVsTitle .top::after { content:none !important; }
+    & #battleVsTitle .vs-rule { width:100% !important; height:4px !important; background:linear-gradient(90deg,transparent,#ac7747 34%,#ffdb86,#ac7747 66%,transparent) center/100% 1px no-repeat !important; }
+    & #battleVsTitle .bot::before { width:.47cqw !important; height:.47cqw !important; background:#4d301e !important; border:1px solid #ffdb95 !important; box-shadow:0 0 0 2px #261813 !important; }
+
+    /* 数字与类型仍由 renderIntent 按真实意图刷新；靠右对齐贴近敌人的左上角。 */
+    & #stage:not(.multi-enemy) #intentBadge {
+      left:auto !important; right:calc(100% + .55cqw) !important; top:-1.3cqh !important;
+      width:max(5.05cqw,72px) !important; min-width:0 !important; max-width:none !important; min-height:15.3cqh !important;
+      padding:1.28cqh .32cqw .72cqh !important; gap:.75cqh !important; justify-content:center !important;
+      border-radius:.64cqh !important; border:1px solid #ba7245 !important; border-top:2px solid #e06d3f !important;
+      background:radial-gradient(ellipse at 50% 45%,#69272138,transparent 64%),linear-gradient(150deg,#352022fa,#180f13fa 80%) !important;
+      box-shadow:0 0 0 2px #1a0d0ecc,0 .45cqh 1.2cqh #050004ab,inset 0 1px 3px #f567284d !important;
+    }
+    & #intentBadge::before { inset:3px !important; border:1px solid #c780513d !important; border-radius:.4cqh !important; background:linear-gradient(135deg,#cd7e4859,transparent 6% 94%,#c5834d55) !important; }
+    & #intentBadge:not(.lethal)::after { content:none !important; }
+    & #intentBadge.lethal::after { content:attr(data-lethal-label) !important; top:-1.48em !important; bottom:auto !important; width:auto !important; height:auto !important; transform:translateX(-50%) !important; background:#9c2417 !important; border:1px solid #ffb76b !important; }
+    & #intentBadge .label, & #intentBadge .mname { font:600 max(12px,1.42cqh)/1.2 var(--battle-serif) !important; color:#f0d7bd !important; letter-spacing:.015em !important; }
+    & #intentBadge .ring {
+      width:6.35cqh !important; height:6.35cqh !important; min-height:42px !important; min-width:42px !important;
+      margin:.24cqh 0 .2cqh !important; border:1px solid #f0b26c !important;
+      background:radial-gradient(ellipse at 46% 40%,#792a19,#431310 53%,#210e0a 70%) !important;
+      box-shadow:0 0 0 2px #200d09,0 0 0 3px #bc7141aa,inset 0 2px 4px #fb9a4144,0 0 1cqh #f5401454 !important;
+    }
+    & #intentBadge .ico .ico-svg { width:4.3cqh !important; height:4.3cqh !important; color:#ffab4a !important; stroke:currentColor !important; filter:drop-shadow(0 0 .36cqh #ff4a12) !important; }
+    & #intentBadge[data-type=attack] .ico { transform:rotate(32deg) !important; }
+    & #intentBadge .num {
+      font:700 max(13px,1.86cqh)/1 Georgia,serif !important; right:-.5cqh !important; bottom:-.8cqh !important;
+      min-width:max(22px,3cqh) !important; min-height:0 !important; height:max(22px,2.92cqh) !important; padding:0 .36cqh !important;
+      color:#fff4e5 !important; background:radial-gradient(circle at 40% 22%,#cf4226,#921912 65%,#60140b) !important;
+      border:1px solid #fcba70 !important; border-radius:2em !important; box-shadow:0 1px 4px #070302 !important;
+    }
+    & #intentBadge .mname { background:#130c0dbb !important; border:1px solid #c78b5a38 !important; width:94% !important; min-width:0 !important; white-space:normal !important; overflow-wrap:anywhere; margin:.24cqh 0 0 !important; padding:.38cqh 0 !important; border-radius:3px !important; box-shadow:none !important; }
+    & #intentBadge.lethal .ring { border-color:#ff6c51 !important; box-shadow:0 0 1.45cqh #fc4327b3 !important; }
+
+    /* 下方操作区：两侧保留独立命中区域，牌数在牌背内；不把任何数字烘进纹理。 */
+    & .bottom .pile {
+      width:7cqh !important; height:9cqh !important; min-width:0 !important; min-height:0 !important; transition:filter .18s;
+    }
+    & .bottom #drawPile { left:calc(7.25% - 3.5cqh) !important; bottom:25.45% !important; }
+    & .bottom #discardPile { right:calc(7.25% - 3.5cqh) !important; bottom:5.12% !important; }
+    & .bottom .pile .back {
+      width:100% !important; height:100% !important; border-radius:.68cqh !important; border:1px solid #c39b66 !important;
+      background:repeating-linear-gradient(45deg,#ca98700a 0 1px,transparent 1px 6px),radial-gradient(ellipse at 32% 19%,#463130,#261d1e 80%) !important;
+      box-shadow:1px 2px 0 #100b0e,3px 2px 0 #523d33,5px 4px 0 #22191b,6px 4px 0 #6d503b,0 6px 10px #000a,inset 0 0 .7cqh #060406 !important;
+    }
+    & .bottom .pile .back::before { inset:3px !important; border-color:#ba875448 !important; background:linear-gradient(135deg, #a7794b3d,transparent 8% 92%,#a7794b3d) !important; box-shadow:none !important; }
+    & .bottom .pile .back .ico-svg { position:absolute !important; inset:10% auto auto 50% !important; translate:-50% 0; transform:none !important; margin:0 !important; width:2.68cqh !important; height:2.68cqh !important; fill:#efd09d !important; filter:drop-shadow(0 1px 3px #0d0705) !important; }
+    & .bottom .pile .cnt { top:auto !important; bottom:10% !important; font:600 max(14px,1.83cqh)/1 Georgia,serif !important; }
+    & .bottom .pile .cap, & .bottom #energyOrb .cap {
+      margin:.58cqh 0 0 !important; color:#f4dfbf !important; font:600 max(12px,1.45cqh)/1.1 var(--battle-serif) !important; letter-spacing:.02em !important; text-shadow:0 1px 4px #000 !important;
+    }
+    & .bottom .pile:is(:hover,:focus-visible) { filter:brightness(1.25) drop-shadow(0 0 6px #efac5288) !important; }
+    & #energyOrb {
+      left:calc(7.25% - 6.9cqh) !important; bottom:4.6% !important; width:13.8cqh !important; height:13.8cqh !important;
+      min-width:0 !important; min-height:0 !important; border:none !important;
+      background:url('../../assets/battle-ui/energy_stars.webp') center/contain no-repeat !important;
+      box-shadow:0 .4cqh 1cqh #000a,0 0 3.5cqh #389ed02e !important;
+    }
+    & #energyOrb::before {
+      inset:10% !important; mask:none !important; background:linear-gradient(#030717bb calc(100% - var(--e-fill,100%) - 2%),transparent calc(100% - var(--e-fill,100%) + 4%)) !important;
+    }
+    & #energyOrb::after { content:none !important; }
+    & #energyOrb.zero { box-shadow:0 1px 6px #000 !important; }
+    & #energyOrb.zero::before { opacity:1 !important; background:radial-gradient(circle at 32% 15%,#364059bf,#101725 76%) !important; }
+    & #energyOrb .val { font:500 calc(3.62cqh * var(--v26-fs,1))/1 Georgia,serif !important; color:#f8f6e9 !important; text-shadow:0 1px .4cqh #081016,0 0 .7cqh #060f1d !important; }
+    & #energyOrb .cap { margin:.1cqh 0 0 !important; font-size:max(13px,1.62cqh) !important; letter-spacing:.16em !important; }
+    & #endTurn {
+      right:1% !important; bottom:22.2% !important; width:clamp(170px,13.5cqw,14cqw) !important; height:auto !important; aspect-ratio:276 / 103;
+      min-width:0 !important; min-height:0 !important; padding:0 0 .65cqh !important;
+      border:0 !important; background:transparent url('../../assets/battle-ui/endturn_frame.webp') center/contain no-repeat !important;
+      font:700 calc(1.52cqw * var(--v26-fs,1))/1 var(--battle-serif) !important; letter-spacing:.07em !important;
+      color:#ffebbe !important; text-shadow:0 1px 2px #2e1004,0 0 .6cqh #321102 !important;
+      box-shadow:none !important; filter:drop-shadow(0 .4cqh .55cqh #000a) drop-shadow(0 0 1cqh #fe872023) !important;
+      transition:filter .2s,translate .2s;
+    }
+    & #endTurn::before { border:1px solid transparent !important; background:none !important; }
+    & #endTurn::after { content:none !important; }
+    & #endTurn:enabled:is(:hover,:focus-visible) { color:#fffbe0 !important; filter:brightness(1.26) drop-shadow(0 0 1.15cqh #ff9e3899) !important; translate:0 -.25cqh; }
+    & #endTurn:disabled { filter:brightness(.75) saturate(.58) !important; }
+    & #v30EndHint:not([hidden]) {
+      bottom:32.4% !important; right:1% !important; width:13.25% !important; max-height:9cqh;
+      white-space:normal; text-align:center; padding:.45cqh .45cqw; font-size:max(12px,.76cqw); line-height:1.2;
+      border-color:#a15e32; background:#241613e0; border-radius:4px;
+    }
+  }
+  body.lang-en.v24-battle:not(.portrait) #game #endTurn { font-size:1.23cqw !important; letter-spacing:0 !important; }
+  body.lang-en.v24-battle:not(.portrait) #game #intentBadge { width:max(6.2cqw,80px) !important; }
+  body.v24-battle:not(.portrait) #v24PresetToast[data-live="0"] { display:none !important; }
+  body.v24-battle:not(.portrait) .v31-tip { left:1.2vw !important; top:20vh !important; width:15vw !important; background:#241a18f5 !important; }
+  /* .ember 也是粒子类。碎盾冲击波只能画空心边缘，不能画成实心火球。 */
+  body.v24-battle:not(.portrait) .ring-fx.ember { background:transparent !important; filter:none; box-shadow:0 0 12px #ffac5961, inset 0 0 10px #ff983541 !important; }
+  body.v24-battle:not(.portrait) .float.actor-feedback {
+    animation-name:altar-drift; animation-timing-function:ease-out; line-height:1.12;
+    font:700 max(14px,2vh)/1.1 var(--eo-font-display,serif); color:#ffe7ad;
+    text-shadow:0 1px 3px #150808,0 1px 7px #13060a,0 2px 10px #090407;
+  }
+  body.v24-battle:not(.portrait) .float.actor-feedback.dmg { font-size:max(22px,3.5vh); color:#fff2dd; -webkit-text-stroke:.03em #872413; }
+  body.v24-battle:not(.portrait) .float.actor-feedback.shield {color:#94f4ff;}
+  @keyframes altar-drift {
+    0% {opacity:0;transform:translate(-50%,-15%) scale(.8)}
+    10% {opacity:1;transform:translate(-50%,-50%) scale(1.05)}
+    60% {opacity:1;transform:translate(-50%,calc(-50% - 2vh))}
+    100% {opacity:0;transform:translate(-50%,calc(-50% - 4vh))}
+  }
+  @keyframes altar-glow { from { opacity:.18 } to { opacity:.95 } }
+  @media (prefers-reduced-motion:no-preference) {
+    body.v24-battle[data-anim=full]:not(.portrait,.v26-reduce-motion,.reduce-motion) #stage .shade::before { animation:altar-glow 2.5s ease-in-out infinite alternate !important; }
+  }
+  body.v24-battle:is([data-anim=off],.v26-reduce-motion,.reduce-motion) #battleVsTitle { transition:none !important; }
+}

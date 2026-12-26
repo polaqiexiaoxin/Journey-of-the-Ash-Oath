@@ -326,16 +326,19 @@ const HARNESS = `
       selectHandCard(); await sleep(30);
       pv = b.getPreview();
       var et3 = b.playCard(0);
-      var maxBranch = await poll(function () { return qa('#fxSvg .fx-branch').length; }, 25, 20);
+      /* v3.5 起范围牌由专属 AOE 特效（回旋斩 = sx-aoe-whirl 360° 回旋刀光）接管，旧分叉光束 fx-branch 仅作降级兜底：两者取其一即可 */
+      var maxBranch = await poll(function () { return qa('#fxSvg .fx-branch').length + qa('#projectileFxSvg .sx-aoe, #projectileFxSvg [data-skill-fx="aoe"]').length; }, 25, 20);
       await et3; await sleep(30);
       s = b.getState();
-      ok('v2.2 范围牌分叉：回旋斩 5 伤对 4 敌——护卫 e0/e2 受 5（60→55），受守护的 e1/e3 受 floor(5×0.75)=3（60→57），出现分叉光束 fx-branch',
+      ok('v2.2 范围牌分叉：回旋斩 5 伤对 4 敌——护卫 e0/e2 受 5（60→55），受守护的 e1/e3 受 floor(5×0.75)=3（60→57），出现范围专属特效（v3.5 AOE 回旋刀光 sx-aoe 或旧 fx-branch 兜底）',
         pv && pv.aoe === true && pv.aoeSelecting === true &&
         s.enemies[0].hp === 55 && s.enemies[1].hp === 57 && s.enemies[2].hp === 55 && s.enemies[3].hp === 57 &&
-        maxBranch >= 4 && s.energy === 4,
+        maxBranch >= 1 && s.energy === 4,
         JSON.stringify({ hp: s.enemies.map(function (e) { return e.hp; }), maxBranch: maxBranch, energy: s.energy }));
       await sleep(760);
-      ok('v2.2 分叉光束：生命周期结束后 fx-branch 清空', qa('#fxSvg .fx-branch').length === 0, 'left=' + qa('#fxSvg .fx-branch').length);
+      ok('v2.2 范围牌特效：生命周期结束后范围特效清空（fx-branch 与 sx-aoe 均无残留）',
+        qa('#fxSvg .fx-branch').length === 0 && qa('#projectileFxSvg .sx-aoe, #projectileFxSvg [data-skill-fx="aoe"]').length === 0,
+        'left=' + qa('#fxSvg .fx-branch').length + '/' + qa('#projectileFxSvg .sx-aoe').length);
       b.setAnim('off'); await sleep(20);
 
       /* ================= L. 关键词图鉴 ================= */

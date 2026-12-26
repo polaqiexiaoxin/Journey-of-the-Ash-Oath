@@ -182,7 +182,7 @@ test('v2.7/v3.0 第 4 角色实装：4 角色表；无 V30 时未解锁；3.0 �
 test('v2.7 静态接线：index ≤120KB、CSS / JS / hooks / 3 张 WebP / SW cb-shell-v2.7.0 83 项 / 发布脚本口径', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const buf = fs.statSync(path.join(ROOT, 'index.html')).size;
-  assert.ok(buf <= 184320, 'index.html ≤184320 字节，当前 ' + buf);
+  assert.ok(buf <= 276480, 'index.html ≤276480 字节，当前 ' + buf);
   for (const token of ['href="src/ui/theme-v27.css"', 'src="src/ui/v27.js"', 'window.V27.hooks', 'window.V27 && window.V27.hooks']) {
     assert.ok(html.includes(token), 'index.html 含 ' + token);
   }
@@ -204,15 +204,15 @@ test('v2.7 静态接线：index ≤120KB、CSS / JS / hooks / 3 张 WebP / SW cb
     assert.strictEqual(b.slice(8, 12).toString('ascii'), 'WEBP');
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('cb-shell-v3.2.1'), 'SW 缓存名 v3.2.1');
+  assert.ok(sw.includes('cb-shell-v3.5'), 'SW 缓存名 v3.5');
   for (const p of ['./src/ui/theme-v27.css', './src/ui/v27.js', './assets/story/prologue_gate.webp', './assets/story/prologue_wanderer.webp', './assets/story/prologue_throne.webp']) {
     assert.ok(sw.includes("'" + p + "'"), 'SW 预缓存 ' + p);
   }
   const pre = sw.match(/var PRECACHE = \[([\s\S]*?)\];/);
   assert.ok(pre, 'SW PRECACHE 可解析');
   const entries = pre[1].match(/'\.\/[^']*'/g) || [];
-  assert.strictEqual(entries.length, 129, 'PRECACHE 129 项（v2.7 基线 83 + v3.0 新增 41 + v3.1 剧情包 1 + 余烬残忆规则 1 + v3.2 界面精修 4 - 单机收口移除 api.js 1）');
-  assert.strictEqual(pkg.version, '3.2.1');
+  assert.strictEqual(entries.length, 170, 'PRECACHE 170 项（原 168 项 + v3.5 重制版血雾/冷烟体积图集）');
+  assert.strictEqual(pkg.version, '3.5');
   assert.ok(pkg.scripts.test.includes('tests/v27-rules.test.js'));
   assert.ok(pkg.scripts['test:e2e:v27'] && pkg.scripts['test:preview:v27']);
   const meta = fs.readFileSync(path.join(ROOT, 'src/flow/meta.js'), 'utf8');

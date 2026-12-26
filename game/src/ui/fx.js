@@ -51,8 +51,21 @@ function floatText(text, el, cls = 'dmg') {
   const jitter = (floatCount++ % 3) * 8;
   d.style.left = (r.left + r.width / 2 + jitter - 8) + 'px';
   d.style.top = (r.top + r.height * 0.32) + 'px';
+  if (el.classList.contains('actor') && document.body.matches('.v24-battle:not(.portrait)')) {
+    // 伤害、破盾和状态可能同帧到达。分配各自的空行，流出后才复用。
+    const occupied = new Set(v21FloatPool.filter(f => f.target === el).map(f => f.lane));
+    let lane = 0;
+    while (occupied.has(lane)) lane++;
+    d.classList.add('actor-feedback');
+    d.dataset.lane = lane;
+    const zoom = parseFloat(document.body.style.zoom) || 1;
+    const x = r.left + r.width * (el.classList.contains('player') ? 1.12 : .83);
+    const y = Math.max(innerHeight * .255, r.top + r.height * .19) + (lane % 6) * innerHeight * .049;
+    d.style.left = Math.min(innerWidth * .91, x) / zoom + 'px';
+    d.style.top = Math.min(innerHeight * .565, y) / zoom + 'px';
+  }
   document.body.appendChild(d);
-  const rec = { el: d, target: el, kind: shownCls, sum: m ? parseInt(m[1], 10) : 0, count: 1, t: now, timer: 0 };
+  const rec = { el: d, target: el, lane: Number(d.dataset.lane), kind: shownCls, sum: m ? parseInt(m[1], 10) : 0, count: 1, t: now, timer: 0 };
   rec.timer = setTimeout(() => v21DropFloat(rec), 1150);
   v21FloatPool.push(rec);
 }
@@ -124,6 +137,21 @@ function slashFX(fromEl, toEl) {
   path.style.setProperty('--len', len);
   svg.appendChild(path);
   setTimeout(() => path.remove(), 420);
+}
+
+function fireballSegmentAllowed() {
+  // v3.5：超预算自动压缩不再吞余烬飞弹主特效（避免第4张“放出去没特效”）；玩家主动点跳过(isResolveSkipped)仍立即收束
+  const v24 = window.V24;
+  return animLevel !== 'off' && !document.hidden && !exitOpen && !v24?.isResolveSkipped?.();
+}
+
+function fireballPoint(el, svg, x, y) {
+  if (!el || !svg) return null;
+  // 将画面坐标转成 SVG 本地坐标，避免 CSS zoom 和舞台缩放让落点错位。
+  const r = (el.querySelector('img') || el).getBoundingClientRect();
+  const matrix = svg.getScreenCTM();
+  if (!r.width || !r.height || !matrix || !matrix.a || !matrix.d) return null;
+  return new DOMPoint(r.left + r.width * x, r.top + r.height * y).matrixTransform(matrix.inverse());
 }
 
 function beamFX(targetEl) {
@@ -314,6 +342,7 @@ function hitFreeze(ms = 70) {
   if (window.V24 && typeof window.V24.isCardBurstOverBudget === 'function' && window.V24.isCardBurstOverBudget()) return Promise.resolve();
   if (window.V24 && typeof window.V24.isResolveSkipped === 'function' && window.V24.isResolveSkipped()) return Promise.resolve();
   const freeze = animLevel === 'lite' ? Math.round(ms * 0.5) : ms;
+  window.__skillFxFreezeUntil = Math.max(window.__skillFxFreezeUntil || 0, performance.now() + freeze);
   if (!document.getAnimations) return sleep(freeze);
   const anims = document.getAnimations().filter(a => a.playState === 'running');
   anims.forEach(a => { try { a.pause(); } catch (e) { /* 忽略已失效动画 */ } });
@@ -385,14 +414,15 @@ function armorBreakFX(actorEl) {
 
 /* 受击反馈：闪白 + 后仰回弹 + 按命中类型换色的火星
    dir：敌人被玩家打 → +1（向右退）；玩家被敌人打 → -1（向左退） */
-function hitFeedback(actorEl, unit, r, dir, tier, kind) {
+function hitFeedback(actorEl, unit, r, dir, tier, kind, opts) {
   const img = actorEl.querySelector('img');
   const heavy = tier === 'heavy';
-  if (animLevel === 'off') {
+  const flash = img && (!window.V26 || !window.V26.fxAllowed || window.V26.fxAllowed('flash'));
+  if (animLevel === 'off' || opts?.skipMotion) {
     // 动画关闭：只保留最轻的受击信息（飘字仍由 applyDamage 输出），不做位移 / 闪白 / 火星
   } else if (animLevel === 'lite') {
-    if (img) {
-      img.animate([{ filter: 'brightness(1.7) saturate(.6)' }, { filter: 'brightness(1) saturate(1)' }], { duration: heavy ? 130 : 110, easing: 'ease-out' });
+    if (flash) {
+      img.animate([{ filter: opts?.localFlash ? 'brightness(1.15)' : 'brightness(1.7) saturate(.6)' }, { filter: getComputedStyle(img).filter }], { duration: opts?.localFlash ? 45 : heavy ? 130 : 110, easing: 'ease-out' });
     }
     actorEl.animate([
       { transform: 'translateX(-50%) scale(var(--slot-scale, 1)) translate(0, 0)' },
@@ -403,11 +433,11 @@ function hitFeedback(actorEl, unit, r, dir, tier, kind) {
     const imgMs = heavy ? 220 : 170;
     const actorMs = heavy ? 230 : 190;
     const dist = heavy ? 19 : 12;
-    if (img) {
+    if (flash) {
       img.animate([
-        { filter: `brightness(${heavy ? 3.1 : 2.6}) saturate(.35) drop-shadow(0 12px 18px rgba(0,0,0,.65))` },
-        { filter: 'brightness(1) saturate(1) drop-shadow(0 12px 18px rgba(0,0,0,.65))' }
-      ], { duration: imgMs, easing: 'ease-out' });
+        { filter: opts?.localFlash ? 'brightness(1.28)' : `brightness(${heavy ? 4 : 3.2}) saturate(.18) drop-shadow(0 0 9px #fff7)` },
+        { filter: getComputedStyle(img).filter }
+      ], { duration: opts?.localFlash ? 60 : imgMs, easing: 'ease-out' });
     }
     actorEl.animate([
       { transform: 'translateX(-50%) scale(var(--slot-scale, 1)) translate(0, 0)' },
@@ -423,13 +453,15 @@ function hitFeedback(actorEl, unit, r, dir, tier, kind) {
   if (r && r.broke) { color = '#ffe9a8'; n = heavy ? 18 : 15; }                        // 破甲：金白
   else if (r && r.hpLoss === 0 && r.absorbed > 0) { color = '#8fb8ff'; n = 8; }      // 护甲吃满：蓝
   else if (!kind && unit && unit.status && unit.status.vulnerable > 0) { color = '#ff7aa8'; n += 4; } // 易伤：粉，更多
-  sparksFX(actorEl, color, n);
+  if (!opts?.customSparks) sparksFX(actorEl, color, n);
   if (animLevel !== 'off' && heavy && typeof Sound !== 'undefined') {
     try { if (Sound.crit) Sound.crit(); } catch (e) { /* 轻微音效失败不影响战斗 */ }
   }
   if (r && r.broke) {
-    armorBreakFX(actorEl);
-    ringFX(actorEl, 'gold', 1.02);
+    if (!opts?.skipMotion) {
+      armorBreakFX(actorEl);
+      ringFX(actorEl, 'gold', 1.02);
+    }
     if (animLevel !== 'off' && typeof Sound !== 'undefined') {
       try { if (Sound.breakArmor) Sound.breakArmor(); } catch (e) { /* 忽略 */ }
     }
@@ -443,11 +475,11 @@ function spawnEmbers(force) {
   if (animLevel !== 'full') { box.innerHTML = ''; return; }
   if (box.children.length && !force) return;
   box.innerHTML = '';
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 12; i++) {
     const e = document.createElement('i');
     e.className = 'ember';
-    const size = 2.5 + Math.random() * 4;
-    const dur = 9 + Math.random() * 9;
+    const size = 1.5 + Math.random() * 2.5;
+    const dur = 8 + Math.random() * 8;
     e.style.left = (Math.random() * 100).toFixed(1) + '%';
     e.style.width = size.toFixed(1) + 'px';
     e.style.height = size.toFixed(1) + 'px';

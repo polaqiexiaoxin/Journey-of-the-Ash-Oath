@@ -560,6 +560,10 @@
             recordSide(sideId, choiceId);
             // 支线奖励即时存档，避免退出回滚
             if (root.CardSave && typeof root.CardSave.saveRun === 'function' && Run && !Run.trial) { try { root.CardSave.saveRun(); } catch (e) { /* 忽略 */ } }
+            // v3.4.1 BUG-27：满血时清理“回复 0 点生命”文案
+            if (sideId === 'vera' && choiceId === 'release' && res.hp <= 0) {
+              return { zh: '你把残名投入余火，余火轻轻应了一声：你的生命已满。', en: 'You feed the remnants to the embers; they flicker softly: your HP is already full.' };
+            }
             var tpl = def.povResult && def.povResult[heroId] && def.povResult[heroId][choiceId];
             if (tpl) {
               var fill = function (s) { return String(s).replace('{hp}', res.hp || 0).replace('{gold}', res.gold || 0); };

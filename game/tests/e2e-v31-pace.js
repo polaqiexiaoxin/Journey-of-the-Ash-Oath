@@ -317,8 +317,8 @@ const HARNESS = `
         var dtBurst = Math.round(performance.now() - bt0);
         var logRows = window.V24.hooks().getBattleLog();
         var mergedLogs = logRows.filter(function (r) { return String(r.text || r.zh || r.msg || '').indexOf('动画合并') >= 0 || String(JSON.stringify(r)).indexOf('动画合并') >= 0; }).length;
-        ok('出牌动画队列：同回合前 3 张完整演出、第 4 张起并入合并队列（overAt=4，limit=3），连续 7 张牌总动画 ≤4s',
-          played === 7 && overAt === 4 && window.V24.getCardBurst().limit === 3 && dtBurst <= 4000 && mergedLogs >= 4 && b.getState().enemies[0].hp < 600,
+        ok('出牌动画队列：同回合前 3 张完整演出、第 4 张起并入合并队列（overAt=4，limit=3），连续 7 张牌总动画 ≤5s（v3.5 四段式特效单张约 1.2s，v3.1 原 4s 预算同步放宽 1s）',
+          played === 7 && overAt === 4 && window.V24.getCardBurst().limit === 3 && dtBurst <= 5000 && mergedLogs >= 4 && b.getState().enemies[0].hp < 600,
           'played=' + played + ' total=' + dtBurst + 'ms overAt=' + overAt + ' burst=' + burstLog.join('>') + ' mergedLogs=' + mergedLogs + ' enemyHp=' + b.getState().enemies[0].hp);
 
         // 4.4 跳过出牌结算（点击 / API）
@@ -376,7 +376,7 @@ const HARNESS = `
 
         // 4.7 战斗日志可折叠、不抢焦点
         b.setFxPreset('full'); await sleep(30);
-        var prevFocus = $('fxPresetBtn');
+        var prevFocus = $('battleLog'); /* v3.3 起 #fxPresetBtn 已从战斗 HUD 隐藏（display:none 不可聚焦），改用可见的 #battleLog 作焦点锚点 */
         if (prevFocus) prevFocus.focus();
         $('battleLog').click(); await sleep(70);
         var lp = $('battleLogPanel');

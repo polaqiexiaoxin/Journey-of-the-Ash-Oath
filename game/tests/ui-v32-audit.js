@@ -15,7 +15,7 @@
  *  - 运行期零未捕获异常 / 零控制台错误
  *
  * 用法：node tests/ui-v32-audit.js
- * 预览图：node tests/ui-v32-audit.js --shots ../预览图/v3.2预览图/01_核心界面
+ * 预览图：node tests/ui-v32-audit.js --shots ../预览图/v3.4预览图/01_核心界面
  */
 'use strict';
 const fs = require('fs');
@@ -300,7 +300,7 @@ async function runViewport(browser, vp) {
     var aux = A.qa('.title-aux-bar button').filter(A.vis).map(function (b) { return { id: b.id, text: (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 12), rect: A.rect(b) }; });
     return {
       vw: innerWidth, vh: innerHeight,
-      v32: !!(window.V32 && window.V32.version === '3.2.1-ui'),
+      v32: !!(window.V32 && window.V32.version === '3.5-ui'),
       fontCheck: document.fonts ? document.fonts.check('700 20px "EmberOath Serif"') : false,
       fontLoaded: fonts.some(function (f) { return f.fam.indexOf('EmberOath') >= 0 && f.status === 'loaded'; }),
       logo: logo ? { font: getComputedStyle(logo).fontFamily, weight: getComputedStyle(logo).fontWeight, text: (logo.textContent || '').trim().slice(0, 20) } : null,

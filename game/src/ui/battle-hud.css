@@ -1,0 +1,262 @@
+/* 横屏战斗顶部。独立层只覆盖旧主题的强制样式，窄屏仍使用原有面板。 */
+@layer battle-hud {
+  body.v24-battle:not(.portrait) {
+    --hud-ink: #ffe6c1;
+    --hud-frame: #986b48;
+    --hud-face: radial-gradient(ellipse at 17% 0%, #a36a3b2e, transparent 72%),
+                linear-gradient(160deg, #291d19ed, #191416e6 70%, #201815d9);
+    --hud-elevation: inset 0 1px #ffdb9d40, inset 0 -2px #06040585, 0 1px 2px #000, 0 .36vh .8vh #0008;
+    --hud-type: var(--eo-font-display, "Noto Serif SC", "Source Han Serif SC", serif);
+    --hud-label: max(12px, min(.94vw, 1.78vh));
+    --hud-stat: max(12px, min(.8vw, 1.52vh));
+    --hud-hp: max(14px, 1.63vh);
+  }
+
+  /* 主面板：头像、正文及右端敌人阶级章分列，避免绝对定位挤占长名称。 */
+  body.v24-battle:not(.portrait) .topbar .panel:not(.multi) {
+    display: flex !important; align-items: center !important; flex-direction: row !important;
+    box-sizing: border-box !important; min-width: 0 !important; min-height: 0 !important;
+    padding: 0 .7vw !important; gap: .7vw !important;
+    background: var(--hud-face) !important; border: 1px solid var(--hud-frame) !important;
+    border-radius: .46vw !important; box-shadow: var(--hud-elevation) !important;
+    backdrop-filter: blur(4px) !important; color: var(--hud-ink) !important;
+  }
+  body.v24-battle:not(.portrait) .topbar .panel::before {
+    inset: .16vw !important; border: 1px solid #d1a36a40 !important; border-radius: .34vw !important;
+  }
+  body.v24-battle:not(.portrait) .topbar .panel::after {
+    inset: 0 !important; border-radius: inherit !important; padding: 0 !important;
+    background: linear-gradient(135deg, #ffe1a7 0%, #a2754c 2%, transparent 15% 84%, #7b5237 98%, #e0a873) !important;
+    mask: radial-gradient(circle at 0 0, transparent .74vw, black .75vw .8vw, transparent .81vw),
+          radial-gradient(circle at 100% 100%, transparent .74vw, black .75vw .8vw, transparent .81vw);
+  }
+  body.v24-battle:not(.portrait) #playerPanel {
+    left: 1.22vw !important; top: 2.26vh !important; width: 24.42vw !important; height: 10.42vh !important;
+    --hud-avatar: min(5.16vw, 9.4vh); --hud-name: max(14px, min(1.18vw, 2.25vh));
+  }
+  body.v24-battle:not(.portrait) #enemyPanel {
+    left: auto !important; right: 1.25vw !important; top: 7.4vh !important; bottom: auto !important;
+    width: 24.42vw !important; height: 8.85vh !important;
+    --hud-avatar: min(3.2vw, 6.1vh); --hud-name: var(--hud-label);
+  }
+  body.v24-battle:not(.portrait) .topbar .panel .avatar {
+    position: relative !important; inset: auto !important; transform: none !important; flex: none !important;
+    width: var(--hud-avatar) !important; height: var(--hud-avatar) !important; min-width: 0 !important;
+    border: max(1px, .11vw) solid #d6a571 !important;
+    background: radial-gradient(circle at 45% 55%, #786359, #322828 60%, #0f0b10) !important;
+    box-shadow: 0 0 0 .11vw #2e1c12, 0 0 0 .18vw #865736, 0 .26vh .68vh #000d, inset 0 0 .5vw #000b !important;
+  }
+  body.v24-battle:not(.portrait) #playerPanel .avatar { margin-left: -.15vw !important; }
+  body.v24-battle:not(.portrait) .hud-tier {
+    order: 2; display: grid !important; place-items: center; flex: none;
+    width: 2.75vw; height: 5.35vh; color: #ff9959;
+    background: radial-gradient(ellipse, #98391373, #4b21157a 62%, #b56d426b);
+    clip-path: polygon(50% 0, 92% 17%, 92% 81%, 50% 100%, 8% 81%, 8% 17%);
+  }
+  body.v24-battle:not(.portrait) .hud-tier svg {
+    width: 2vw !important; height: 2vw !important; stroke: currentColor !important;
+    filter: drop-shadow(0 0 .23vw #fe521780);
+  }
+  body.v24-battle:not(.portrait) .topbar .panel .pinfo {
+    flex: 1 1 0 !important; display: grid !important; align-items: center !important;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr var(--hud-hp) 1fr;
+    height: 92% !important; gap: 0 !important;
+  }
+  body.v24-battle:not(.portrait) .panel :is(.pname, .hpbar, .statusrow, .pphase) {
+    position: relative !important; inset: auto !important; width: auto !important; min-width: 0 !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+  }
+  body.v24-battle:not(.portrait) .panel .pname { grid-area: 1 / 1 / 2 / -1; }
+  body.v24-battle:not(.portrait) .panel .pname-txt {
+    display: block !important; font-size: var(--hud-name) !important; color: var(--hud-ink) !important;
+    text-overflow: ellipsis; overflow: hidden !important; min-width: 0; line-height: 1.18 !important;
+    font-family: var(--hud-type) !important; text-shadow: 0 1px 3px #000 !important;
+  }
+  body.v24-battle:not(.portrait) .topbar :is(.ptier, .blockhex, .php, .v30-enemy-extras, .v30-ember-bar, .none) {
+    display: none !important;
+  }
+  body.v24-battle:not(.portrait) .panel .hpbar {
+    grid-area: 2 / 1 / 3 / -1; height: var(--hud-hp) !important;
+    border: 1px solid #936343 !important; border-radius: .16vw !important;
+    background: #160e10 !important; box-shadow: inset 0 1px 3px #000, 0 1px 2px #0009 !important;
+  }
+  body.v24-battle:not(.portrait) .panel .hpfill {
+    background: linear-gradient(#d55743, #b53124 42%, #8c201c 80%, #6e1b17) !important;
+    border: 0 !important; box-shadow: inset -1px 0 #ffd9b15e, inset 0 1px #ffa68799 !important;
+  }
+  body.v24-battle:not(.portrait) .panel .hpghost { background: #ffd79b !important; }
+  body.v24-battle:not(.portrait) .panel .hpbar::after {
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #290a0c91 calc(10% - 1px) 10%) !important;
+  }
+  body.v24-battle:not(.portrait) #playerPanel .hpbar::after { background: none !important; }
+  body.v24-battle:not(.portrait) .panel .hptxt {
+    display: flex !important; font-size: max(12px, 1.27vh) !important; font-variant-numeric: tabular-nums;
+    letter-spacing: .025em !important; z-index: 6 !important;
+  }
+  body.v24-battle:not(.portrait) .panel.danger .hpbar { border-color: #f47155 !important; }
+
+  /* 阶段留在血条下方左端。状态行只显示一次护甲、余烬护盾和灼痕。 */
+  body.v24-battle:not(.portrait) .panel .pphase {
+    grid-area: 3 / 1; display: block !important; justify-self: start;
+    max-width: 48% !important; white-space: nowrap; overflow: hidden !important; text-overflow: ellipsis;
+    font-size: var(--hud-stat) !important; color: #ffc38f !important;
+    border: none !important; padding: 0 !important; background: transparent !important;
+  }
+  body.v24-battle:not(.portrait) .pphase > span { display: none !important; }
+  body.v24-battle:not(.portrait) .pphase::before { content: attr(data-short); }
+  body.v24-battle:not(.portrait) .panel .statusrow {
+    grid-area: 3 / 1 / 4 / -1; display: flex !important; flex-flow: row nowrap !important;
+    justify-content: start !important; gap: .42vw !important; align-items: center !important;
+    font-size: var(--hud-stat) !important; color: #ffdcbb; white-space: nowrap;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .statusrow { justify-content: end !important; }
+  body.v24-battle:not(.portrait) .pphase:not([data-short=""]) ~ .statusrow { margin-left: 48% !important; }
+  body.v24-battle:not(.portrait) .statusrow :is(.hud-block, .chip, .hud-more) {
+    display: inline-flex !important; align-items: center !important; gap: .2em !important;
+    font: 650 var(--hud-stat)/1.2 var(--hud-type) !important; letter-spacing: normal !important;
+    color: #ffc18f !important; background: none !important; box-shadow: none !important;
+    border: none !important; padding: 0 !important; min-height: 0 !important; height: auto !important;
+    margin: 0 !important; white-space: nowrap !important; text-shadow: 0 1px 2px #000;
+  }
+  body.v24-battle:not(.portrait) .statusrow .chip:not(.more) {
+    flex: 0 1 auto !important; min-width: 0; display: block !important; overflow: hidden !important;
+    text-overflow: ellipsis; cursor: help;
+  }
+  body.v24-battle:not(.portrait) .statusrow .chip svg {
+    width: var(--hud-stat) !important; height: var(--hud-stat) !important; vertical-align: -.15em;
+    stroke: #ff884c !important; margin-right: .2em;
+  }
+  body.v24-battle:not(.portrait) .statusrow .hud-block { color: var(--hud-ink) !important; flex: none; }
+  body.v24-battle:not(.portrait) #playerPanel .hud-block:only-of-type,
+  body.v24-battle:not(.portrait) #playerPanel .statusrow:not(:has(.chip)) .hud-block {
+    font-size: var(--hud-label) !important;
+  }
+  body.v24-battle:not(.portrait) .statusrow .hud-block svg {
+    width: 1.5em !important; height: 1.5em !important; fill: #27757e !important;
+    stroke-width: 1.45; stroke: #aeffff !important; filter: drop-shadow(0 0 .17em #41f3f5a6);
+  }
+  body.v24-battle:not(.portrait) .statusrow :is(.hud-block b, .chip.embershield) { color: #90f4ef !important; }
+  body.v24-battle:not(.portrait) .statusrow .hud-overflow { display: none !important; }
+  body.v24-battle:not(.portrait) .statusrow :is(.hud-more, .more) { color: #ffd683 !important; cursor: help; }
+
+  /* 多敌：2～3 敌一排；4 敌两列、5 敌三列，始终为原有点选/拖牌目标。 */
+  body.v24-battle:not(.portrait) #enemyPanel.multi {
+    width: 42vw !important; height: auto !important; max-width: none !important;
+    --hud-avatar: min(2.22vw, 4.5vh); --hud-name: max(11px, min(.8vw, 1.58vh));
+    --hud-stat: max(10px, min(.68vw, 1.35vh)); --hud-hp: max(11px, 1.38vh);
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .55vh .36vw !important;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-list:has(> :nth-child(3):last-child, > :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important; --hud-avatar: min(1.7vw, 3.4vh);
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-item {
+    height: 7.42vh !important; gap: .38vw !important; padding: 0 .44vw !important;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-item::after { display: none !important; }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-item.targeted {
+    border-color: #ffe5a5 !important; box-shadow: inset 0 0 .7vw #ffac3344, 0 0 .4vw #ffc65d7a !important;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-item.drop-hover {
+    border-color: #fffae4 !important; box-shadow: 0 0 .8vw #ffcd75 !important;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .enemy-panel-item.lethal-preview { border-color: #ff6857 !important; }
+  body.v24-battle:not(.portrait) #enemyPanel .pintent {
+    position:static !important; align-self:center; flex: 0 0 auto !important; max-width: 47%; display:inline-flex !important;
+    align-items:center; gap:.15em; overflow:hidden !important; white-space:nowrap !important;
+    text-overflow:ellipsis; font:700 var(--hud-stat)/1.05 var(--hud-type) !important; padding:.1em .27em !important; cursor:help;
+  }
+  body.v24-battle:not(.portrait) #enemyPanel .pintent svg { width: 1em !important; height: 1em !important; }
+  body.v24-battle:not(.portrait) #enemyPanel .pintent.lethal { background: #93291f !important; color: white !important; }
+  body.v24-battle:not(.portrait) #enemyPanel.multi .hud-block span { display: none; }
+  body.v24-battle:not(.portrait) #enemyPanel.multi .statusrow { gap: .2vw !important; }
+  body.v24-battle:not(.portrait) #enemyPanel.multi .ptier { display:none !important; }
+
+  /* 中央进度条的辅助栏依旧是 runHud 的子元素，事件委托不变。 */
+  body.v24-battle:not(.portrait) #runHud {
+    top: .65vh !important; left: 33.5vw !important; transform: none !important;
+    width: 33vw !important; max-width: none !important; height: 4.2vh !important; min-height: 0 !important;
+    padding: 0 1vw !important; gap: .5vw !important; flex-wrap: nowrap !important;
+    justify-content: space-between !important; align-items: center !important;
+    background: linear-gradient(#2f2220ba, #171216c9) !important;
+    border: 1px solid #9c7450 !important; border-radius: .32vw !important; box-shadow: var(--hud-elevation) !important;
+    font-variant-numeric: tabular-nums; white-space: nowrap !important; pointer-events: auto !important;
+  }
+  body.v24-battle:not(.portrait) #runHud::before,
+  body.v24-battle:not(.portrait) #runHud::after {
+    position: absolute !important; top: 50% !important; left: 0 !important; bottom: auto !important;
+    width: .38vw !important; height: .38vw !important; background: #c18c59 !important;
+    transform: translate(-50%, -50%) rotate(45deg) !important; border: 1px solid #513923 !important;
+    box-shadow: 0 0 .22vw #000b !important; margin: 0 !important;
+  }
+  body.v24-battle:not(.portrait) #runHud::after { left: 100% !important; }
+  body.v24-battle:not(.portrait) #runHud :is(.run-encounter, .run-trial-foe) { display: none !important; }
+  body.v24-battle:not(.portrait) #runHud :is(.run-act, .run-txt, .run-txt b, .run-turn, .run-deck, .run-trial-step, .run-trial-name, .run-trial-tag) {
+    font: 650 var(--hud-label)/1.2 var(--hud-type) !important; color: var(--hud-ink) !important;
+    letter-spacing: .025em !important; white-space: nowrap !important; flex: none !important;
+  }
+  body.v24-battle:not(.portrait) #runHud .run-trial-name { flex: 0 1 auto !important; overflow: hidden !important; text-overflow: ellipsis; }
+  body.v24-battle:not(.portrait) #runHud .run-pips { gap: .36vw !important; }
+  body.v24-battle:not(.portrait) #runHud .run-pip {
+    width: .46vw !important; height: .46vw !important; min-width: 0 !important; border-color: #ba8c5e !important;
+  }
+  body.v24-battle:not(.portrait) #runHud .run-turn::before { content: '✦' !important; margin-right: .4vw !important; font-size: 1.15em !important; }
+  body.v24-battle:not(.portrait) #runHud .run-deck {
+    background: none !important; box-shadow: none !important; border: 0 !important;
+    padding: 0 0 0 .85vw !important; min-width: 0 !important; min-height: 0 !important; height: 90% !important;
+    border-radius: 0 !important; border-left: 1px solid #caa87c57 !important; cursor: pointer;
+  }
+  body.v24-battle:not(.portrait) #runHud .run-deck::before {
+    width: .65em !important; height: .85em !important; transform: rotate(-5deg) !important;
+    border: 1px solid #e6c194 !important; box-shadow: -.14em .12em #bd9160 !important; margin-right: .6em !important;
+  }
+  body.v24-battle:not(.portrait) #runHud .run-supplies {
+    position: absolute; left: calc(1.22vw - 33.5vw - 1px); top: calc(13.4vh - .65vh - 1px);
+    display: flex !important; align-items: center; gap: .46vw; width: max-content; max-width: 30vw;
+    background: #150f10ba; padding: .28vh .52vw !important; border-radius: .27vw; border: 1px solid #946d4b88;
+    box-shadow: 0 .15vh .4vh #0008; overflow-x: auto; scrollbar-width: thin;
+  }
+  body.v24-battle:not(.portrait) #runHud :is(.run-gold, .run-asc, .run-gold b, .run-asc b) {
+    font-size: var(--hud-stat) !important; background: none !important; border: none !important;
+    box-shadow: none !important; padding: 0 !important; gap: .2vw !important;
+  }
+  body.v24-battle:not(.portrait) #runHud :is(.run-potions, .run-relics) {
+    flex: none; gap: .25vw !important; padding: 0 !important; border: none !important;
+  }
+  body.v24-battle:not(.portrait) #runHud :is(.run-potion, .run-relic) {
+    width: max(20px, 2.55vh) !important; height: max(20px, 2.55vh) !important;
+    min-width: 0 !important; min-height: 0 !important; flex: none;
+  }
+  body.v24-battle:not(.portrait) #runHud .run-supplies { max-width:25vw; gap:.55vw !important; }
+  body.v24-battle:not(.portrait) #runHud .run-supplies:not(:has(button,.run-relic,.run-asc)):has(.run-gold[data-empty]) { display:none !important; }
+  body.v24-battle:not(.portrait) #runHud .run-potions:not(:has(button)) { display:none !important; }
+  body.v24-battle:not(.portrait) #runHud :is(.run-deck, .run-potion:not(.empty)):is(:hover, :focus-visible) {
+    color: #fff !important; border-color: #ffda97 !important; filter: brightness(1.3);
+  }
+
+  /* 设置、声音、日志的原始按钮与计数保持可操作。 */
+  body.v24-battle:not(.portrait) :is(#exitBtn, #fxPresetBtn) { display: none !important; }
+  body.v24-battle:not(.portrait) :is(#settingsBtn, #soundBtn, #battleLog) {
+    top: 1.27vh !important; width: 5.1vw !important; height: 4.2vh !important; min-height: 0 !important;
+    padding: 0 .2vw !important; gap: .39vw !important; background: var(--hud-face) !important;
+    border: 1px solid #b0845d !important; border-radius: .6vw !important; box-shadow: var(--hud-elevation) !important;
+    color: var(--hud-ink) !important; font-size: var(--hud-label) !important;
+  }
+  body.v24-battle:not(.portrait) #settingsBtn { right: 13.5vw !important; }
+  body.v24-battle:not(.portrait) #soundBtn { right: 7.4vw !important; }
+  body.v24-battle:not(.portrait) #battleLog { right: 1.25vw !important; }
+  body.v24-battle:not(.portrait) :is(#settingsBtn, #soundBtn, #battleLog) :is(.ico-svg, .v24-ico) {
+    font-size: 1.1em !important; width: 1em !important; min-width: 0 !important; height: 1em !important;
+    color: #eac390 !important; stroke: currentColor !important;
+  }
+  body.v24-battle:not(.portrait) :is(#settingsBtn, #soundBtn) .btn-label { font-size: 1em !important; color: inherit !important; }
+  body.v24-battle:not(.portrait) #battleLog .v24-log-label { font-size: 0 !important; }
+  body.v24-battle:not(.portrait) #battleLog .v24-log-label::after { content: '日志'; font-size: var(--hud-label); color: var(--hud-ink); }
+  body.lang-en.v24-battle:not(.portrait) #battleLog .v24-log-label::after { content: 'Log'; }
+  body.lang-en.v24-battle:not(.portrait) :is(#settingsBtn, #soundBtn) .btn-label { font-size: .78em !important; }
+  body.v24-battle:not(.portrait) :is(#settingsBtn, #soundBtn, #battleLog):is(:hover, :focus-visible) {
+    border-color: #ffdd9b !important; box-shadow: 0 0 .55vw #cc814e6b, inset 0 0 .45vw #ebae5c30 !important;
+  }
+  body.v24-battle:not(.portrait) #soundBtn:is(.muted, .off) { color: #b19681 !important; }
+}

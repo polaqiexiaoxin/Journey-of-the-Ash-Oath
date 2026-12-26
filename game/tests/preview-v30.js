@@ -1,6 +1,6 @@
 /**
  * 烬誓之旅 · v3.0 预览图生成（Chrome DevTools Protocol，真实时间渲染）
- * 输出到 ../预览图/v3.2预览图/03_剧情与系统/（≥28 张：标题四角色 / 公告 / 牌组预览 / 设置 / 第三幕地图 / 叙事 / 支线 /
+ * 输出到 ../预览图/v3.4预览图/03_剧情与系统/（≥28 张：标题四角色 / 公告 / 牌组预览 / 设置 / 第三幕地图 / 叙事 / 支线 /
  * 战斗 HUD / 首领三阶段 / 四结局 / 图鉴剧情页 / 历史统计 / 余烬试炼 / 英文 / 500 竖屏 / 静态降级）
  * 用法：npm run test:preview:v30
  */
@@ -13,7 +13,7 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const URL_FILE = 'file:///' + encodeURI(SRC.replace(/\\/g, '/'));
-const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '03_剧情与系统');
+const OUT_DIR = path.resolve(ROOT, '..', '预览图', 'v3.4预览图', '03_剧情与系统');
 
 function findBrowser() {
   const list = [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -371,7 +371,7 @@ async function main() {
     await seedStory(cdp, { prologue: true, archive: true });
     await evalJS(cdp, "window.__battle.openCodex('act3');"); await sleep(240);
     await shotCheck('codex-story-unlocked-1600', '33_codex-story-unlocked-1600.png');
-    await evalJS(cdp, "document.querySelector('#codexGrid [data-v27-key=\"side:vera\"]').click();"); await sleep(200);
+    await evalJS(cdp, "document.querySelector('#codexGrid [data-v27-key=\"side:vera\"]').click(); var ob=document.getElementById('v31CodexOpenBtn'); if(ob) ob.click();"); await sleep(200);
     await shotCheck('codex-detail-1600', '34_codex-detail-1600.png');
     await evalJS(cdp, "var c=document.getElementById('v30DetailClose'); if(c) c.click(); window.__battle.closeMetaViews && window.__battle.closeMetaViews();"); await sleep(100);
 

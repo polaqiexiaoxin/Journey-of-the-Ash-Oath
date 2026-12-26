@@ -87,8 +87,8 @@ const MAIN_HARNESS = `
       await sleep(20);
       await b.playCard(0); await sleep(50);
       s = b.getState();
-      ok('R3 范围牌：灰烬风暴 2 段×3 对两名敌人都生效且施加灼烧 4',
-        s.enemies.length === 2 && s.enemies[0].hp === hpBefore[0] - 6 && s.enemies[1].hp === hpBefore[1] - 6 &&
+      ok('R3 范围牌：灰烬风暴 2 段×4 对两名敌人都生效且施加灼烧 4（v3.4 BUG-13）',
+        s.enemies.length === 2 && s.enemies[0].hp === hpBefore[0] - 8 && s.enemies[1].hp === hpBefore[1] - 8 &&
         s.enemies[0].status.burn === 4 && s.enemies[1].status.burn === 4 && s.energy === 8,
         JSON.stringify({ before: hpBefore, after: s.enemies.map(function (e) { return e.hp; }), burn: s.enemies.map(function (e) { return e.status.burn; }), energy: s.energy }));
 

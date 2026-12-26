@@ -11,7 +11,7 @@
   var THEME_DEFS = [
     { id: 'gothic', name: '暗黑哥特·鎏金', nameEn: 'Gothic · Gilded', glyph: '✦', swatch: '#d5a34a,#251d4e', desc: '默认 · 深靛暗曜与鎏金描边', descEn: 'Default · deep indigo with gilded trim', unlockZh: '默认可用', unlockEn: 'Default' },
     { id: 'frost', name: '永夜王庭·霜蓝', nameEn: 'Eternal Night · Frost', glyph: '❄', swatch: '#8db9e6,#12233f', desc: '魂火青与霜银描边', descEn: 'Soul-cyan accents with frost-silver trim', unlockZh: '任意一局胜利解锁', unlockEn: 'Win 1 run' },
-    { id: 'emberdusk', name: '余烬黄昏·炽金', nameEn: 'Ember Dusk · Molten Gold', glyph: '☀', swatch: '#f0a84a,#3a2412', desc: '暖褐与炽金余烬', descEn: 'Warm umber with molten-gold embers', unlockZh: '通关第一幕（或累计 3 胜）解锁', unlockEn: 'Clear Act 1 (or 3 wins)' }
+    { id: 'emberdusk', name: '余烬黄昏·炽金', nameEn: 'Ember Dusk · Molten Gold', glyph: '☀', swatch: '#f0a84a,#3a2412', desc: '暖褐与炽金余烬', descEn: 'Warm umber with molten-gold embers', unlockZh: '默认可用', unlockEn: 'Default' }
   ];
   var VISUAL_DEFS = [
     { id: 'full', name: '完整', nameEn: 'Full', desc: '全粒子 / 全屏震 / 全转场', descEn: 'Full particles / shake / transitions' },
@@ -75,7 +75,7 @@
     var wins = (records && isFinite(records.wins)) ? Math.max(0, records.wins | 0) : 0;
     var un = (ach && ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
     if (id === 'frost') return wins >= 1 || !!un.first_win;
-    if (id === 'emberdusk') return !!un.act1_clear || wins >= 3;
+    if (id === 'emberdusk') return true;   // v3.4.1 BUG-24：按 TC-SET-04 默认解锁余烬黄昏
     return false;
   }
   function keyLabel(code, en) {
@@ -646,7 +646,7 @@
       '<div class="v26-set-title">' + t('主题与可访问性（v2.6）', 'Theme & Accessibility (v2.6)') + '</div>' +
       '<div class="v26-row"><label class="v26-label">' + t('界面主题', 'UI Theme') + '</label><div class="v26-theme-grid" role="group" aria-label="' + t('界面主题', 'UI Theme') + '">' + themesHtml + '</div></div>' +
       '<div class="v26-row"><label class="v26-label">' + t('视觉预设', 'Visual Preset') + '</label><div class="v26-seg-row" role="group" aria-label="' + t('视觉预设', 'Visual Preset') + '">' + visualHtml + '</div><span class="v26-note" id="v26VisualNote"></span></div>' +
-      '<div class="v26-row"><label class="v26-label">' + t('字号缩放', 'Font Scale') + '</label><div class="v26-seg-row" role="group" aria-label="' + t('字号缩放', 'Font Scale') + '">' + fontHtml + '</div><span class="v26-note">' + t('手牌 / 面板 / tooltip 不溢出，超小屏自动封顶 110%', 'Cards / panels / tooltips stay contained; capped at 110% on tiny screens') + '</span></div>' +
+      '<div class="v26-row"><label class="v26-label">' + t('字号缩放', 'Font Scale') + '</label><div class="v26-seg-row" role="group" aria-label="' + t('字号缩放', 'Font Scale') + '">' + fontHtml + '</div><span class="v26-note">' + t('调整界面文字大小，卡牌与提示文字同步缩放', 'Adjust text size across cards and tooltips') + '</span></div>' +
       '<div class="v26-row v26-toggles">' +
         '<button type="button" class="set-toggle v26-toggle" id="v26HC">' + t('高对比模式', 'High Contrast') + ': ' + t('关闭', 'Off') + '</button>' +
         '<button type="button" class="set-toggle v26-toggle" id="v26Ambience">' + t('场景音景', 'Scene Ambience') + ': ' + t('开启', 'On') + '</button>' +
@@ -763,6 +763,8 @@
       try { ensureStatsEnhance(); } catch (e) { /* 忽略 */ }
     }
     refreshPanelAria();
+    // v3.4.1 BUG-28：键位重绑 / 恢复默认后同步“已自定义 N 项”折叠标题
+    try { if (root.V33UI && typeof root.V33UI.updateKeyCount === 'function') root.V33UI.updateKeyCount(); } catch (eKey) { /* 忽略 */ }
   }
   function refreshPanelAria() {
     if (!DOM) return;

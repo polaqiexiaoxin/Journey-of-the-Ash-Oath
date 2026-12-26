@@ -409,6 +409,8 @@ function startBattle(run, enc, seed) {
   if (rb) base.player.block += rb;
   const rpb = (defs.length >= 2) ? R.relicPackBlock(run) : 0;   // v2.2 守誓铃：多敌开局护甲
   if (rpb) base.player.block += rpb;
+  const entryBonus = R.multiEnemyEntryBonus(defs.length);   // v3.4 BUG-12：多敌入场 +4 护甲、+1 抽牌
+  if (entryBonus.block) base.player.block += entryBonus.block;
   const rt = R.relicStartThorns(run);
   if (rt) base.player.status.thorns += rt;
   const rs = R.relicStartStrength(run);
@@ -442,8 +444,10 @@ function startBattle(run, enc, seed) {
   base.discardPile = [];
   base.enemies.forEach((u) => { nextIntentForUnit(u, rand); syncUnitIntent(b, u); });
   base.targetUid = base.enemies[0].uid;
+  const startBurn = R.charStartBurn(run);   // v3.4 BUG-13：灰烬法师开场 2 层灼烧
+  if (startBurn > 0 && base.enemies[0] && base.enemies[0].status) base.enemies[0].status.burn = (base.enemies[0].status.burn || 0) + startBurn;
   refreshAlias(b);
-  drawN(b, Math.max(1, CFG.openingHand + R.relicExtraDraw(run) - R.relicDrawPenaltyForTurn(run, 1)));
+  drawN(b, Math.max(1, CFG.openingHand + R.relicExtraDraw(run) - R.relicDrawPenaltyForTurn(run, 1) + entryBonus.draw));
   return b;
 }
 
@@ -762,6 +766,39 @@ function enemyTurn(b) {
   const actors = R.aliveEnemies(S).slice();
   for (const u of actors) {
     if (u.hp <= 0) continue;
+    // v3.4 BUG-10：轮到该敌人行动前，先结算其灼烧 → 灼痕（致死则跳过行动）
+    if (u.trait && u.trait.id === 'waneBurn') {
+      u.traitActCount = (u.traitActCount || 0) + 1;
+      if (u.traitActCount % (u.trait.every || 3) === 0) {
+        const burnNow = (u.status && u.status.burn) || 0;
+        if (burnNow > 0) u.status.burn = Math.max(0, burnNow - 1);
+      }
+    }
+    const ub = R.tickBurn(u, R.charBurnBonus(run));
+    if (ub && ub.damage > 0) {
+      S.stats.dmgDealt = (S.stats.dmgDealt || 0) + ub.damage;
+      b.dmgDealt += ub.damage;
+      if (ub.damage > (S.stats.maxHit || 0)) S.stats.maxHit = ub.damage;
+      if (ub.damage > b.maxHit) b.maxHit = ub.damage;
+    }
+    if (u.hp <= 0) {
+      handleEnemyKilled(b, u);
+      if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
+      continue;
+    }
+    const us = R.tickScorchUnit(u);
+    if (us && us.damage > 0) {
+      S.stats.dmgDealt = (S.stats.dmgDealt || 0) + us.damage;
+      b.dmgDealt += us.damage;
+      if (us.damage > (S.stats.maxHit || 0)) S.stats.maxHit = us.damage;
+      if (us.damage > b.maxHit) b.maxHit = us.damage;
+      if (us.died) handleEnemyKilled(b, u);
+      if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
+      if (u.hp <= 0) continue;
+    }
+    checkPhases(b, u);
+    if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
+    if (u.hp <= 0) continue;
     const it = u.intent;
     if (!it) continue;
     const phaseBefore = u.phase || 0;
@@ -844,7 +881,9 @@ function enemyTurn(b) {
             floor: meta.encFloor != null ? meta.encFloor : 0,
             ascension: run.ascension || 0,
             hpMult: meta.hpMult,
-            atkBonus: meta.atkBonus
+            atkBonus: meta.atkBonus,
+            atkMult: meta.atkMult,
+            phase2Strength: meta.phase2Strength
           });
           const nu = R.summonEnemy(S, ndef, { summonedBy: u.uid, summonCfg: u.summonCfg });
           if (!nu) break;
@@ -860,14 +899,6 @@ function enemyTurn(b) {
         }
       }
     }
-    // v3.1 #18 P1-09：余烬祭司「熄灼」——每 3 个自身行动回合熄灭自身 1 层灼烧（在回合末灼烧结算前生效）
-    if (u.hp > 0 && u.trait && u.trait.id === 'waneBurn') {
-      u.traitActCount = (u.traitActCount || 0) + 1;
-      if (u.traitActCount % (u.trait.every || 3) === 0) {
-        const burnNow = (u.status && u.status.burn) || 0;
-        if (burnNow > 0) u.status.burn = Math.max(0, burnNow - 1);
-      }
-    }
     if (S.player.hp <= 0) return 'lose';
     if (R.isBattleWon(S)) return 'win';
     if (u.hp > 0) {
@@ -878,40 +909,16 @@ function enemyTurn(b) {
         nextIntentForUnit(u, b.rand);
         syncUnitIntent(b, u);
       }
+      u.status = R.decayStatus(u.status);   // v3.4 BUG-10：衰减仍在行动后、下一意图生成后
     }
   }
   refreshAlias(b);
   if (R.isBattleWon(S)) return 'win';
   if (S.player.hp <= 0) return 'lose';
-
-  // 敌方回合结束：状态衰减 → 敌方灼烧（灰烬法师被动 +1/层）→ 灼痕自动引爆（每层 2 点无视护甲）→ 阶段检查
-  const burnBonus = R.charBurnBonus(run);
-  const survivors = R.aliveEnemies(S).slice();
-  for (const u of survivors) {
-    if (!u || u.hp <= 0) continue;
-    u.status = R.decayStatus(u.status);
-    R.tickBurn(u, burnBonus);
-    if (u.hp <= 0) handleEnemyKilled(b, u);
-  }
-  if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
-  const scorchRes = R.tickScorchAll(S);
-  for (const sr of scorchRes) {
-    if (sr.damage > 0) {
-      S.stats.dmgDealt = (S.stats.dmgDealt || 0) + sr.damage;
-      b.dmgDealt += sr.damage;
-      if (sr.damage > (S.stats.maxHit || 0)) S.stats.maxHit = sr.damage;
-      if (sr.damage > b.maxHit) b.maxHit = sr.damage;
-    }
-    const su = (S.enemies || []).find((x) => x && (x.uid || '') === (sr.uid || ''));
-    if (su) {
-      if (su.hp <= 0 || sr.died) handleEnemyKilled(b, su);
-      else checkPhases(b, su);
-    }
-  }
-  if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
   for (const u of R.aliveEnemies(S)) {
     if (u.hp > 0) checkPhases(b, u);
   }
+  if (R.isBattleWon(S)) { refreshAlias(b); return 'win'; }
   refreshAlias(b);
 
   // 玩家新回合
@@ -1281,7 +1288,7 @@ function simulateRun(seed, charId, ascension, policyName) {
         if (isFinalBoss) { hist.win = true; actCleared = true; break; }
         // 休整 + 三选一奖励（openReward 里同顺序；第一幕首领额外回复最大生命 20%）
         const actBonus = isBoss ? Math.round(run.maxHp * R.ACT_CLEAR_HEAL_RATIO) : 0;
-        if (!R.relicNoRestHeal(run)) R.restHeal(run, R.RUN_REST_HEAL + R.relicHealOnWin(run) + actBonus);
+        if (!R.relicNoRestHeal(run)) R.restHeal(run, R.RUN_REST_HEAL + R.relicHealOnWin(run) + R.charHealOnWin(run) + actBonus);
         const rrng = R.mulberry32((run.seed + 7777 * (run.floor + 1) + 3001 * (chapter - 1)) >>> 0);
         const curated = R.curatedFirstReward ? R.curatedFirstReward(run) : null;
         const options = curated || R.rollRewards(rrng, run.floor, { charId: run.charId });

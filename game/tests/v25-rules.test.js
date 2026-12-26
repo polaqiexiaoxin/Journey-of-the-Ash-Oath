@@ -319,11 +319,11 @@ test('v2.5 formatTime：分:秒补零与非法值', () => {
 
 test('v2.5 静态资源与发布口径：index ≤120KB、v25 壳 / 按钮 / 页签 / hooks / i18n / SW / release-check', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '3.2.1');
+  assert.strictEqual(pkg.version, '3.5');
   assert.ok(pkg.scripts['test:e2e:v25'] && pkg.scripts['test:preview:v25'], 'v2.5 npm scripts');
   assert.ok(pkg.scripts.test.includes('tests/v25-rules.test.js'), 'npm test 纳入 v25-rules');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 184320, 'index.html ≤ 184320 字节');
+  assert.ok(fs.statSync(path.join(ROOT, 'index.html')).size <= 276480, 'index.html ≤ 276480 字节');
   for (const token of ['href="src/ui/theme-v25.css"', 'src="src/ui/v25.js"', 'id="titleGallery"', 'id="titleTrials"', 'data-tab="collection"', 'Object.assign(window.__battle, window.V25.hooks())']) {
     assert.ok(html.includes(token), 'index.html 含 ' + token);
   }
@@ -348,7 +348,7 @@ test('v2.5 静态资源与发布口径：index ≤120KB、v25 壳 / 按钮 / 页
     assert.ok(i18n.includes(k), 'i18n.js 含 ' + k);
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('cb-shell-v3.2.1'), 'SW 缓存名 v3.2.1');
+  assert.ok(sw.includes('cb-shell-v3.5'), 'SW 缓存名 v3.5');
   assert.ok(sw.includes("'./src/ui/theme-v25.css'") && sw.includes("'./src/ui/v25.js'"), 'SW 预缓存 v25 壳');
   const rc = fs.readFileSync(path.join(ROOT, 'scripts/release-check.ps1'), 'utf8');
   for (const token of ['v25-rules.test.js', 'e2e-v25.js', 'preview-v25.js', '2.7.0', 'cb-shell-v2.7.0']) {

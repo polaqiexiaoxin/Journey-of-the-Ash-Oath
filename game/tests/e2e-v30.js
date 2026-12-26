@@ -46,8 +46,8 @@ const HARNESS = `
       if (b.closeTutorial) b.closeTutorial(true);
 
       /* ================= A. 启动与 3.2.0 更新公告 ================= */
-      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.2.1',
-        V30.VERSION === '3.2.1' && V30S.VERSION === 1 && DATA.VERSION === '3.2.1' && RULES.ACT_MAX === 3,
+      ok('v3.0 启动：V30 / V30Story / V30_DATA / BattleRules 全部加载，版本号 3.5',
+        V30.VERSION === '3.5' && V30S.VERSION === 1 && DATA.VERSION === '3.5' && RULES.ACT_MAX === 3,
         [V30.VERSION, V30S.VERSION, DATA.VERSION, RULES.ACT_MAX].join('/'));
       ok('v3.0 内容体量：4 角色 / 53 卡 / 19 敌 / 4 结局 / 38 成就 / 5 事件',
         Object.keys(RULES.CHARACTERS).length === 4 && Object.keys(RULES.CARDS).length === 53 && Object.keys(RULES.ENEMIES).length === 19 &&
@@ -117,13 +117,13 @@ const HARNESS = `
         q('#charOpts .char-opt[data-char="ash_wanderer"]').textContent.indexOf('击败第一幕首领解锁') >= 0 &&
         qa('#v30TitleProgress .v30-ap-track li').length === 3 &&
         $('v30TitleProgress').textContent.indexOf('击败第一幕首领解锁灰烬行者') >= 0);
-      ok('起始牌组预览：默认骑士 24 张 · 78 生命，按卡牌去重分组展示 11 个 chip，无锁定提示',
-        $('v30DeckPrev').textContent.indexOf('24 张') >= 0 && $('v30DeckPrev').textContent.indexOf('78 生命') >= 0 &&
+      ok('起始牌组预览：默认骑士 24 张 · 88 生命（v3.4 模拟调平后 88），按卡牌去重分组展示 11 个 chip，无锁定提示',
+        $('v30DeckPrev').textContent.indexOf('24 张') >= 0 && $('v30DeckPrev').textContent.indexOf('88 生命') >= 0 &&
         qa('#v30DeckPrev .v30-dchip').length === 11 && !q('#v30DeckPrev .v30-dp-lock'),
         'chips=' + qa('#v30DeckPrev .v30-dchip').length);
       q('#charOpts .char-opt[data-char="pyromancer"]').click(); await sleep(80);
-      ok('切换角色：选择焰术士后起始牌组预览立即刷新为 24 张 · 80 生命',
-        b.getTitle().selectedChar === 'pyromancer' && $('v30DeckPrev').textContent.indexOf('80 生命') >= 0 &&
+      ok('切换角色：选择焰术士后起始牌组预览立即刷新为 24 张 · 84 生命（v3.4 调平后 84）',
+        b.getTitle().selectedChar === 'pyromancer' && $('v30DeckPrev').textContent.indexOf('84 生命') >= 0 &&
         qa('#v30DeckPrev .v30-dchip').length >= 8);
       b.pickChar('knight'); await sleep(60);
       q('#charOpts .char-opt[data-char="ash_wanderer"]').click(); await sleep(80);
@@ -204,7 +204,10 @@ const HARNESS = `
       ok('隐藏结局未解锁时只显示提示，不泄露标题「彼岸无王」',
         $('codexGrid').textContent.indexOf('隐藏结局 · ？？？') >= 0 && $('codexGrid').textContent.indexOf('完成四条支线，并在序章选择') >= 0);
       q('#codexGrid [data-v27-key="prologue"]').click(); await sleep(120);
-      ok('图鉴序章条目可打开 v2.7 序章回看层', $('v27PrologueView').classList.contains('show'));
+      ok('图鉴序章条目单击仅选中并在右栏预览（不直接打开序章回看层）',
+        $('v31CdTitle').textContent.indexOf('序章') >= 0 && !($('v27PrologueView') && $('v27PrologueView').classList.contains('show')));
+      $('v31CodexOpenBtn').click(); await sleep(140);
+      ok('图鉴序章条目点击黄色「查看完整档案」按钮才打开 v2.7 序章回看层', !!$('v27PrologueView') && $('v27PrologueView').classList.contains('show'));
       if ($('v27ProClose')) $('v27ProClose').click();
       await sleep(50); b.closeMetaViews(); await sleep(40);
 
@@ -364,9 +367,9 @@ const HARNESS = `
         sk.title + ' / ' + sk.res.slice(0, 50));
       ok('断剑之约奖励：获得卡牌「破夜之刃」', fakeRun.deck.some(function (c) { return c.id === 'poye_zhiren'; }));
       var sm = await runSideApi('morn', 'name');
-      ok('莫恩「无名碑林」：三个选项可正常打开、选择「刻下真名」、最大生命 +5',
+      ok('莫恩「无名碑林」：三个选项可正常打开、选择「刻下真名」、最大生命 +5（骑士 88→93）',
         sm.opened && sm.title.indexOf('无名碑林') >= 0 && sm.optCount === 3 && sm.done && V30S.loadArchive().side.morn === 'name' &&
-        fakeRun.maxHp === 83 && sm.res.indexOf('最大生命') >= 0,
+        fakeRun.maxHp === 93 && sm.res.indexOf('最大生命') >= 0,
         'maxHp=' + fakeRun.maxHp);
       var sw = await runSideApi('wanderer', 'accept');
       ok('灰烬行者「潮下遗誓」：三个选项可正常打开、选择「接受罗盘」、获得遗物「余烬罗盘」',
@@ -486,13 +489,22 @@ const HARNESS = `
       ok('隐藏结局解锁后在图鉴显示真实标题「结局 · 彼岸无王」与后日谈提示',
         $('codexGrid').textContent.indexOf('结局 · 彼岸无王') >= 0 && $('codexGrid').textContent.indexOf('？？？') < 0);
       q('#codexGrid [data-v27-key="side:vera"]').click(); await sleep(70);
-      ok('点击已解锁支线条目：打开剧情档案详情（标题 + 段落 + 插图 + 关闭）',
+      ok('单击已解锁支线条目：只选中并在右栏预览标题 + 简介 + 插画，不弹详细档案框',
+        $('v31CdTitle').textContent.indexOf('焚名书库') >= 0 &&
+        $('v31CdSub').textContent.indexOf('记住他们') >= 0 &&
+        !!$('v31CdArt').querySelector('img') &&
+        !($('v30Detail') && $('v30Detail').classList.contains('show')));
+      $('v31CodexOpenBtn').click(); await sleep(70);
+      ok('点击黄色「查看完整档案」按钮：打开已解锁支线剧情档案详情（标题 + 段落 + 插图 + 关闭）',
         $('v30Detail') && $('v30Detail').classList.contains('show') && $('v30Detail').textContent.indexOf('焚名书库') >= 0 &&
         $('v30Detail').textContent.indexOf('记住他们') >= 0 && !!$('v30DetailClose'));
       if ($('v30DetailClose')) $('v30DetailClose').click();
       await sleep(40);
       q('#codexGrid [data-v27-key="narration:interlude"]').click(); await sleep(80);
-      ok('点击已解锁旁白条目：回放幕间「归潮」浮层（关闭图鉴后可重看）',
+      ok('单击已解锁旁白条目：仅右栏预览，不直接回放幕间「归潮」',
+        $('v31CdTitle').textContent.indexOf('归潮') >= 0 && !($('v30StoryView') && $('v30StoryView').classList.contains('show')));
+      $('v31CodexOpenBtn').click(); await sleep(80);
+      ok('点击黄色「查看完整档案」按钮：回放幕间「归潮」浮层（关闭图鉴后可重看）',
         $('v30StoryView').classList.contains('show') && $('v30StoryTitle').textContent.indexOf('归潮') >= 0);
       $('v30StorySkip').click(); await sleep(50);
       b.closeMetaViews(); await sleep(40);

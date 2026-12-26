@@ -57,10 +57,10 @@ const HARNESS = `
         qa('#v26SetBlock .v26-seg[data-font-scale]').length === 3 && qa('#v26SetBlock .v26-key-btn').length === 9 &&
         document.body.dataset.theme === 'gothic' && document.body.dataset.visual === 'full',
         'themes=' + themeBtns.length + ' theme=' + document.body.dataset.theme);
-      ok('v2.6 解锁初始：默认哥特已解锁并选中，霜蓝 / 炽金初始锁定，点击锁定主题不生效',
-        frostBtn.disabled && duskBtn.disabled && frostBtn.classList.contains('locked') && duskBtn.classList.contains('locked') &&
-        frostBtn.textContent.indexOf('锁定') >= 0,
-        'frostDisabled=' + frostBtn.disabled);
+      ok('v2.6 解锁初始：默认哥特与余烬黄昏已解锁，霜蓝初始锁定，点击锁定主题不生效',
+        frostBtn.disabled && frostBtn.classList.contains('locked') && frostBtn.textContent.indexOf('锁定') >= 0 &&
+        !duskBtn.disabled && !duskBtn.classList.contains('locked') && duskBtn.textContent.indexOf('已解锁') >= 0,
+        'frostDisabled=' + frostBtn.disabled + ' duskDisabled=' + duskBtn.disabled);
       var lockedTry = b.setTheme('frost');
       ok('v2.6 锁定保护：__battle.setTheme 对未解锁主题返回 null，body 仍为 gothic', lockedTry === null && document.body.dataset.theme === 'gothic');
 

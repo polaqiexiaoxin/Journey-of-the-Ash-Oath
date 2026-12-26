@@ -41,7 +41,7 @@
    id: 'link', name: '连携', glyph: '⛓', value: LINK_BONUS,
    desc: '同系敌人同时存活时，每回合该系首次攻击额外造成 +2 伤害；每个敌人回合每系至多触发一次。'
   },
-  scorch: V30.KEYWORDS.scorch || { id: 'scorch', name: '灼痕', glyph: '✹', value: 5, desc: '最多 5 层，敌方回合结束自动引爆。' },
+  scorch: V30.KEYWORDS.scorch || { id: 'scorch', name: '灼痕', glyph: '✹', value: 5, desc: '最多 5 层，敌方行动前自动引爆。' },
   emberShield: V30.KEYWORDS.emberShield || { id: 'emberShield', name: '余烬护盾', glyph: '⬡', value: 12, desc: '玩家专属护盾，上限 12，跨回合保留。' },
   detonate: V30.KEYWORDS.detonate || { id: 'detonate', name: '引爆', glyph: '✸', value: 3, desc: '提前消耗灼痕造成无视护甲伤害并获余烬护盾。' }
  };
@@ -455,8 +455,9 @@
   if (row === 4) return even ? { enemyId: 'oathwing', encFloor: 0, hpMult: 1.45, atkBonus: 2 } : { enemyId: 'tidehusk', encFloor: 0, hpMult: 1.45, atkBonus: 2 };
   return { enemyId: 'tidehusk', encFloor: 0, hpMult: 1.5, atkBonus: 2 };
  }
- function mapBattleProfile(kind, row, seed, chapter) {
+ function mapBattleProfile(kind, row, seed, chapter, allowMulti) {
   const s = (typeof seed === 'number') ? (seed >>> 0) : 0;
+  const multiOK = allowMulti !== false;
   const even = s > 0 && s % 2 === 0;
   const ch = Math.min(ACT_MAX, Math.max(1, (chapter | 0) || 1));
   let prof;
@@ -472,7 +473,7 @@
     else cprof = { enemyId: usePriestess ? 'priestess' : 'shade', encFloor: 1, hpMult: 1.3, atkBonus: 1 };
  // v3.1：第二幕血月女祭司启用变体「血月祭仪」
     if (cprof.enemyId === 'priestess') cprof.variant = 'bloodRitual';
-    return withEliteEscort(cprof, kind, s, row, ch);
+    return withEliteEscort(cprof, kind, s, row, ch, multiOK);
    }
    const flip = even ? 1 : 0;
    let prof;
@@ -485,7 +486,7 @@
    else if (row === 3) prof = { enemyId: flip ? 'wraith' : 'cultist', encFloor: 0, hpMult: 1.5, atkBonus: 1 };
    else if (row === 4) prof = { enemyId: flip ? 'cultist' : 'wraith', encFloor: 0, hpMult: 1.6, atkBonus: 2 };
    else prof = { enemyId: 'cultist', encFloor: 0, hpMult: 1.2, atkBonus: 1 };
-   return withPackProfile(prof, kind, row, s, ch);
+   return withPackProfile(prof, kind, row, s, ch, multiOK);
   }
   if (kind === 'elite') {
    let eprof;
@@ -494,7 +495,7 @@
     const useShade = row >= 4 && even;
     eprof = { enemyId: useShade ? 'shade' : 'guard', encFloor: 1, hpMult: row >= 4 ? 1.1 : 1, atkBonus: 0 };
    }
-   return withEliteEscort(eprof, kind, s, row, ch);
+   return withEliteEscort(eprof, kind, s, row, ch, multiOK);
   }
   if (kind === 'boss') return { enemyId: 'molge', encFloor: 2, hpMult: 1, atkBonus: 0 };
   if (row === 3 && even) prof = { enemyId: 'wraith', encFloor: 0, hpMult: 1.3, atkBonus: 0 };
@@ -505,15 +506,18 @@
    const p = byRow[row] || [1, 0];
    prof = { enemyId: 'hound', encFloor: 0, hpMult: p[0], atkBonus: p[1] };
   }
-  return withPackProfile(prof, kind, row, s, ch);
+  return withPackProfile(prof, kind, row, s, ch, multiOK);
  }
- function withEliteEscort(prof, kind, s, row, chapter) {
+ function withEliteEscort(prof, kind, s, row, chapter, allowMulti) {
   if (!prof || kind !== 'elite') return prof;
+  if (allowMulti === false) return prof;
   if (!(s > 0 && s % 2 === 0)) return prof;
   if (prof.enemyId === 'warden' || prof.enemyId === 'veil_bound') return prof;
   const ch = (chapter | 0) || 1;
   const r = (row | 0);
   if (ch === 1 && r < 4) return prof;
+  // v3.4 BUG-12：第一幕偶数种子已由 row3/row4 编队占用唯一多敌名额，精英不再配护卫（整幕最多 1 场多敌）
+  if (ch === 1) return prof;
   const out = Object.assign({}, prof);
   out.packName = '铁誓护卫编队';
  // v3.1：第一幕第 5 层精英护卫 28 血、守护减伤 15%
@@ -522,32 +526,45 @@
    : [{ enemyId: 'warden', encFloor: 0, hpMult: 1, atkBonus: 0 }];
   return out;
  }
- function withPackProfile(prof, kind, row, s, ch) {
+ function withPackProfile(prof, kind, row, s, ch, allowMulti) {
   if (!prof || kind !== 'battle') return prof;
-  if (!(s > 0 && s % 2 === 0)) return prof;
+  if (!(s > 0)) return prof;
+  if (allowMulti === false) return prof;
   const out = Object.assign({}, prof);
+  // v3.4 BUG-12：随从统一模板——血量 ×0.25、攻击 ×0.6、无攻击加成、半血狂怒 +1；每幕最多 1 场多敌编队
+  const mob = { hpMult: 0.25, atkMult: 0.6, atkBonus: 0, phase2Strength: 1 };
+  const summon = { enemyId: 'hound', maxMinions: 1, hpMult: 0.25, atkMult: 0.6, phase2Strength: 1, atkBonus: 0, encFloor: 0, name: '唤骨', weight: 1, once: true };
   if (ch >= 2) {
-   if (row === 2) {
-    out.packName = '祭司与怨灵';
-    out.pack = [{ enemyId: 'wraith', encFloor: 0, hpMult: 0.15, atkBonus: 0 }];
-   } else if (row === 3) {
-    out.packName = '双生怨灵';
-    out.pack = [{ enemyId: 'wraith', encFloor: 0, hpMult: 0.15, atkBonus: 0 }];
-   } else if (row === 4) {
-    out.packName = '唤骨祭仪';
-    out.pack = [{ enemyId: 'wraith', encFloor: 0, hpMult: 0.15, atkBonus: 0 }];
-    if (s % 6 === 0) out.pack.push({ enemyId: 'warden', encFloor: 0, hpMult: 0.8, atkBonus: 0 });
-    out.summon = { enemyId: 'hound', maxMinions: 1, hpMult: 0.2, atkBonus: 0, encFloor: 0, name: '唤骨', weight: 1 };
+   if (s % 2 === 1) {
+    const pk = s % 6;
+    if (pk === 1 && row === 2) {
+     out.enemyId = 'cultist'; out.hpMult = 1.25; out.atkBonus = 0;
+     out.packName = '祭司与怨灵';
+     out.pack = [Object.assign({ enemyId: 'wraith', encFloor: 0 }, mob)];
+    } else if (pk === 3 && row === 3) {
+     out.enemyId = 'wraith'; out.hpMult = 1.35; out.atkBonus = 1;
+     out.packName = '双生怨灵';
+     out.pack = [Object.assign({ enemyId: 'wraith', encFloor: 0 }, mob)];
+    } else if (pk === 5 && row === 4) {
+     out.enemyId = 'cultist'; out.hpMult = 1.4; out.atkBonus = 1;
+     out.packName = '唤骨祭仪';
+     out.pack = [Object.assign({ enemyId: 'wraith', encFloor: 0 }, mob)];
+     if (s % 4 === 1) out.pack.push({ enemyId: 'warden', encFloor: 0, hpMult: 0.75, atkMult: 1, atkBonus: 0 });
+     out.summon = Object.assign({}, summon);
+    }
    }
    return out;
   }
-  if (row === 3) {
+  const pk = s % 4;
+  if (pk === 2 && row === 3) {
+   out.hpMult = 1.15; out.atkBonus = 0;
    out.packName = '怨灵与猎犬';
-   out.pack = [{ enemyId: 'hound', encFloor: 0, hpMult: 0.2, atkBonus: 0 }];
-  } else if (row === 4) {
+   out.pack = [Object.assign({ enemyId: 'hound', encFloor: 0 }, mob)];
+  } else if (pk === 0 && row === 4) {
+   out.hpMult = 1.25; out.atkBonus = 0; out.phase2Strength = 2;
    out.packName = '余烬祭司与骨犬';
-   out.pack = [{ enemyId: 'hound', encFloor: 0, hpMult: 0.2, atkBonus: 0 }];
-   out.summon = { enemyId: 'hound', maxMinions: 1, hpMult: 0.2, atkBonus: 0, encFloor: 0, name: '唤骨', weight: 1 };
+   out.pack = [Object.assign({ enemyId: 'hound', encFloor: 0 }, mob)];
+   out.summon = Object.assign({}, summon);
   }
   return out;
  }
@@ -558,6 +575,8 @@
   const rowKinds = getMapRowKinds(ch);
   const eliteUp = ascensionEliteRateUp(opts && opts.ascension);
   const rows = [];
+  // v3.4 BUG-12：同一幕最多 1 场多敌编队/精英护卫，按节点生成顺序占用唯一名额
+  let multiUsed = false;
   for (let r = 0; r < MAP_ROWS; r++) {
    const base = rowKinds[r].slice();
  // v3.1：进阶 3 起每幕第 4 层一个战斗节点升格为精英
@@ -569,11 +588,13 @@
    if (kinds.length === 1) {
     const kind = kinds[0];
     const col = 1;
-    const prof = (kind === 'battle' || kind === 'elite' || kind === 'boss') ? mapBattleProfile(kind, r, s, ch) : null;
+    const prof = (kind === 'battle' || kind === 'elite' || kind === 'boss') ? mapBattleProfile(kind, r, s, ch, !multiUsed) : null;
+    if (prof && (prof.packName || (Array.isArray(prof.pack) && prof.pack.length) || prof.summon)) multiUsed = true;
     rowNodes.push(makeMapNode(r, col, kind, prof));
    } else {
     kinds.forEach(function (kind, col) {
-     const prof = (kind === 'battle' || kind === 'elite' || kind === 'boss') ? mapBattleProfile(kind, r, s, ch) : null;
+     const prof = (kind === 'battle' || kind === 'elite' || kind === 'boss') ? mapBattleProfile(kind, r, s, ch, !multiUsed) : null;
+     if (prof && (prof.packName || (Array.isArray(prof.pack) && prof.pack.length) || prof.summon)) multiUsed = true;
      rowNodes.push(makeMapNode(r, col, kind, prof));
     });
    }
@@ -605,6 +626,8 @@
   };
   if (prof && Array.isArray(prof.pack) && prof.pack.length) node.pack = prof.pack.map(function (x) { return Object.assign({}, x); });
   if (prof && prof.summon) node.summon = Object.assign({}, prof.summon);
+  if (prof && prof.atkMult != null) node.atkMult = prof.atkMult;
+  if (prof && prof.phase2Strength != null) node.phase2Strength = prof.phase2Strength;
   if (prof && prof.packName) node.packName = prof.packName;
   if (prof && prof.variant) node.variant = prof.variant;   // v3.1 #18 P1-09：敌人专属变体（如血月祭仪）
   return node;
@@ -622,6 +645,8 @@
   const enc = { enemyId: node.enemyId, floor: node.encFloor, hpMult: node.hpMult, atkBonus: node.atkBonus, kind: node.kind };
   if (Array.isArray(node.pack) && node.pack.length) enc.pack = node.pack.map(function (x) { return Object.assign({}, x); });
   if (node.summon) enc.summon = Object.assign({}, node.summon);
+  if (node.atkMult != null) enc.atkMult = node.atkMult;
+  if (node.phase2Strength != null) enc.phase2Strength = node.phase2Strength;
   if (node.packName) enc.packName = node.packName;
   if (node.variant) enc.variant = node.variant;   // v3.1 #18 P1-09
   return enc;
@@ -642,9 +667,9 @@
  const CARDS = {
   zhanhun: { name: '斩魂', cost: 1, type: 'attack', tag: '斩击', target: 'enemy', dmg: 6, hue: 0, glyph: '⚔', flavor: '断魂之刃，斩尽邪祟。' },
   liekong: { name: '裂空双斩', cost: 2, type: 'attack', tag: '连击', target: 'enemy', dmg: 4, hits: 2, hue: 350, glyph: '✕', flavor: '刀光交错，裂空成痕。' },
-  yujin: { name: '余烬飞弹', cost: 1, type: 'attack', tag: '灼魂', target: 'enemy', dmg: 5, hue: 25, glyph: '🔥', flavor: '不灭余烬，追魂索命。' },
+  yujin: { name: '余烬飞弹', cost: 1, type: 'attack', tag: '灼魂', target: 'enemy', dmg: 5, vfx: 'fireball', hue: 25, glyph: '🔥', flavor: '不灭余烬，追魂索命。' },
   anying: { name: '暗影重击', cost: 2, type: 'attack', tag: '重击', target: 'enemy', dmg: 11, hue: 270, glyph: '🗡', flavor: '暗影凝锋，一击碎骨。' },
-  shihun: { name: '噬魂之触', cost: 0, type: 'attack', tag: '吸魂', target: 'enemy', dmg: 4, hue: 170, glyph: '☠', flavor: '触之魂灭，噬之身枯。' },
+  shihun: { name: '噬魂之触', cost: 0, type: 'attack', tag: '吸魂', target: 'enemy', dmg: 4, drain: 0.4, hue: 170, glyph: '☠', flavor: '触之魂灭，噬之身枯。' },
   heiyao: { name: '黑曜壁垒', cost: 1, type: 'skill', tag: '护盾', target: 'none', block: 7, hue: 220, glyph: '🛡', flavor: '黑曜为壁，万法不侵。' },
   eyun: { name: '厄运印记', cost: 1, type: 'skill', tag: '易伤', target: 'none', vuln: 2, hue: 330, glyph: '👁', flavor: '厄运缠身，创口难愈。' },
   xinghong: { name: '猩红契约', cost: 1, type: 'skill', tag: '力量', target: 'none', strength: 2, hue: 345, glyph: '❤', flavor: '以血立誓，力破万钧。' },
@@ -652,7 +677,7 @@
   lingquan: { name: '灵泉涌动', cost: 0, type: 'skill', tag: '涌泉', target: 'none', draw: 2, up: { draw: 3 }, hue: 205, glyph: '⛲', flavor: '灵泉自虚空涌流不息。' },
   linghun: { name: '灵魂汲取', cost: 0, type: 'skill', tag: '回能', target: 'none', energy: 1, up: { draw: 1 }, hue: 45, glyph: '⏳', flavor: '渴饮魂火，重燃余力。' },
   yuhuo: { name: '狱火烙印', cost: 1, type: 'attack', tag: '灼烧', target: 'enemy', dmg: 4, burn: 3, hue: 20, glyph: '☄', flavor: '烙入骨血的余火，久久不熄。' },
-  huijin: { name: '灰烬风暴', cost: 2, type: 'attack', tag: '灼烧', target: 'enemy', aoe: true, dmg: 3, hits: 2, burn: 4, hue: 15, glyph: '✹', flavor: '灰烬卷成风暴，吞没残躯。' },
+  huijin: { name: '灰烬风暴', cost: 2, type: 'attack', tag: '灼烧', target: 'enemy', aoe: true, dmg: 4, hits: 2, burn: 4, hue: 15, glyph: '✹', flavor: '灰烬卷成风暴，吞没残躯。' },
   fenxin: { name: '焚心咒印', cost: 1, type: 'skill', tag: '灼烧', target: 'none', burn: 4, hue: 30, glyph: '♨', flavor: '以心头血为引，焚尽敌魂。' },
   xueyin: { name: '血饮之刃', cost: 1, type: 'attack', tag: '吸血', target: 'enemy', dmg: 5, drain: 0.5, hue: 350, glyph: '🩸', flavor: '刃饮敌血，反哺己身。' },
   shixue: { name: '噬血狂潮', cost: 2, type: 'attack', tag: '吸血', target: 'enemy', dmg: 5, hits: 2, drain: 0.5, hue: 345, glyph: '❥', flavor: '血色潮汐之下，无人幸免。' },
@@ -733,13 +758,13 @@
  const CHARACTERS = {
   knight: {
    id: 'knight', name: '烬誓骑士·伊瑟兰', short: '烬誓骑士', glyph: '⚔', accent: '#ffcf8a',
-   portrait: 'assets/knight.png', maxHp: 78, deck: DECK, passive: {},
-   desc: '均衡：标准 24 张初始牌组，无额外被动'
+   portrait: 'assets/knight.png', maxHp: 88, deck: DECK, passive: { startBlock: 1, healOnWin: 1 },
+   desc: '均衡：标准 24 张初始牌组；每场战斗开始获得 1 点护甲，战斗胜利后额外回复 1 点生命（v3.4 模拟调平）'
   },
   pyromancer: {
    id: 'pyromancer', name: '灰烬法师·薇拉', short: '灰烬法师', glyph: '🔥', accent: '#ff8a4a',
-   portrait: 'assets/pyromancer.png', maxHp: 80, deck: CHAR_DECK_PYRO, passive: { burnBonus: 1 },
-   desc: '灼烧流：初始牌组偏灼烧；敌人回合结束时每层灼烧额外 +1 伤害'
+   portrait: 'assets/pyromancer.png', maxHp: 84, deck: CHAR_DECK_PYRO, passive: { burnBonus: 1, startBurn: 2 },
+   desc: '灼烧流：初始牌组偏灼烧；每场战斗开始对当前目标施加 2 层灼烧，灼烧结算额外 +1 伤害'
   },
   bonewalker: {
    id: 'bonewalker', name: '骸骨使徒·莫恩', short: '骸骨使徒', glyph: '🦴', accent: '#9fd6d0',
@@ -754,6 +779,10 @@
  function charStartThorns(run) { return (getCharacter(run && run.charId).passive.startThorns || 0); }
  function charBurnBonus(run) { return (getCharacter(run && run.charId).passive.burnBonus || 0); }
  function charStartEmberShield(run) { return (getCharacter(run && run.charId).passive.startEmberShield || 0); }
+ function charStartBurn(run) { return (getCharacter(run && run.charId).passive.startBurn || 0); }
+ function charHealOnWin(run) { return (getCharacter(run && run.charId).passive.healOnWin || 0); }
+ const MULTI_ENEMY_ENTRY = { block: 4, draw: 1, minEnemies: 2 };
+ function multiEnemyEntryBonus(enemyCount) { return ((enemyCount | 0) >= MULTI_ENEMY_ENTRY.minEnemies) ? { block: MULTI_ENEMY_ENTRY.block, draw: MULTI_ENEMY_ENTRY.draw } : { block: 0, draw: 0 }; }
  const DAILY_MODS = {
   elite_guard: { id: 'elite_guard', name: '精英强化', short: '精英强化', glyph: '☠', kind: '挑战', desc: '精英节点战斗的敌人生命 +15%、攻击意图 +1' },
   reward_shift: { id: 'reward_shift', name: '奖励偏移', short: '奖励偏移', glyph: '◆', kind: '机遇', desc: '战后选牌稀有度权重上调：稀有 +10%、罕见 +5%、普通 −15%' },
@@ -1010,16 +1039,18 @@
   run.floor = 0;
   return true;
  }
- function scaleIntentCfg(cfg, atkBonus) {
+ function scaleIntentCfg(cfg, atkBonus, atkMult) {
   if (!cfg || typeof cfg !== 'object') return cfg;
   const out = Object.assign({}, cfg);
-  if (Array.isArray(cfg.attack)) out.attack = cfg.attack.map(function (v) { return v + atkBonus; });
+  const mul = (typeof atkMult === 'number' && isFinite(atkMult) && atkMult > 0 && atkMult !== 1) ? atkMult : 1;
+  const av = function (v) { const x = (v || 0) + atkBonus; return mul === 1 ? x : Math.round(x * mul); };
+  if (Array.isArray(cfg.attack)) out.attack = cfg.attack.map(av);
   if (Array.isArray(cfg.block)) out.block = cfg.block.slice();
   if (Array.isArray(cfg.weak)) out.weak = cfg.weak.slice();
   if (Array.isArray(cfg.steps)) {
    out.steps = cfg.steps.map(function (st) {
     const c = Object.assign({}, st);
-    if (c.type === 'attack') c.value = (c.value || 0) + atkBonus;
+    if (c.type === 'attack') c.value = av(c.value || 0);
     if (Array.isArray(c.alsoWeakList)) c.alsoWeakList = c.alsoWeakList.slice();
     return c;
    });
@@ -1039,20 +1070,21 @@
   const baseAtk = (typeof o.atkBonus === 'number' && isFinite(o.atkBonus)) ? o.atkBonus
    : ((enc && typeof enc.atkBonus === 'number') ? enc.atkBonus : 0);
   const atkBonus = baseAtk + ascensionAtkBonus(base.tier, asc);   // v3.1：按阶梯分档（普通/精英/首领）
+  const atkMult = (typeof o.atkMult === 'number' && isFinite(o.atkMult) && o.atkMult > 0) ? o.atkMult : 1;   // v3.4：随从攻击系数（默认 1，单怪不受影响）
   const out = Object.assign({}, base);
-  out.intent = scaleIntentCfg(base.intent, atkBonus);
+  out.intent = scaleIntentCfg(base.intent, atkBonus, atkMult);
   out.trait = base.trait ? Object.assign({}, base.trait) : null;
   // v3.1 #18：敌人变体（仅显式指定遭遇启用）
   if (o.variant && base.variants && base.variants[o.variant]) {
    const vr = base.variants[o.variant];
-   if (vr.intent) out.intent = scaleIntentCfg(vr.intent, atkBonus);
+   if (vr.intent) out.intent = scaleIntentCfg(vr.intent, atkBonus, atkMult);
    if (vr.trait) out.trait = Object.assign({}, out.trait || {}, vr.trait);
    out.variant = o.variant;
   }
   if (base.phases) {
    out.phases = base.phases.map(function (ph) {
     const cp = Object.assign({}, ph);
-    cp.intents = scaleIntentCfg(ph.intents, atkBonus);
+    cp.intents = scaleIntentCfg(ph.intents, atkBonus, atkMult);
     return cp;
    });
   }
@@ -1062,8 +1094,15 @@
    if (base.passive.guard) out.passive.guard = Object.assign({}, base.passive.guard);
   }
   if (base.link) out.link = Object.assign({}, base.link);
-  if (base.phase2) out.phase2 = Object.assign({}, base.phase2);
-  out.scale = { enemyId: base.id, floor: floor, ascension: asc, hpMult: hpMult, atkBonus: atkBonus, baseMaxHp: base.maxHp };
+  if (base.phase2) {
+   out.phase2 = Object.assign({}, base.phase2);
+   if (typeof o.phase2Strength === 'number' && isFinite(o.phase2Strength)) {
+    const ps = Math.max(0, Math.floor(o.phase2Strength));
+    out.phase2.strength = ps;
+    out.phase2.text = '半血狂怒：获得 ' + ps + ' 层力量（攻击 +' + ps + '）';
+   }
+  }
+  out.scale = { enemyId: base.id, floor: floor, ascension: asc, hpMult: hpMult, atkBonus: atkBonus, atkMult: atkMult, baseMaxHp: base.maxHp };
   return out;
  }
  function restHeal(run, amount) {
@@ -1302,7 +1341,9 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    state.player.hp = Math.min(state.player.maxHp, state.player.hp + amt);
    res.healed = state.player.hp - before;
    res.healDown = down;
-   res.text = `${p.name}：` + (down ? '（泣血：治疗 -50%）' : '') + `回复 ${res.healed} 点生命（${before} → ${state.player.hp}/${state.player.maxHp}）。`;
+   res.text = res.healed > 0
+    ? `${p.name}：` + (down ? '（泣血：治疗 -50%）' : '') + `回复 ${res.healed} 点生命（${before} → ${state.player.hp}/${state.player.maxHp}）。`
+    : `${p.name}：生命已满，药水未产生回复（${before}/${state.player.maxHp}）。`;
   } else if (p.effect === 'energy') {
    state.energy = (state.energy || 0) + p.value;
    res.text = `${p.name}：本回合获得 ${p.value} 点能量。`;
@@ -1585,7 +1626,12 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    const before = run.hp;
    run.hp = Math.min(run.maxHp, (run.hp || 0) + (opt.heal || 0));
    res.hp = run.hp - before;
-   res.text = `泉水清冽，回复 ${res.hp} 点生命（${before} → ${run.hp}/${run.maxHp}）。`;
+   if (res.hp > 0) {
+    res.text = `泉水清冽，回复 ${res.hp} 点生命（${before} → ${run.hp}/${run.maxHp}）。`;
+   } else {
+    res.text = `生命已满，泉水清冽如常（${before}/${run.maxHp}）。`;
+    res.textEn = `Your HP is already full; the spring water stays cool and clear (${before}/${run.maxHp}).`;
+   }
   } else {
    res.text = '你转身离开，夜色重新合拢。';
   }
@@ -1826,7 +1872,8 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
  function triggerPhase2(state, target) {
   const e = target || (state && state.enemy) || (state && Array.isArray(state.enemies) && state.enemies[0]);
   if (!e || e.phase2 || !isPhase2(e)) return { triggered: false };
-  const cfg = (ENEMIES[e.id] && ENEMIES[e.id].phase2) || null;
+  // v3.4.1 BUG-23：优先使用 scaleEnemy 覆盖后的阶段配置（如双敌祭司 +2 力量），旧单位/无覆盖回退基础定义
+  const cfg = e.phase2Cfg || (ENEMIES[e.id] && ENEMIES[e.id].phase2) || null;
   e.phase2 = true;
   if (!e.status) e.status = makeStatus();
   const res = {
@@ -1960,17 +2007,20 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   }
   return { stacks: stacks, damage: dmg, died: target.hp <= 0, shieldGained: gained, shield: shield };
  }
+ function tickScorchUnit(unit) {
+  if (!unit || unit.hp <= 0 || !unit.status) return null;
+  const stacks = Math.max(0, unit.status.scorch || 0);
+  if (stacks <= 0) return null;
+  unit.status.scorch = 0;
+  const dmg = stacks * 2;
+  unit.hp = Math.max(0, unit.hp - dmg);
+  return { uid: unit.uid || null, id: unit.id, stacks: stacks, damage: dmg, died: unit.hp <= 0 };
+ }
  function tickScorchAll(state) {
-  const list = enemiesOf(state);
   const out = [];
-  list.forEach(function (e) {
-   if (!e || e.hp <= 0 || !e.status) return;
-   const stacks = Math.max(0, e.status.scorch || 0);
-   if (stacks <= 0) return;
-   e.status.scorch = 0;
-   const dmg = stacks * 2;
-   e.hp = Math.max(0, e.hp - dmg);
-   out.push({ uid: e.uid || null, id: e.id, stacks: stacks, damage: dmg, died: e.hp <= 0 });
+  enemiesOf(state).forEach(function (e) {
+   const r = tickScorchUnit(e);
+   if (r) out.push(r);
   });
   return out;
  }
@@ -2113,6 +2163,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    trait: d.trait ? Object.assign({}, d.trait) : null,   // v3.1 #18：敌人独有规则 / 变体仪轨
    link: d.link ? Object.assign({}, d.link) : null,
    phase2: false,
+   phase2Cfg: d.phase2 ? Object.assign({}, d.phase2) : null,   // v3.4.1 BUG-23：保留缩放覆盖后的半血狂怒配置
    phase: d.phases ? 1 : 0,
    phases: d.phases ? d.phases.map(function (p) { return Object.assign({}, p); }) : null,
    intentCfg: d.intent,
@@ -2196,7 +2247,10 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    summonId: sm.enemyId || 'hound',
    maxMinions: sm.maxMinions || 1,
    hpMult: sm.hpMult || 0.5,
+   atkMult: sm.atkMult || 1,
+   phase2Strength: (typeof sm.phase2Strength === 'number') ? sm.phase2Strength : null,
    atkBonus: sm.atkBonus || 0,
+   once: sm.once !== false,
    encFloor: sm.encFloor != null ? sm.encFloor : 0
   };
   let pool;
@@ -2216,7 +2270,7 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   const e = enc || {};
   const asc = Math.min(Math.max(0, (ascension || 0) | 0), ASCENSION_MAX);
   const floor = e.floor != null ? e.floor : 0;
-  const lead = scaleEnemy(e.enemyId || 'hound', { floor: floor, ascension: asc, hpMult: e.hpMult, atkBonus: e.atkBonus, variant: e.variant });
+  const lead = scaleEnemy(e.enemyId || 'hound', { floor: floor, ascension: asc, hpMult: e.hpMult, atkBonus: e.atkBonus, atkMult: e.atkMult, phase2Strength: e.phase2Strength, variant: e.variant });
   if (e.summon) {
    lead.intent = withSummonIntent(lead.intent, e.summon);
    lead.summonCfg = Object.assign({}, e.summon);
@@ -2230,6 +2284,8 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
      ascension: asc,
      hpMult: spec.hpMult,
      atkBonus: spec.atkBonus,
+     atkMult: spec.atkMult,
+     phase2Strength: spec.phase2Strength,
      variant: spec.variant
     });
     // v3.1：编队成员可单独指定守护减伤（如第一幕第 5 层精英的小护卫 15%）
@@ -2752,7 +2808,9 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
     const before = run.hp || 0;
     run.hp = Math.min(run.maxHp || before, before + heal);
     res.hp = run.hp - before;
-    res.text = `薇拉把残名投入余火：回复 ${res.hp} 点生命。`;
+    res.text = res.hp > 0
+     ? `薇拉把残名投入余火：回复 ${res.hp} 点生命。`
+     : '薇拉把残名投入余火：你的生命已满。';
    }
   } else if (sid === 'knight') {
    if (choiceId === 'reforge') {
@@ -2849,7 +2907,11 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
    const heal = Math.round((run.maxHp || 0) * 0.2);
    const before = run.hp || 0;
    run.hp = Math.min(run.maxHp || before, before + heal);
-   return { ok: true, choice: choice, hp: run.hp - before, text: `你把名字还给她：回复 ${run.hp - before} 点生命。`, textEn: `You give her back her name: restore ${run.hp - before} HP.` };
+   const healed = run.hp - before;
+   if (healed > 0) {
+    return { ok: true, choice: choice, hp: healed, text: `你把名字还给她：回复 ${healed} 点生命。`, textEn: `You give her back her name: restore ${healed} HP.` };
+   }
+   return { ok: true, choice: choice, hp: 0, text: '你把名字还给她：你的生命已满。', textEn: 'You give her back her name, but your HP is already full.' };
   }
   addGold(run, 40);
   return { ok: true, choice: choice, gold: 40, text: '你让她作为女王死去：获得 40 金币。', textEn: 'You let her die as queen: gain 40 gold.' };
@@ -3108,8 +3170,8 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   mapBattleProfile: mapBattleProfile,
   SCORCH_MAX: SCORCH_MAX, EMBER_SHIELD_MAX: EMBER_SHIELD_MAX, HISTORY_ENDINGS: HISTORY_ENDINGS,
   SIDE_IDS: SIDE_IDS, SIDE_CHOICES: SIDE_CHOICES,
-  charStartEmberShield: charStartEmberShield, relicStartEmberShield: relicStartEmberShield, relicHas: relicHas,
-  applyScorch: applyScorch, detonateScorch: detonateScorch, tickScorchAll: tickScorchAll,
+  charStartEmberShield: charStartEmberShield, charStartBurn: charStartBurn, charHealOnWin: charHealOnWin, multiEnemyEntryBonus: multiEnemyEntryBonus, MULTI_ENEMY_ENTRY: MULTI_ENEMY_ENTRY, relicStartEmberShield: relicStartEmberShield, relicHas: relicHas,
+  applyScorch: applyScorch, detonateScorch: detonateScorch, tickScorchAll: tickScorchAll, tickScorchUnit: tickScorchUnit,
   addEmberShield: addEmberShield, resolvePlayerDamage: resolvePlayerDamage,
   checkBossPhase: checkBossPhase, scaleIntentCfg: scaleIntentCfg,
   emptyAct3State: emptyAct3State, normalizeAct3State: normalizeAct3State,
@@ -3123,5 +3185,4 @@ function removeTempBattleCards(run){if(!run||!Array.isArray(run.deck))return 0;c
   normalizeStoryState: normalizeStoryState
  };
 });
-
 

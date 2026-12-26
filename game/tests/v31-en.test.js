@@ -171,7 +171,7 @@ test('V31EN-09 英文证据脚本与 20 张截图已纳入工程脚本', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.strictEqual(pkg.scripts['test:e2e:v31en'], 'node tests/e2e-v31-en.js');
   assert.strictEqual(pkg.scripts['test:preview:v31en'], 'node tests/preview-v31-en.js');
-  const dir = path.resolve(ROOT, '..', '预览图', 'v3.2预览图', '04_英文通读');
+  const dir = path.resolve(ROOT, '..', '预览图', 'v3.4预览图', '04_英文通读');
   assert.ok(fs.existsSync(dir), '缺少英文通读截图目录');
   const pngs = fs.readdirSync(dir).filter((f) => f.endsWith('.png'));
   assert.strictEqual(pngs.length, 20, '英文通读截图应为 20 张，实际 ' + pngs.length);

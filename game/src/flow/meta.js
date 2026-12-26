@@ -278,13 +278,13 @@ function codexEntries(tab) {
     var out = [];
     Object.keys(RULES.RELICS).forEach(function (id) {
       var r = RULES.RELICS[id];
-      var it = { glyph: r.glyph, title: r.name, sub: '普通遗物｜' + r.desc };
+      var it = { img: 'assets/relics/' + id + '.jpg', glyph: r.glyph, title: r.name, sub: '普通遗物｜' + r.desc };
       if (r.nameEn && r.descEn) { it.titleEn = r.nameEn; it.subEn = 'Common Relic | ' + r.descEn; }
       out.push(it);
     });
     Object.keys(RULES.BOSS_RELICS).forEach(function (id) {
       var rb = RULES.BOSS_RELICS[id];
-      var ib = { glyph: rb.glyph, title: rb.name, sub: '首领遗物｜' + rb.desc };
+      var ib = { img: 'assets/relics/' + id + '.jpg', glyph: rb.glyph, title: rb.name, sub: '首领遗物｜' + rb.desc };
       if (rb.nameEn && rb.descEn) { ib.titleEn = rb.nameEn; ib.subEn = 'Boss Relic | ' + rb.descEn; }
       out.push(ib);
     });
@@ -293,7 +293,7 @@ function codexEntries(tab) {
   if (tab === 'potions') {
     return Object.keys(RULES.POTIONS).map(function (id) {
       var p = RULES.POTIONS[id];
-      var it = { glyph: p.glyph, title: p.name, sub: p.desc };
+      var it = { img: 'assets/potions/' + id + '.jpg', glyph: p.glyph, title: p.name, sub: p.desc };
       if (p.nameEn && p.descEn) { it.titleEn = p.nameEn; it.subEn = p.descEn; }
       return it;
     });
@@ -323,7 +323,8 @@ function codexEntries(tab) {
     return Object.keys(RULES.KEYWORDS || {}).map(function (id) {
       var k = RULES.KEYWORDS[id];
       var val = id === 'guard' ? Math.round((RULES.GUARD_REDUCTION || 0.25) * 100) + '%' : ('+' + (k.value != null ? k.value : (RULES.LINK_BONUS || 2)));
-      var it = { glyph: k.glyph, title: k.name + '（' + val + '）', sub: k.desc };
+      var iconSvg = (window.V32IconArt && window.V32IconArt.keyword) ? window.V32IconArt.keyword(id) : '';
+      var it = { glyph: k.glyph, svg: iconSvg, title: k.name + '（' + val + '）', sub: k.desc };
       if (k.nameEn && k.descEn) { it.titleEn = k.nameEn + ' (' + val + ')'; it.subEn = k.descEn; }
       return it;
     });
@@ -712,6 +713,9 @@ function showTitleScreen() {
   if (slotCount) slotCount.textContent = CardSave.getActiveSlot() + ' / ' + (CardSave.maxSaveSlots ? CardSave.maxSaveSlots() : CardSave.SAVE_SLOT_COUNT);
   $('titleScreen').classList.toggle('daily-on', !!titleDailyMode);
   syncTitleResume();
+  // v3.4.1 BUG-26：标题界面直接显示当前版本号
+  const tv = $('titleVersion');
+  if (tv) tv.textContent = 'v' + ((window.V30 && window.V30.VERSION) || '');
   syncSettingsUI();
 }
 /** v2.2：有未完成存档时，在「开始征程」上方显示「继续征程」入口（含角色 / 层数 / 生命）；v2.3：显示最近使用的有效存档槽 */

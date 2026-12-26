@@ -138,10 +138,11 @@
       var di = list[i];
       var card = di.closest ? di.closest('.card') : null;
       if (!card) continue;
-      // v3.2 收口：先清除自适应紧缩，再测量；竖屏长卡优先两级紧缩以达到零内部溢出
+      // v3.2 收口：先清除自适应紧缩，再测量；竖屏全卡面与桌面牌组卡面优先两级紧缩以达到零内部溢出
       card.classList.remove('v32-tight', 'v32-tight2');
       var over = di.scrollHeight > di.clientHeight + 2;
-      if (over && portrait) {
+      var canTight = portrait || !!(card.closest && card.closest('.deck-grid'));
+      if (over && canTight) {
         card.classList.add('v32-tight');
         over = di.scrollHeight > di.clientHeight + 2;
         if (over) {
@@ -163,7 +164,7 @@
 
   /* ---------- 5. 调试/自动化可读状态：把 v32 精修层版本挂到 window ---------- */
   window.V32 = window.V32 || {};
-  window.V32.version = '3.2.1-ui';
+  window.V32.version = '3.5-ui';
   window.V32.hideMapTip = hideMapTip;
   window.V32.markOverflow = markOverflow;
   window.V32.getRewardSelection = function () {

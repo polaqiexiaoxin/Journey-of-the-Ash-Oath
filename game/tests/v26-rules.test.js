@@ -71,12 +71,13 @@ test('v2.6 normalizeSettings：非法主题 / 字号 / 预设 / 键位损坏均�
   assert.deepStrictEqual(R.normalizeKeys('bad'), R.DEFAULT_KEYS);
 });
 
-test('v2.6 主题解锁：哥特默认；霜蓝需首胜；炽金需第一幕通关或累计 3 胜', () => {
+test('v2.6 主题解锁：哥特与余烬黄昏默认；霜蓝需首胜', () => {
   assert.strictEqual(V26.isThemeUnlocked('gothic', { wins: 0 }, { unlocked: {} }), true);
   assert.strictEqual(V26.isThemeUnlocked('frost', { wins: 0 }, { unlocked: {} }), false);
   assert.strictEqual(V26.isThemeUnlocked('frost', { wins: 1 }, { unlocked: {} }), true);
   assert.strictEqual(V26.isThemeUnlocked('frost', { wins: 0 }, { unlocked: { first_win: 1 } }), true);
-  assert.strictEqual(V26.isThemeUnlocked('emberdusk', { wins: 2 }, { unlocked: { first_win: 1 } }), false);
+  assert.strictEqual(V26.isThemeUnlocked('emberdusk', { wins: 0 }, { unlocked: {} }), true, 'v3.4.1 BUG-24：余烬黄昏·炽金默认解锁');
+  assert.strictEqual(V26.isThemeUnlocked('emberdusk', { wins: 2 }, { unlocked: { first_win: 1 } }), true);
   assert.strictEqual(V26.isThemeUnlocked('emberdusk', { wins: 2 }, { unlocked: { act1_clear: 1 } }), true);
   assert.strictEqual(V26.isThemeUnlocked('emberdusk', { wins: 3 }, { unlocked: {} }), true);
   assert.strictEqual(V26.isThemeUnlocked('unknown', { wins: 99 }, { unlocked: { act1_clear: 1 } }), false);
@@ -140,7 +141,7 @@ test('v2.6 静态接线：index / 主题CSS / 键位UI / aria-live / 数据表 /
   const i18n = fs.readFileSync(path.join(ROOT, 'src/ui/i18n.js'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const buf = fs.statSync(path.join(ROOT, 'index.html')).size;
-  assert.ok(buf <= 184320, 'index.html 红线 184320，当前 ' + buf);
+  assert.ok(buf <= 276480, 'index.html 红线 276480，当前 ' + buf);
   assert.ok(idx.includes('src/ui/theme-v26.css') && idx.includes('src/ui/v26.js'), 'index 引入 v2.6 壳');
   assert.ok(idx.includes("V26.match(e, 'endTurn')") && idx.includes("V26.match(e, 'cycleTarget')") && idx.includes("V26.match(e, 'deck')"), 'index 关键动作接入键位匹配');
   assert.ok(css.includes('body[data-theme="frost"]') && css.includes('body[data-theme="emberdusk"]'), '三套主题 token 覆盖');

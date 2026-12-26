@@ -293,9 +293,36 @@ animation:floatUp 1.05s ease-out forwards;text-shadow:0 2px 4px rgba(0,0,0,.9)}
 @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.12)}
 100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
 .fxsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.stage #projectileFxSvg{z-index:13}
 .slash-path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px #ff4a3a) drop-shadow(0 0 14px #ff2a1a);
 stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:slash .38s ease-out forwards}
 @keyframes slash{0%{stroke-dashoffset:var(--len);opacity:0}20%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.fireball-flight-layer,.fireball-impact{pointer-events:none}
+.fireball-fx svg,.fireball-impact svg{overflow:hidden}
+.fireball-core-light,.fireball-flight-light,.fireball-scorch-light,.fireball-impact-bloom,.fireball-impact-fallback{fill:url(#emberMissileHeat)}
+.fireball-approach-light,.fireball-leading-heat{fill:url(#emberMissileGlint)}
+.fireball-core-light{opacity:calc(.65 * var(--ember-heat,0))}
+.fireball-fx:not(.is-charging) .fireball-core-light{opacity:.34}
+.fireball-core-hot{opacity:var(--ember-heat,0)}
+.fireball-core-fallback{fill:url(#emberMissileRock);stroke:#f9a94f;stroke-opacity:var(--ember-heat,0);stroke-width:1.4}
+.fireball-mantle-shell{fill:url(#emberMantleShell)}
+.fireball-mantle-seam{fill:url(#emberMantleSeam)}
+.fireball-flame-hot{--ember-flame-core:.98}
+.fireball-flame-warm{--ember-flame-core:.58}
+.fireball-runes{fill:#ffe3a8}
+.fireball-runes path{fill:none;stroke:#edb967;stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.fireball-inflow,.fireball-debris{fill:none;stroke:#ffab58;stroke-linecap:round}
+.fireball-inflow{stroke-width:1.7}
+.fireball-gold{stroke:#ffe4a2}
+.fireball-impact-ring,.fireball-floor-wave{fill:none}
+.fireball-ring-hot{stroke:#ffe0a0}
+.fireball-ring-rune{stroke:#eaa74e}
+.fireball-floor-wave{stroke:#e48036}
+.fireball-scorch-soot{fill:url(#emberMissileSoot)}
+.fireball-impact-glint{fill:url(#emberMissileGlint);animation:ember-missile-glint 92ms ease-out both}
+.fireball-muted .fireball-burst-sprite{opacity:.78}
+@keyframes ember-missile-glint{0%{transform:scale(.35);opacity:.62}24%{transform:scale(.73);opacity:.52}100%{transform:scale(1);opacity:0}}
+body[data-anim="off"] :is(.fireball-flight-layer,.fireball-impact){display:none}
 .ring-fx{position:fixed;z-index:880;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);
 border:2px solid #8fb8ff;box-shadow:0 0 18px #5b8def,inset 0 0 22px rgba(91,141,239,.5);
 animation:ringOut .7s ease-out forwards}
@@ -366,6 +393,10 @@ background:rgba(14,11,32,.66);border:1px solid rgba(217,164,65,.45);box-shadow:i
 color:#2a1a06;background:linear-gradient(180deg,#ffe9a8,#d9a441 65%,#a8791f);border:1px solid #ffeec2;
 box-shadow:0 3px 0 #6d4a10,0 0 20px rgba(217,164,65,.5)}
 .result-card button:active{transform:translateY(2px);box-shadow:0 1px 0 #6d4a10}
+.result-card button + button{margin-top:1.1vh}
+.result-card button#resultHome{padding:1vh 2.4vw;font-weight:600;letter-spacing:.14em;color:#f3e2b8;background:rgba(22,17,46,.72);border:1px solid rgba(217,164,65,.66);box-shadow:none}
+.result-card button#resultHome:hover{background:rgba(48,37,86,.88);border-color:#ffe9a8}
+.result-card button[hidden]{display:none}
 
 .intro{position:fixed;inset:0;z-index:980;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0}
 .intro.show{animation:introIn .3s ease-out forwards}
@@ -714,6 +745,8 @@ body.portrait .map-board{height:min(56vh,560px)}
 
 .title-screen{position:fixed;inset:0;z-index:1040;display:none}
 .title-screen.show{display:flex}
+.title-version{position:absolute;right:2vw;bottom:1.3vh;z-index:4;font-size:max(12px,1.15vh);letter-spacing:.14em;color:rgba(226,214,188,.6);text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none;user-select:none}
+body.portrait .title-version{right:3vw;bottom:1vh;font-size:max(12px,1.05vh)}
 
 
 .settings-view{z-index:1060}
@@ -772,6 +805,11 @@ button:focus:not(:focus-visible){outline:none}
 <link rel="stylesheet" href="src/ui/theme-v27.css">
 <link rel="stylesheet" href="src/ui/theme-v30.css">
 <link rel="stylesheet" href="src/ui/components.css">
+<link rel="stylesheet" href="src/ui/theme-v33.css">
+<link rel="stylesheet" href="src/ui/battle-altar.css">
+<link rel="stylesheet" href="src/ui/battle-hud.css">
+<link rel="stylesheet" href="src/ui/battle-cards.css">
+<link rel="stylesheet" href="src/ui/battle-skill-fx.css">
 </head>
 <body class="landscape">
 <svg class="icon-defs" aria-hidden="true"><defs>
@@ -843,6 +881,18 @@ button:focus:not(:focus-visible){outline:none}
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.6-.9 5.2-.9 8 0 2.8-.9 5.4-.9 8 0v13c-2.6-.9-5.2-.9-8 0-2.8-.9-5.4-.9-8 0z"/><path d="M12 5.5v13"/></symbol>
 <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9 0-3 5-4 5-9M7 21c0-5 5-6 5-9 0 3 5 4 5 9"/></symbol>
 <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.6" cy="8.6" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-claw" viewBox="0 0 24 24"><path d="M4.2 20.2C6.4 13.5 8.2 7.8 8.8 3.4c1.6 5.4 1.2 11.2-.6 17.2zM10.6 20.8c1.9-7.1 3.6-12.8 4.3-17.2 1.5 5.4 1.1 11.4-.7 17.6zM17 20.2c1.6-6.2 3-10.8 4-14.2.9 4.6.3 9.4-1.3 14.4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.4C12 2.4 5.2 10.2 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10.2 12 2.4 12 2.4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 14.6a3 3 0 0 0 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<linearGradient id="v33MetalFrame" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#e6c784"/><stop offset="0.18" stop-color="#8b6a3b"/><stop offset="0.38" stop-color="#3a2c20"/>
+<stop offset="0.56" stop-color="#b98f4e"/><stop offset="0.78" stop-color="#5b4227"/><stop offset="1" stop-color="#d4b06a"/>
+</linearGradient>
+<linearGradient id="v33MetalDark" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#2c213a"/><stop offset="0.45" stop-color="#161024"/><stop offset="1" stop-color="#0c0916"/>
+</linearGradient>
+<radialGradient id="v33CardGlow" cx="0.5" cy="0.92" r="0.7">
+<stop offset="0" stop-color="#33215c" stop-opacity="0.55"/><stop offset="1" stop-color="#120d20" stop-opacity="0"/>
+</radialGradient>
 </defs></svg>
 <div id="game">
 <div class="topbar">
@@ -851,7 +901,7 @@ button:focus:not(:focus-visible){outline:none}
 </div>
 <div class="stage" id="stage">
 <div class="magic-circle" aria-hidden="true"></div>
-<img class="bg" src="assets/bg_hall.jpg" alt="">
+<img class="bg" src="assets/bg_altar_ruins.webp" alt="">
 <div class="shade"></div>
 <div class="candle"></div>
 <div class="embers" id="embers"></div>
@@ -861,29 +911,46 @@ button:focus:not(:focus-visible){outline:none}
 <img src="assets/demon.png" alt="骸骨魔王·莫尔葛">
 <div class="intent" id="intentBadge">
 <div class="label">敌方意图</div>
-<div class="ring"><span class="ico"></span><i class="num">20</i></div>
-<div class="mname">重击</div>
+<div class="ring"><span class="ico"></span><i class="num"></i></div>
+<div class="mname"></div>
 </div>
 </div>
 <div class="run-hud" id="runHud"></div>
 <div class="stage-hint" id="stageHint"></div>
 <div class="multi-intent-bar" id="multiIntentBar" aria-hidden="true"></div>
 <svg class="fxsvg" id="fxSvg"></svg>
+<svg class="fxsvg" id="projectileFxSvg" aria-hidden="true"><defs>
+<radialGradient id="emberMissileHeat"><stop stop-color="#ffac47"/><stop offset=".37" stop-color="#f97126" stop-opacity=".88"/><stop offset=".72" stop-color="#c74016" stop-opacity=".28"/><stop offset="1" stop-color="#94280f" stop-opacity="0"/></radialGradient>
+<radialGradient id="emberMissileGlint"><stop stop-color="#fff0bf"/><stop offset=".22" stop-color="#ffc451" stop-opacity=".77"/><stop offset=".62" stop-color="#f87825" stop-opacity=".2"/><stop offset="1" stop-color="#da4613" stop-opacity="0"/></radialGradient>
+<linearGradient id="emberTailOuter"><stop stop-color="#8e2c1a" stop-opacity="0"/><stop offset=".25" stop-color="#c84420" stop-opacity=".41"/><stop offset=".68" stop-color="#e95725" stop-opacity=".86"/><stop offset="1" stop-color="#ff9c45" stop-opacity=".96"/></linearGradient>
+<linearGradient id="emberTailMiddle"><stop stop-color="#cc491b" stop-opacity="0"/><stop offset=".38" stop-color="#f27627" stop-opacity=".69"/><stop offset="1" stop-color="#ffbe69"/></linearGradient>
+<linearGradient id="emberTailInner"><stop stop-color="#ff8c2c" stop-opacity="0"/><stop offset=".49" stop-color="#ffc663" stop-opacity=".73"/><stop offset="1" stop-color="#fff2c6"/></linearGradient>
+<radialGradient id="emberMissileRock" cx="29%" cy="26%"><stop stop-color="#624139"/><stop offset="1" stop-color="#23161f"/></radialGradient>
+<radialGradient id="emberMissileSoot"><stop stop-color="#0b070a"/><stop offset=".45" stop-color="#17090b" stop-opacity=".84"/><stop offset="1" stop-color="#1d0a10" stop-opacity="0"/></radialGradient>
+<linearGradient id="emberMantleShell"><stop stop-color="#d64520" stop-opacity=".52"/><stop offset=".38" stop-color="#f37029" stop-opacity=".95"/><stop offset=".76" stop-color="#fe9a3b"/><stop offset="1" stop-color="#ffb650"/></linearGradient>
+<linearGradient id="emberMantleSeam"><stop stop-color="#fa781f" stop-opacity="0"/><stop offset=".43" stop-color="#ffaf40" stop-opacity=".96"/><stop offset=".76" stop-color="#ffc86a"/><stop offset="1" stop-color="#fff0ac"/></linearGradient>
+<radialGradient id="emberLobeFire" cx="51%" cy="64%" r="65%"><stop stop-color="#ffcd69"/><stop offset=".44" stop-color="#ff8e32"/><stop offset=".76" stop-color="#f64818" stop-opacity=".93"/><stop offset="1" stop-color="#c93218" stop-opacity=".16"/></radialGradient>
+<linearGradient id="emberLobeCore" x1="0" x2="0" y1="1" y2="0"><stop stop-color="#fff1b5"/><stop offset=".48" stop-color="#ffcf64"/><stop offset="1" stop-color="#ff881e" stop-opacity=".24"/></linearGradient>
+<g id="emberFlameLobe">
+  <path fill="url(#emberLobeFire)" d="M-.88,.69 C-1.28,.13 -1.03,-.48 -.77,-.93 Q-.73,-.53 -.60,-.44 C-.54,-.97 -.15,-1.30 -.13,-1.88 C.38,-1.57 .33,-1.04 .61,-.95 Q.78,-1.05 .8,-1.31 C1.13,-.98 .97,-.52 1.02,-.3 C1.32,.52 .66,1.06 .1,1.14 Q-.59,1.21 -.88,.69Z"/>
+  <path fill="url(#emberLobeCore)" opacity=".8" style="opacity:var(--ember-flame-core,.8)" d="M-.53,.67 C-.74,.31 -.47,-.18 -.32,-.38 Q-.34,-.09 -.18,-.11 C.03,-.44 .08,-.59 .16,-.99 C.47,-.68 .45,-.46 .53,-.25 C.79,.21 .59,.71 .24,.89 Q-.24,1.13 -.53,.67Z"/>
+</g>
+</defs></svg>
 </div>
 <div class="divider"></div>
 <div class="bottom">
-<div class="pile" id="drawPile" role="button" tabindex="0" aria-label="查看抽牌堆（20 张）"><div class="back"><svg class="ico-svg" viewBox="0 0 24 24" style="width:55%;height:55%;fill:#f0cf7a;stroke:none" aria-hidden="true"><use href="#i-moon"/></svg></div><span class="cnt">20</span><span class="cap">抽牌堆</span></div>
-<div class="energy" id="energyOrb"><span class="val">3/3</span><span class="cap">能量</span></div>
+<div class="pile" id="drawPile" role="button" tabindex="0" aria-label="查看抽牌堆"><div class="back"><svg class="ico-svg" viewBox="0 0 24 24" style="width:55%;height:55%;fill:#f0cf7a;stroke:none" aria-hidden="true"><use href="#i-moon"/></svg></div><span class="cnt"></span><span class="cap">抽牌堆</span></div>
+<div class="energy" id="energyOrb"><span class="val"></span><span class="cap">能量</span></div>
 <div class="hand-area" id="handArea"></div>
 <button class="endturn" id="endTurn" title="结束回合（空格 / T）">结束回合</button>
-<div class="pile discard" id="discardPile" role="button" tabindex="0" aria-label="查看弃牌堆（0 张）"><div class="back"><svg class="ico-svg" viewBox="0 0 24 24" style="width:55%;height:55%;fill:#f0cf7a;stroke:none" aria-hidden="true"><use href="#i-moon"/></svg></div><span class="cnt">0</span><span class="cap">弃牌堆</span></div>
+<div class="pile discard" id="discardPile" role="button" tabindex="0" aria-label="查看弃牌堆"><div class="back"><svg class="ico-svg" viewBox="0 0 24 24" style="width:55%;height:55%;fill:#f0cf7a;stroke:none" aria-hidden="true"><use href="#i-moon"/></svg></div><span class="cnt"></span><span class="cap">弃牌堆</span></div>
 </div>
 </div>
 <div class="lowhp" id="lowhp"></div>
 <div class="dmgflash" id="dmgflash"></div>
-<button class="sound-btn" id="soundBtn" title="声音开关（M）"><svg class="ico-svg" viewBox="0 0 24 24"><use href="#i-sound"/></svg></button>
-<button class="settings-btn" id="settingsBtn" title="设置（音量 / 动画强度）" aria-label="设置（音量 / 动画强度）">⚙</button>
-<button class="exit-btn" id="exitBtn" type="button" title="返回主界面" aria-label="返回主界面"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-exit"/></svg><span>返回主界面</span></button>
+<button class="sound-btn" id="soundBtn" title="声音开关（M）" aria-label="声音开关（M）"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg><span class="btn-label">声音</span></button>
+<button class="settings-btn" id="settingsBtn" title="设置（音量 / 动画强度）" aria-label="设置（音量 / 动画强度）"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span class="btn-label">设置</span></button>
+<button class="exit-btn" id="exitBtn" type="button" title="返回主界面" aria-label="返回主界面"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-exit"/></svg><span class="btn-label">返回</span></button>
 <button class="preset-btn" id="presetBtn" hidden aria-hidden="true" tabindex="-1" style="display:none" title="A/B 数值组已从正式界面剥离（v3.2.1 Q4）">A 组</button>
 <div class="select-tip" id="selectTip"></div>
 <div class="dmg-preview" id="dmgPreview"></div>
@@ -898,6 +965,7 @@ button:focus:not(:focus-visible){outline:none}
 <div class="result-records" id="resultRecords"></div>
 <div class="result-extra" id="resultExtra"></div>
 <button id="restart">开启新征程</button>
+<button id="resultHome" type="button" hidden>返回主界面</button>
 </div>
 </div>
 <div class="deck-view" id="deckView">
@@ -980,7 +1048,7 @@ button:focus:not(:focus-visible){outline:none}
 <div class="overlay settings-view" id="settings" role="dialog" aria-modal="true" aria-label="设置">
 <div class="overlay-box settings-box">
 <h2>设 置</h2>
-<p class="overlay-sub">音量与动画强度即时生效，并复用存档里的 settings 字段持久化</p>
+<p class="overlay-sub">更改会自动保存并立即生效</p>
 <div class="set-rows">
 <div class="set-row">
 <label for="setSfx">音效音量</label>
@@ -1000,7 +1068,6 @@ button:focus:not(:focus-visible){outline:none}
 <div class="set-row">
 <label>静音</label>
 <button type="button" class="set-toggle" id="setMute">关闭</button>
-<span class="set-note">与右上角声音按钮同步</span>
 </div>
 <div class="set-row">
 <label>动画强度</label>
@@ -1025,7 +1092,7 @@ button:focus:not(:focus-visible){outline:none}
 <button type="button" class="seg-opt" data-lang="zh">中文</button>
 <button type="button" class="seg-opt" data-lang="en">English</button>
 </div>
-<span class="set-note" id="langNote">切换界面语言，即时生效并写入存档 settings.lang</span>
+<span class="set-note" id="langNote">切换后界面文字立即生效，下次启动仍会保留</span>
 </div>
 <div class="set-row">
 <label>色盲友好配色</label>
@@ -1107,6 +1174,7 @@ button:focus:not(:focus-visible){outline:none}
 </nav>
 </footer>
 </div>
+<div class="title-version" id="titleVersion" aria-label="游戏版本">v3.5</div>
 </div>
 <div class="overlay tutorial-view" id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
 <div class="overlay-box tut-box">
@@ -1307,6 +1375,8 @@ button:focus:not(:focus-visible){outline:none}
 <script src="src/audio/audio.js"></script>
 <script src="src/ui/render.js"></script>
 <script src="src/ui/fx.js"></script>
+<script src="src/ui/fx-ember-missile.js"></script>
+<script src="src/ui/fx-skills.js"></script>
 <script src="src/ui/i18n.js"></script>
 <script src="src/ui/input.js"></script>
 <script src="src/flow/meta.js"></script>
@@ -1319,6 +1389,7 @@ button:focus:not(:focus-visible){outline:none}
 <script src="src/ui/v31-story.js"></script>
 <script src="src/ui/v30.js"></script>
 <script src="src/ui/v32-ui.js"></script>
+<script src="src/ui/v33-ui.js"></script>
 <script>
 window.addEventListener('resize', () => {
 clearTimeout(window.__rt);
@@ -1331,7 +1402,7 @@ Sound.init(false);
 const m = Sound.setMuted(!!muted);
 const btn = $('soundBtn');
 btn.classList.toggle('muted', m);
-btn.innerHTML = `<svg class="ico-svg" viewBox="0 0 24 24"><use href="#${m ? 'i-mute' : 'i-sound'}"/></svg>`;
+btn.innerHTML = `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#${m ? 'i-mute' : 'i-sound'}"/></svg><span class="btn-label">声音</span>`;
 const mb = $('setMute');
 if (mb) { mb.textContent = m ? '已静音' : '关闭'; mb.classList.toggle('on', m); }
 return m;
@@ -1642,9 +1713,26 @@ clearSelect();
 UI.renderHand();
 });
 $('restart').addEventListener('click', () => {
+const btn = $('restart');
+const card = $('resultCard');
+const startNew = !!(btn && btn.dataset && btn.dataset.newRun === '1' && card && card.classList.contains('lose'));
 $('result').classList.remove('show');
 fitLayout();
+if (startNew) {
+  // v3.4.1 BUG-25：败北页「开启新征程」直接开始新局（沿用本局角色与进阶，清掉已结束的旧局状态）
+  const ch = btn.dataset.newChar || 'knight';
+  const asc = parseInt(btn.dataset.newAsc || '0', 10) || 0;
+  delete btn.dataset.newRun; delete btn.dataset.newChar; delete btn.dataset.newAsc;
+  exitRunToTitle(false);
+  startRun(null, asc, { charId: ch, skipStory: false });
+  return;
+}
 showTitleScreen();   // v1.3：结算后回标题，重新选难度（新解锁的进阶立即可选）
+});
+$('resultHome').addEventListener('click', () => {
+  $('result').classList.remove('show');
+  fitLayout();
+  exitRunToTitle(false);   // v3.4.1 BUG-25：败北页次按钮返回主界面（清理死亡局并回标题）
 });
 
 document.addEventListener('keydown', (e) => {

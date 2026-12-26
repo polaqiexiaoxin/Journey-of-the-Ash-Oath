@@ -49,7 +49,8 @@ const HARNESS = `
       /* v2.1 Narrator 走查修复：设置按钮可访问名 / 牌堆键盘入口 / 地图节点名称与焦点归还 */
       var setBtn=$('settingsBtn'), dp=$('drawPile'), dcp=$('discardPile');
       ok('设置按钮有可访问名（不止齿轮符号）', setBtn.getAttribute('aria-label')==='设置（音量 / 动画强度）', setBtn.getAttribute('aria-label'));
-      ok('抽牌堆/弃牌堆可键盘聚焦并带数量说明', dp.getAttribute('role')==='button' && dp.getAttribute('tabindex')==='0' && /查看抽牌堆（\\d+ 张）/.test(dp.getAttribute('aria-label')||'') && dcp.getAttribute('role')==='button' && dcp.getAttribute('tabindex')==='0' && /查看弃牌堆（\\d+ 张）/.test(dcp.getAttribute('aria-label')||''), dp.getAttribute('role')+'/'+dp.getAttribute('tabindex')+'/'+dp.getAttribute('aria-label')+' | '+dcp.getAttribute('role')+'/'+dcp.getAttribute('tabindex')+'/'+dcp.getAttribute('aria-label'));
+      /* 标题页尚无战斗状态，数量说明在进入战斗后的 renderPiles() 写入（见下一条断言） */
+      ok('抽牌堆/弃牌堆可键盘聚焦（标题页 role=button / tabindex=0 + 基础可访问名）', dp.getAttribute('role')==='button' && dp.getAttribute('tabindex')==='0' && /^查看抽牌堆/.test(dp.getAttribute('aria-label')||'') && dcp.getAttribute('role')==='button' && dcp.getAttribute('tabindex')==='0' && /^查看弃牌堆/.test(dcp.getAttribute('aria-label')||''), dp.getAttribute('role')+'/'+dp.getAttribute('tabindex')+'/'+dp.getAttribute('aria-label')+' | '+dcp.getAttribute('role')+'/'+dcp.getAttribute('tabindex')+'/'+dcp.getAttribute('aria-label'));
       b.startRunMap(12345, 0); await sleep(80);
       if (!b.getTutorial().open) b.openTutorial(true);
       await sleep(40);
@@ -60,6 +61,7 @@ const HARNESS = `
       ok('关闭新手引导后焦点归还到地图可达节点', mapFocus && mapFocus.classList.contains('map-node') && !mapFocus.disabled, mapFocus && (mapFocus.id||mapFocus.className));
       ok('地图节点可访问名包含层数/类型/状态', mapFocus && /第 1 层/.test(mapFocus.getAttribute('aria-label')||'') && /战斗/.test(mapFocus.getAttribute('aria-label')||'') && /可前往/.test(mapFocus.getAttribute('aria-label')||'') && (!lockNode || /未解锁/.test(lockNode.getAttribute('aria-label')||'')), mapFocus && mapFocus.getAttribute('aria-label'));
       b.selectMapNode(mapFocus && mapFocus.dataset ? mapFocus.dataset.node : 'r0c1'); await sleep(120);
+      ok('进入战斗后抽牌堆/弃牌堆可访问名带数量说明（查看抽牌堆（N 张））', /查看抽牌堆（\\d+ 张）/.test(dp.getAttribute('aria-label')||'') && /查看弃牌堆（\\d+ 张）/.test(dcp.getAttribute('aria-label')||''), dp.getAttribute('aria-label')+' | '+dcp.getAttribute('aria-label'));
       dp.focus();
       dp.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true})); await sleep(60);
       ok('抽牌堆支持 Enter 打开并聚焦关闭按钮', b.isPileOpen() && $('pileView').classList.contains('show') && document.activeElement.id==='pileClose', document.activeElement.id);

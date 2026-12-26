@@ -19,7 +19,7 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'index.html');
 const TMP_PAGE = path.join(ROOT, '_e2e.html');
-const BUDGET_MS = 90000;
+const BUDGET_MS = 240000; /* v3.5：出牌改 await 四段式技能特效，虚拟时间消耗变大，预算 90s→240s */
 
 /* ---------------- 找浏览器 ---------------- */
 function findBrowser() {
@@ -93,7 +93,7 @@ const HARNESS = `
     pre.textContent = JSON.stringify({ results: R, errors: errors, fatal: fatal || null })
       .replace(/</g, '\\\\u003c').replace(/>/g, '\\\\u003e').replace(/&/g, '\\\\u0026');
   }
-  setTimeout(function () { errors.push('watchdog timeout'); finish('watchdog'); }, 85000);
+  setTimeout(function () { errors.push('watchdog timeout'); finish('watchdog'); }, 225000);
 
   (async function () {
     try {
@@ -112,7 +112,7 @@ const HARNESS = `
 
       /* ---------- T1 初始：新一局第 1 战 · 狂乱骨犬（P1-1 / P2-1） ---------- */
       var s = b.getState();
-      ok('初始 玩家 78/78', s.player.hp === 78 && s.player.maxHp === 78, s.player.hp);
+      ok('初始 玩家 88/88（v3.4 调平后骑士 88）', s.player.hp === 88 && s.player.maxHp === 88, s.player.hp);
       ok('第 1 战敌人 狂乱骨犬 60/60（id=hound）', s.enemy.id === 'hound' && s.enemy.name === '狂乱骨犬' && s.enemy.hp === 60 && s.enemy.maxHp === 60, s.enemy.name + ' ' + s.enemy.hp);
       ok('初始 能量 3/3', s.energy === 3 && s.maxEnergy === 3, s.energy);
       ok('初始 手牌 4 / 抽牌堆 20 / 弃牌 0', s.hand.length === 4 && s.drawPile.length === 20 && s.discardPile.length === 0,
@@ -126,8 +126,8 @@ const HARNESS = `
       ok('Run HUD 进度菱形 7 颗且第 1 颗点亮', document.querySelectorAll('#runHud .run-pip').length === 7 && document.querySelectorAll('#runHud .run-pip.on').length === 1);
       ok('Run HUD 药水栏 3 个空位', document.querySelectorAll('#runHud .run-potion.empty').length === 3 && document.querySelectorAll('#runHud .run-potion[data-potion-idx]').length === 0);
       var run0 = b.getRun();
-      ok('Run 初始：seed 12345 / floor 0 / hp 78 / deck 24 / battlesWon 0',
-        run0.seed === 12345 && run0.floor === 0 && run0.hp === 78 && run0.maxHp === 78 && run0.deck.length === 24 && run0.battlesWon === 0,
+      ok('Run 初始：seed 12345 / floor 0 / hp 88 / deck 24 / battlesWon 0',
+        run0.seed === 12345 && run0.floor === 0 && run0.hp === 88 && run0.maxHp === 88 && run0.deck.length === 24 && run0.battlesWon === 0,
         JSON.stringify({ seed: run0.seed, floor: run0.floor, hp: run0.hp, deck: run0.deck.length }));
       ok('Run 初始金币 0 / 遗物为空 / HUD 显示金币 0', run0.gold === 0 && run0.relics.length === 0 && $('runHud').textContent.indexOf('◆ 0') >= 0,
         'gold=' + run0.gold + ' relics=' + run0.relics.length + ' hud=' + $('runHud').textContent);
@@ -184,7 +184,7 @@ const HARNESS = `
       ok('敌人立绘 11 张可加载（含 v2.2 铁誓护卫 / 暮刃刺客 / 墓誓祭司）', eimgs.length === 11 && eimgs.every(function (d) { return d.length > 3 && d.indexOf('0x') !== 0; }), eimgs.join(' '));
       var card0 = document.querySelector('#handArea .card');
       ok('卡框金线角花伪元素生效', !!card0 && getComputedStyle(card0, '::before').backgroundImage.indexOf('data:image/svg') >= 0);
-      ok('卡图流光伪元素存在', !!card0 && getComputedStyle(card0.querySelector('.art'), '::before').content !== 'none');
+      ok('卡图流光伪元素存在（v3.3 手牌战斗界面改由 .art::after 绘流光层，::before 关闭）', !!card0 && (getComputedStyle(card0.querySelector('.art'), '::after').content !== 'none' || getComputedStyle(card0.querySelector('.art'), '::before').content !== 'none'));
 
       /* ---------- T3 点击选牌 -> 伤害预览 -> 点敌人出牌 ---------- */
       b.setState({ hand: [{ uid: 't1', id: 'zhanhun' }, { uid: 't2', id: 'heiyao' }], energy: 3, drawPile: [], discardPile: [] });
@@ -207,9 +207,9 @@ const HARNESS = `
       ok('Digit1 选中黑曜壁垒并提示点击舞台', b.getSelected() === 't2' && $('selectTip').textContent === '点击舞台打出', b.getSelected() + ' / ' + $('selectTip').textContent);
       var stg = $('stage').getBoundingClientRect();
       $('stage').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: stg.left + stg.width / 2, clientY: stg.top + stg.height / 2 }));
-      done = await waitFor(function () { var q = b.getState(); return q.player.block === 7 && q.hand.length === 0 && q.energy === 1 && q.discardPile.length === 2; }, 4000);
+      done = await waitFor(function () { var q = b.getState(); return q.player.block === 8 && q.hand.length === 0 && q.energy === 1 && q.discardPile.length === 2; }, 4000);
       s = b.getState();
-      ok('点舞台打出黑曜壁垒：护甲 7 / 能量 1 / 手牌 0', done, 'block=' + s.player.block + ' energy=' + s.energy + ' hand=' + s.hand.length);
+      ok('点舞台打出黑曜壁垒：护甲 8（壁垒 7 + 骑士被动开局 1）/ 能量 1 / 手牌 0', done, 'block=' + s.player.block + ' energy=' + s.energy + ' hand=' + s.hand.length);
       ok('技能牌不计入伤害统计', s.stats.dmgDealt === 6 && s.stats.maxHit === 6, JSON.stringify(s.stats));
       ok('出牌后无选中残留', b.getSelected() === null && !document.querySelector('#handArea .card.selected') && !$('selectTip').classList.contains('show'));
 
@@ -278,7 +278,7 @@ const HARNESS = `
       clearInterval(mon);
       s = b.getState();
       ok('空格结束回合 -> 回到玩家回合 turnNo=1', done, 'turn=' + s.turn + ' turnNo=' + s.turnNo);
-      ok('骨犬撕咬 14：玩家 78->64', s.player.hp === 64, s.player.hp);
+      ok('骨犬撕咬 14：开局护甲 1 挡 1，玩家 88->75', s.player.hp === 75, s.player.hp);
       ok('新回合 能量 3 / 手牌 5 / 抽牌 15 / 弃牌 4', s.energy === 3 && s.hand.length === 5 && s.drawPile.length === 15 && s.discardPile.length === 4,
         s.energy + '/' + s.hand.length + '/' + s.drawPile.length + '/' + s.discardPile.length);
       ok('下一意图 撕咬 18', s.intent.type === 'attack' && s.intent.value === 18 && s.intent.name === '撕咬', JSON.stringify(s.intent));
@@ -315,7 +315,7 @@ const HARNESS = `
       await b.endTurn();
       s = b.getState();
       ok('回合结束灼烧结算：46->43，层数 3->2，无视护甲', s.enemy.hp === 43 && s.enemy.status.burn === 2, 'hp=' + s.enemy.hp + ' burn=' + s.enemy.status.burn);
-      ok('骨犬撕咬后玩家 64/78', s.player.hp === 64, s.player.hp);
+      ok('骨犬撕咬后玩家 75/88', s.player.hp === 75, s.player.hp);
 
       /* ---------- T9 新卡机制：吸血 / 消耗 ---------- */
       b.startRun(12345); await sleep(20);
@@ -341,11 +341,11 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'c4', id: 'jingji' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('荆棘甲胄：护甲 5 / 荆棘 1', s.player.block === 5 && s.player.status.thorns === 1, JSON.stringify({ block: s.player.block, thorns: s.player.status.thorns }));
+      ok('荆棘甲胄：护甲 6（5 + 开局 1）/ 荆棘 1', s.player.block === 6 && s.player.status.thorns === 1, JSON.stringify({ block: s.player.block, thorns: s.player.status.thorns }));
       ok('玩家状态栏出现 荆棘 1 chip', !!document.querySelector('#playerPanel .chip.thorns') && $('playerPanel').textContent.indexOf('荆棘 1') >= 0);
       await b.endTurn();
       s = b.getState();
-      ok('骨犬撕咬 14：护甲挡 5，玩家 78->69；荆棘反弹 1：骨犬 60->59', s.player.hp === 69 && s.enemy.hp === 59, 'player=' + s.player.hp + ' enemy=' + s.enemy.hp);
+      ok('骨犬撕咬 14：护甲挡 6，玩家 88->80；荆棘反弹 1：骨犬 60->59', s.player.hp === 80 && s.enemy.hp === 59, 'player=' + s.player.hp + ' enemy=' + s.enemy.hp);
       ok('新回合护甲清零，荆棘保留 1', s.player.block === 0 && s.player.status.thorns === 1, JSON.stringify({ block: s.player.block, thorns: s.player.status.thorns }));
 
       b.startRun(12345); await sleep(20);
@@ -382,7 +382,7 @@ const HARNESS = `
       document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
       await b.endTurn();
       s = b.getState();
-      ok('狂怒后撕咬 17：玩家 78->61；下一意图 18+3=21', s.player.hp === 61 && s.intent.value === 21 && s.intent.base === 18,
+      ok('狂怒后撕咬 17：开局护甲 1 挡 1，玩家 88->72；下一意图 18+3=21', s.player.hp === 72 && s.intent.value === 21 && s.intent.base === 18,
         'hp=' + s.player.hp + ' intent=' + JSON.stringify(s.intent));
 
       /* 幽铠守卫：铁壁狂怒（荆棘 +2 / 力量 +2；当前 80 HP / 基础荆棘 1） */
@@ -395,7 +395,7 @@ const HARNESS = `
       ok('幽铠守卫 45->39 跨半血：荆棘 1->3 / 力量 +2 / phase2',
         s.enemy.hp === 39 && s.enemy.phase2 === true && s.enemy.status.thorns === 3 && s.enemy.status.strength === 2,
         JSON.stringify({ hp: s.enemy.hp, th: s.enemy.status.thorns, str: s.enemy.status.strength }));
-      ok('铁壁狂怒荆棘当次生效：玩家反伤 3 点 78->75', s.player.hp === 75, s.player.hp);
+      ok('铁壁狂怒荆棘当次生效：玩家反伤 3 点（开局护甲 1 挡 1）88->86', s.player.hp === 86, s.player.hp);
       ok('护甲意图不受力量影响：仍为 护甲 10', s.intent.type === 'block' && s.intent.value === 10 && s.intent.name === '护甲', JSON.stringify(s.intent));
       ok('守卫狂怒横幅：铁壁狂怒 / 荆棘 +2', $('enrageBanner').textContent.indexOf('铁壁狂怒') >= 0 && $('enrageBanner').textContent.indexOf('荆棘 +2') >= 0, $('enrageBanner').textContent);
       await b.endTurn();
@@ -426,8 +426,8 @@ const HARNESS = `
       b.setState({ enemy: burnEnemy });
       await b.endTurn();
       s = b.getState();
-      ok('灼烧 33->30 触发狂怒：当回合吃 14 撕咬 78->64，下回合意图 18+3=21',
-        s.enemy.hp === 30 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.player.hp === 64 && s.intent.value === 21 && s.intent.base === 18,
+      ok('灼烧 33->30 触发狂怒：当回合吃狂怒撕咬 17（开局护甲 1 挡 1）88->72，下回合意图 18+3=21',
+        s.enemy.hp === 30 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.player.hp === 72 && s.intent.value === 21 && s.intent.base === 18,
         JSON.stringify({ hp: s.enemy.hp, p2: s.enemy.phase2, player: s.player.hp, intent: s.intent }));
 
       /* 玩家荆棘反伤打进半血：enemyAct 荆棘反弹后触发 */
@@ -439,9 +439,9 @@ const HARNESS = `
       b.setState({ enemy: thEnemy, player: thPlayer });
       await b.endTurn();
       s = b.getState();
-      ok('玩家荆棘反伤 32->30 触发狂怒：玩家 78->64，下回合意图 21',
-        s.enemy.hp === 30 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.player.hp === 64 && s.intent.value === 21 && s.intent.base === 18,
-        JSON.stringify({ hp: s.enemy.hp, p2: s.enemy.phase2, intent: s.intent }));
+      ok('玩家荆棘反伤 32->30 触发狂怒：先挨首击撕咬 14（开局护甲 1 挡 1）88->75，反伤触发狂怒后下回合意图 21',
+        s.enemy.hp === 30 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.player.hp === 75 && s.intent.value === 21 && s.intent.base === 18,
+        JSON.stringify({ hp: s.enemy.hp, p2: s.enemy.phase2, player: s.player.hp, str: s.enemy.status.strength, intent: s.intent }));
 
       /* ---------- T11 数据驱动敌人切换：幽铠守卫 / 骸骨魔王 ---------- */
       b.startRun(12345); await sleep(20);
@@ -455,7 +455,7 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'g1', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('斩魂打幽铠守卫：敌 80->74，被荆棘反弹 1：玩家 78->77', s.enemy.hp === 74 && s.player.hp === 77, 'enemy=' + s.enemy.hp + ' player=' + s.player.hp);
+      ok('斩魂打幽铠守卫：敌 80->74，被荆棘反弹 1 由开局护甲 1 挡下：玩家 88->88', s.enemy.hp === 74 && s.player.hp === 88, 'enemy=' + s.enemy.hp + ' player=' + s.player.hp);
 
       b.startRun(12345); await sleep(20);
       b.jumpTo(2); await sleep(30);
@@ -477,11 +477,11 @@ const HARNESS = `
       ok('击败骨犬后弹出三选一奖励（不直接结算）', gotReward && $('reward').classList.contains('show') && !$('result').classList.contains('show'), 'over=' + b.getState().over);
       ok('奖励 3 张互不相同且均为新卡', opts.length === 3 && new Set(opts).size === 3 && opts.every(function (id) { return newPool.indexOf(id) >= 0; }), opts.join(','));
       ok('奖励界面渲染 3 张卡', document.querySelectorAll('#rewardCards .card.reward-pick').length === 3 && document.querySelector('#rewardCards .card.reward-pick img').getAttribute('src') === 'assets/cards/' + opts[0] + '.webp');
-      ok('奖励副标题：休整回复 +12（60→72/78）', $('rewardSub').textContent.indexOf('休整回复 +12') >= 0 && $('rewardSub').textContent.indexOf('72/78') >= 0, $('rewardSub').textContent);
+      ok('奖励副标题：休整回复 +13（60→73/88，12 基础 + 骑士胜利 +1）', $('rewardSub').textContent.indexOf('休整回复 +13') >= 0 && $('rewardSub').textContent.indexOf('73/88') >= 0, $('rewardSub').textContent);
       ok('普通战奖励无遗物/药水提示（种子 12345 首战不掉药水）', $('rewardExtra').innerHTML === '', $('rewardExtra').innerHTML);
       var runR = b.getRun();
-      ok('奖励时刻整局快照：floor 0 / hp 72 / battlesWon 1 / 统计 1·6·6 / 牌组 24 / 金币 +35',
-        runR.floor === 0 && runR.hp === 72 && runR.battlesWon === 1 && runR.stats.turns === 1 && runR.stats.dmgDealt === 6 && runR.stats.maxHit === 6 && runR.deck.length === 24 && runR.gold === 35 && runR.relics.length === 0,
+      ok('奖励时刻整局快照：floor 0 / hp 73 / battlesWon 1 / 统计 1·6·6 / 牌组 24 / 金币 +35',
+        runR.floor === 0 && runR.hp === 73 && runR.battlesWon === 1 && runR.stats.turns === 1 && runR.stats.dmgDealt === 6 && runR.stats.maxHit === 6 && runR.deck.length === 24 && runR.gold === 35 && runR.relics.length === 0,
         JSON.stringify({ floor: runR.floor, hp: runR.hp, stats: runR.stats, deck: runR.deck.length, gold: runR.gold }));
       var pickId = opts[0];
       document.querySelector('#rewardCards .card.reward-pick').click();
@@ -532,9 +532,9 @@ const HARNESS = `
       await sleep(40);
       s = b.getState();
       run1 = b.getRun();
-      ok('地图选战斗：进入第 2 层狂乱骨犬 72/72（1.2 倍）/ 玩家 72/78 继承 / 手牌 4 / 抽牌堆 21 / 金币保留 35',
+      ok('地图选战斗：进入第 2 层狂乱骨犬 72/72（1.2 倍）/ 玩家 73/88 继承（开局护甲 1）/ 手牌 4 / 抽牌堆 21 / 金币保留 35',
         run1.floor === 2 && s.enemy.id === 'hound' && s.enemy.hp === 72 && s.enemy.maxHp === 72 && s.intentCfg.attack.join(',') === '14,18,22' &&
-        s.player.hp === 72 && s.player.maxHp === 78 && s.hand.length === 4 && s.drawPile.length === 21 && s.energy === 3 && s.player.block === 0 && run1.gold === 35 && run1.mapPos === 'r2c0',
+        s.player.hp === 73 && s.player.maxHp === 88 && s.hand.length === 4 && s.drawPile.length === 21 && s.energy === 3 && s.player.block === 1 && run1.gold === 35 && run1.mapPos === 'r2c0',
         'floor=' + run1.floor + ' enemy=' + s.enemy.name + ' hp=' + s.enemy.hp + '/' + s.player.hp + ' draw=' + s.drawPile.length);
       ok('第 2 层 HUD：3/7 · 狂乱骨犬 · 牌组 25 + 标题卡含 第 3 / 7 层',
         $('runHud').textContent.indexOf('3/7') >= 0 && $('runHud').textContent.indexOf('牌组 25') >= 0 && $('introTitle').textContent.indexOf('狂乱骨犬') >= 0 && $('introSub').textContent.indexOf('第 3 / 7 层') >= 0,
@@ -554,11 +554,11 @@ const HARNESS = `
       var gotReward2 = await waitFor(function () { return b.getRewards() && b.getRewards().length === 3 && $('reward').classList.contains('show'); }, 4000);
       ok('第 2 层战斗胜利再次弹出三选一', gotReward2);
       var runR2 = b.getRun();
-      ok('普通战斗胜利：金币 35->70 / 无遗物 / 保底 1 瓶药水 / hp 40→52（休整 +12）/ battlesWon 2',
-        runR2.gold === 70 && runR2.relics.length === 0 && runR2.potions.length === 1 && runR2.hp === 52 && runR2.battlesWon === 2,
+      ok('普通战斗胜利：金币 35->70 / 无遗物 / 保底 1 瓶药水 / hp 40→53（休整 +13）/ battlesWon 2',
+        runR2.gold === 70 && runR2.relics.length === 0 && runR2.potions.length === 1 && runR2.hp === 53 && runR2.battlesWon === 2,
         JSON.stringify({ gold: runR2.gold, relics: runR2.relics, potions: runR2.potions, hp: runR2.hp }));
-      ok('奖励页无额外提示；副标题 +12（52/78）；3 张奖励卡',
-        $('rewardExtra').innerHTML === '' && $('rewardSub').textContent.indexOf('休整回复 +12') >= 0 && $('rewardSub').textContent.indexOf('52/78') >= 0 &&
+      ok('奖励页无额外提示；副标题 +13（53/88）；3 张奖励卡',
+        $('rewardExtra').innerHTML === '' && $('rewardSub').textContent.indexOf('休整回复 +13') >= 0 && $('rewardSub').textContent.indexOf('53/88') >= 0 &&
         document.querySelectorAll('#rewardCards .card.reward-pick').length === 3,
         $('rewardExtra').textContent + ' | ' + $('rewardSub').textContent);
       $('rewardSkip').click();
@@ -567,18 +567,18 @@ const HARNESS = `
         $('mapView').classList.contains('show') && b.getMap().mapPath.join(',') === 'r0c1,r1c0,r2c0' && b.getRun().floor === 2 && b.getRun().deck.length === 25,
         'path=' + b.getMap().mapPath.join(',') + ' reach=' + b.getMap().reachable.join(','));
       document.querySelector('#mapView .map-node[data-kind="camp"].avail').click(); await sleep(30);
-      ok('地图选篝火：弹层生命 52/78 / 休息 +20（25% 最大生命）',
-        $('camp').classList.contains('show') && $('campSub').textContent.indexOf('52/78') >= 0 && $('campRestDesc').textContent.indexOf('回复 20 点生命') >= 0, $('campRestDesc').textContent);
+      ok('地图选篝火：弹层生命 53/88 / 休息 22（25% 最大生命）',
+        $('camp').classList.contains('show') && $('campSub').textContent.indexOf('53/88') >= 0 && $('campRestDesc').textContent.indexOf('回复 22 点生命') >= 0, $('campRestDesc').textContent);
       $('campRest').click(); await sleep(20);
-      ok('篝火休息：52->72 / 显示继续前进', b.getRun().hp === 72 && $('campContinue').hidden === false, 'hp=' + b.getRun().hp);
+      ok('篝火休息：53->75 / 显示继续前进', b.getRun().hp === 75 && $('campContinue').hidden === false, 'hp=' + b.getRun().hp);
       $('campContinue').click(); await sleep(40);
       ok('篝火继续 → 回地图（第 3 层通过），第 4 层可达 2 个战斗节点（1.45 倍 +1 攻击骨犬 87）',
         $('mapView').classList.contains('show') && b.getMap().mapPath.join(',') === 'r0c1,r1c0,r2c0,r3c0' && b.getMap().reachable.length === 2 && b.getRun().floor === 3,
         'reach=' + b.getMap().reachable.join(','));
       document.querySelector('#mapView .map-node[data-kind="battle"].avail').click(); await sleep(40);
       s = b.getState();
-      ok('第 4 层战斗：狂乱骨犬 87/87（1.45 倍 + 攻击 +1 → [15,19,23]）/ 玩家 72/78 继承 / 手牌 4 / 抽牌堆 21 / 金币 70',
-        s.enemy.id === 'hound' && s.enemy.hp === 87 && s.intentCfg.attack.join(',') === '15,19,23' && s.player.hp === 72 && s.hand.length === 4 && s.drawPile.length === 21 && b.getRun().gold === 70 && b.getRun().floor === 4,
+      ok('第 4 层战斗：狂乱骨犬 87/87（1.45 倍 + 攻击 +1 → [15,19,23]）/ 玩家 75/88 继承 / 手牌 4 / 抽牌堆 21 / 金币 70',
+        s.enemy.id === 'hound' && s.enemy.hp === 87 && s.intentCfg.attack.join(',') === '15,19,23' && s.player.hp === 75 && s.hand.length === 4 && s.drawPile.length === 21 && b.getRun().gold === 70 && b.getRun().floor === 4,
         JSON.stringify({ ehp: s.enemy.hp, atk: s.intentCfg.attack, php: s.player.hp }));
       ok('第 4 层 HUD：5/7 · 狂乱骨犬 · 牌组 25',
         $('runHud').textContent.indexOf('5/7') >= 0 && $('runHud').textContent.indexOf('狂乱骨犬') >= 0 && $('runHud').textContent.indexOf('牌组 25') >= 0, $('runHud').textContent);
@@ -587,20 +587,20 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'k4', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       var gotReward4 = await waitFor(function () { return b.getRewards() && b.getRewards().length === 3 && $('reward').classList.contains('show'); }, 4000);
-      ok('第 4 层战斗胜利：金币 70->105 / hp 40→52 / battlesWon 3 / 奖励 3 张',
-        gotReward4 && b.getRun().gold === 105 && b.getRun().hp === 52 && b.getRun().battlesWon === 3 && document.querySelectorAll('#rewardCards .card.reward-pick').length === 3,
+      ok('第 4 层战斗胜利：金币 70->105 / hp 40→53 / battlesWon 3 / 奖励 3 张',
+        gotReward4 && b.getRun().gold === 105 && b.getRun().hp === 53 && b.getRun().battlesWon === 3 && document.querySelectorAll('#rewardCards .card.reward-pick').length === 3,
         JSON.stringify({ gold: b.getRun().gold, hp: b.getRun().hp, won: b.getRun().battlesWon }));
       $('rewardSkip').click(); await sleep(40);
       document.querySelector('#mapView .map-node[data-kind="camp"].avail').click(); await sleep(30);
       $('campRest').click(); await sleep(20);
       $('campContinue').click(); await sleep(40);
-      ok('第 5 层篝火休整 52→72 → 回地图：首领节点可达',
-        b.getRun().hp === 72 && $('mapView').classList.contains('show') && b.getMap().reachable.length === 1 && b.getMap().reachable[0] === 'r6c1' && b.getMap().reachable.length === 1 && document.querySelector('#mapView .map-node[data-kind="boss"].avail'),
+      ok('第 5 层篝火休整 53→75 → 回地图：首领节点可达',
+        b.getRun().hp === 75 && $('mapView').classList.contains('show') && b.getMap().reachable.length === 1 && b.getMap().reachable[0] === 'r6c1' && b.getMap().reachable.length === 1 && document.querySelector('#mapView .map-node[data-kind="boss"].avail'),
         'reach=' + b.getMap().reachable.join(',') + ' hp=' + b.getRun().hp);
       document.querySelector('#mapView .map-node[data-kind="boss"].avail').click(); await sleep(40);
       s = b.getState();
-      ok('进入首领战 骸骨魔王 168/168：玩家 72/78 / 手牌 4 / 抽牌堆 21 / 意图 重击 18 / 金币 105',
-        s.enemy.id === 'molge' && s.enemy.hp === 168 && s.player.hp === 72 && s.hand.length === 4 && s.drawPile.length === 21 && s.intent.value === 18 && s.intent.name === '重击' && s.energy === 3 && b.getRun().floor === 6,
+      ok('进入首领战 骸骨魔王 168/168：玩家 75/88 / 手牌 4 / 抽牌堆 21 / 意图 重击 18 / 金币 105',
+        s.enemy.id === 'molge' && s.enemy.hp === 168 && s.player.hp === 75 && s.hand.length === 4 && s.drawPile.length === 21 && s.intent.value === 18 && s.intent.name === '重击' && s.energy === 3 && b.getRun().floor === 6,
         'enemy=' + s.enemy.name + ' hp=' + s.player.hp + ' hand=' + s.hand.length + ' draw=' + s.drawPile.length);
       ok('首领战 HUD：7/7 · 骸骨魔王 · 牌组 25 · 金币 105',
         $('runHud').textContent.indexOf('7/7') >= 0 && $('runHud').textContent.indexOf('骸骨魔王') >= 0 &&
@@ -615,12 +615,12 @@ const HARNESS = `
       ok('击败第一幕首领：战斗结束但不直接结算，弹出幕间三选一奖励', s.over === true && s.turn === 'over' && gotActReward && $('reward').classList.contains('show') && !$('result').classList.contains('show'),
         'over=' + s.over + ' reward=' + $('reward').classList.contains('show') + ' result=' + $('result').classList.contains('show'));
       var runA0 = b.getRun();
-      ok('幕间奖励：金币 105→175 / 生命 72→78（休整 +12 + 幕间 20% 封顶）/ battlesWon 4 / 统计 4·36·18',
-        runA0.gold === 175 && runA0.hp === 78 && runA0.battlesWon === 4 && runA0.stats.turns === 4 && runA0.stats.dmgDealt === 36 && runA0.stats.maxHit === 18 && runA0.deck.length === 25,
+      ok('幕间奖励：金币 105→175 / 生命 75→88（休整 +13 + 幕间 20% 封顶）/ battlesWon 4 / 统计 4·36·18',
+        runA0.gold === 175 && runA0.hp === 88 && runA0.battlesWon === 4 && runA0.stats.turns === 4 && runA0.stats.dmgDealt === 36 && runA0.stats.maxHit === 18 && runA0.deck.length === 25,
         JSON.stringify({ gold: runA0.gold, hp: runA0.hp, won: runA0.battlesWon, stats: runA0.stats }));
-      ok('幕间奖励文案：休整回复 +6（封顶）+ 幕间晋升 第二幕·永夜王庭（额外回复 16）',
-        $('rewardSub').textContent.indexOf('休整回复 +6') >= 0 && $('rewardSub').textContent.indexOf('78/78') >= 0 &&
-        $('rewardExtra').textContent.indexOf('幕间晋升') >= 0 && $('rewardExtra').textContent.indexOf('第二幕·永夜王庭') >= 0 && $('rewardExtra').textContent.indexOf('回复 16 生命') >= 0,
+      ok('幕间奖励文案：休整回复 +13 生命（88/88 封顶）+ 幕间晋升 第二幕·永夜王庭（额外回复 18 = 88×20%）',
+        $('rewardSub').textContent.indexOf('休整回复 +13') >= 0 && $('rewardSub').textContent.indexOf('88/88') >= 0 &&
+        $('rewardExtra').textContent.indexOf('幕间晋升') >= 0 && $('rewardExtra').textContent.indexOf('第二幕·永夜王庭') >= 0 && $('rewardExtra').textContent.indexOf('回复 18 生命') >= 0,
         $('rewardSub').textContent + ' | ' + $('rewardExtra').textContent);
       $('rewardSkip').click();
       await sleep(50);
@@ -640,8 +640,8 @@ const HARNESS = `
       document.querySelector('#mapView .map-node[data-kind="battle"].avail').click();
       await sleep(40);
       s = b.getState();
-      ok('第二幕起点战：余烬祭司 75/75（68×1.1）/ 玩家 78/78 / 手牌 4 / 金币 175',
-        s.enemy.id === 'cultist' && s.enemy.name === '余烬祭司' && s.enemy.hp === 75 && s.enemy.maxHp === 75 && s.player.hp === 78 && s.hand.length === 4 && b.getRun().gold === 175,
+      ok('第二幕起点战：余烬祭司 75/75（68×1.1）/ 玩家 88/88 / 手牌 4 / 金币 175',
+        s.enemy.id === 'cultist' && s.enemy.name === '余烬祭司' && s.enemy.hp === 75 && s.enemy.maxHp === 75 && s.player.hp === 88 && s.hand.length === 4 && b.getRun().gold === 175,
         JSON.stringify({ id: s.enemy.id, hp: s.enemy.hp, php: s.player.hp }));
       ok('第二幕 HUD 第 2/3 幕 · 1/7 层 · 余烬祭司 · 牌组 25；入场副标题 第 2 / 3 幕 · 第 1 / 7 层',
         $('runHud').textContent.indexOf('2/3') >= 0 && $('runHud').textContent.indexOf('1/7') >= 0 && $('runHud').textContent.indexOf('余烬祭司') >= 0 && $('runHud').textContent.indexOf('牌组 25') >= 0 &&
@@ -652,8 +652,8 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'a1', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       var gotRewardA2 = await waitFor(function () { return b.getRewards() && b.getRewards().length === 3 && $('reward').classList.contains('show'); }, 4000);
-      ok('第二幕普通战胜利：金币 175→210 / 生命 70→78（休整 +12 封顶）/ battlesWon 5 / 三选一奖励',
-        gotRewardA2 && b.getRun().gold === 210 && b.getRun().hp === 78 && b.getRun().battlesWon === 5 && document.querySelectorAll('#rewardCards .card.reward-pick').length === 3,
+      ok('第二幕普通战胜利：金币 175→210 / 生命 70→83（休整 +13）/ battlesWon 5 / 三选一奖励',
+        gotRewardA2 && b.getRun().gold === 210 && b.getRun().hp === 83 && b.getRun().battlesWon === 5 && document.querySelectorAll('#rewardCards .card.reward-pick').length === 3,
         JSON.stringify({ gold: b.getRun().gold, hp: b.getRun().hp, won: b.getRun().battlesWon }));
       $('rewardSkip').click();
       await sleep(40);
@@ -672,8 +672,8 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'a2', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('蚀日魔君半血狂怒：力量 +3 / 荆棘 +1 / 当次荆棘反伤 1（玩家 78→77）',
-        s.enemy.hp === 98 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.enemy.status.thorns === 1 && s.player.hp === 77 && $('enrageBanner').textContent.indexOf('蚀日狂怒') >= 0,
+      ok('蚀日魔君半血狂怒：力量 +3 / 荆棘 +1 / 当次荆棘反伤 1 被开局护甲挡下（玩家 83→83）',
+        s.enemy.hp === 98 && s.enemy.phase2 === true && s.enemy.status.strength === 3 && s.enemy.status.thorns === 1 && s.player.hp === 83 && $('enrageBanner').textContent.indexOf('蚀日狂怒') >= 0,
         JSON.stringify({ hp: s.enemy.hp, str: s.enemy.status.strength, th: s.enemy.status.thorns, php: s.player.hp }));
       patchUnit('enemy', { hp: 5 });
       b.setState({ hand: [{ uid: 'a3', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
@@ -719,8 +719,8 @@ const HARNESS = `
       ok('整局统计：7 回合数 / 60 造成伤害 / 18 最高单次',
         items.length === 3 && items[0] === '7|回合数' && items[1] === '60|造成伤害' && items[2] === '18|最高单次', items.join(' , '));
       var run3 = b.getRun();
-      ok('整局快照：battlesWon 7 / stats 7·60·18 / chapter 3 / hp 78 / 牌组 25 / 金币 380 / 遗物 0 件',
-        run3.battlesWon === 7 && run3.stats.turns === 7 && run3.stats.dmgDealt === 60 && run3.stats.maxHit === 18 && run3.chapter === 3 && run3.hp === 78 && run3.deck.length === 25 &&
+      ok('整局快照：battlesWon 7 / stats 7·60·18 / chapter 3 / hp 88 / 牌组 25 / 金币 380 / 遗物 0 件',
+        run3.battlesWon === 7 && run3.stats.turns === 7 && run3.stats.dmgDealt === 60 && run3.stats.maxHit === 18 && run3.chapter === 3 && run3.hp === 88 && run3.deck.length === 25 &&
         run3.gold === 380 && run3.relics.length === 0, JSON.stringify({ stats: run3.stats, gold: run3.gold, hp: run3.hp, relics: run3.relics }));
       ok('结算停止 BGM 并清 duck/phase2', b.getAudio().running === false && b.getAudio().phase2 === false && b.getAudio().ducked === false, JSON.stringify(b.getAudio()));
       ok('v1.2 P4-2：整局结算后清除未完成存档（cb.save.v1）', localStorage.getItem('cb.save.v1') === null, String(localStorage.getItem('cb.save.v1')));
@@ -763,8 +763,8 @@ const HARNESS = `
       await sleep(40);
       s = b.getState();
       var run4 = b.getRun();
-      ok('点击起点：新一局第 1 战 骨犬 60/60 / 玩家 78/78 / 牌组 24 / 统计清零',
-        !s.over && s.enemy.id === 'hound' && s.enemy.hp === 60 && s.player.hp === 78 && s.hand.length === 4 && s.drawPile.length === 20 && s.energy === 3 &&
+      ok('点击起点：新一局第 1 战 骨犬 60/60 / 玩家 88/88 / 牌组 24 / 统计清零',
+        !s.over && s.enemy.id === 'hound' && s.enemy.hp === 60 && s.player.hp === 88 && s.hand.length === 4 && s.drawPile.length === 20 && s.energy === 3 &&
         run4.floor === 0 && run4.deck.length === 24 && run4.battlesWon === 0 && run4.stats.turns === 0 && run4.stats.dmgDealt === 0 && run4.stats.maxHit === 0 &&
         !$('result').classList.contains('show') && !$('reward').classList.contains('show'),
         JSON.stringify({ enemy: s.enemy.id, floor: run4.floor, deck: run4.deck.length }));
@@ -785,11 +785,12 @@ const HARNESS = `
       ok('败北结算记录行：无新纪录徽标 / 显示 1 胜 / 2 局', $('resultRecords').querySelectorAll('.nr').length === 0 && $('resultRecords').textContent.indexOf('1 胜 / 2 局') >= 0, $('resultRecords').textContent);
       ok('v1.6 R4 败北也写入历史：最近 2 局、最新一局为败北（0 战）/ 上一局为胜利（seed 12345）', b.getHistory().list.length === 2 && b.getHistory().list[0].result === 'lose' && b.getHistory().list[0].battlesWon === 0 && b.getHistory().list[1].result === 'win' && b.getHistory().list[1].seed === 12345, JSON.stringify(b.getHistory().list));
 
-      $('restart').click(); await sleep(30);
+      ok('v3.4.1 败北结算：显示「返回主界面」次按钮（与「开启新征程」并存）', $('resultHome') && !$('resultHome').hidden && $('resultHome').getBoundingClientRect().width > 0);
+      $('resultHome').click(); await sleep(30);
       $('titleStart').click(); await sleep(30);
       document.querySelector('#mapView .map-node.avail').click(); await sleep(40);
       s = b.getState();
-      ok('败北后标题再开征程：状态恢复（骨犬 60/60 · 玩家 78/78 · 牌组 24）', !s.over && s.enemy.id === 'hound' && s.player.hp === 78 && s.hand.length === 4 && b.getRun().deck.length === 24);
+      ok('败北后标题再开征程：状态恢复（骨犬 60/60 · 玩家 88/88 · 牌组 24）', !s.over && s.enemy.id === 'hound' && s.player.hp === 88 && s.hand.length === 4 && b.getRun().deck.length === 24);
 
       /* ---------- T14b 遗物系统（v1.1 P2-5）：HUD / 钩子 / 战牙 / 血蔷薇 ---------- */
       b.startRun(12345); await sleep(20);
@@ -803,12 +804,12 @@ const HARNESS = `
       document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
       b.jumpTo(0); await sleep(20);
       s = b.getState();
-      ok('余烬王冠：新战斗开局护甲 2（手牌 4 / 能量 3 不受影响）', s.player.block === 2 && s.hand.length === 4 && s.energy === 3, 'block=' + s.player.block);
+      ok('余烬王冠：新战斗开局护甲 3（遗物 2 + 骑士被动 1；手牌 4 / 能量 3 不受影响）', s.player.block === 3 && s.hand.length === 4 && s.energy === 3, 'block=' + s.player.block);
       ['swift_feather', 'war_fang', 'soul_lantern', 'thorn_heart', 'blood_rose'].forEach(function (id) { b.addRelic(id); });
       b.jumpTo(0); await sleep(20);
       s = b.getState();
-      ok('六件遗物开局：护甲 2 / 荆棘 2 / 能量 4（上限 3）/ 手牌 5 / 抽牌堆 19',
-        s.player.block === 2 && s.player.status.thorns === 2 && s.energy === 4 && s.maxEnergy === 3 && s.hand.length === 5 && s.drawPile.length === 19,
+      ok('六件遗物开局：护甲 3（遗物 2 + 骑士被动 1）/ 荆棘 2 / 能量 4（上限 3）/ 手牌 5 / 抽牌堆 19',
+        s.player.block === 3 && s.player.status.thorns === 2 && s.energy === 4 && s.maxEnergy === 3 && s.hand.length === 5 && s.drawPile.length === 19,
         JSON.stringify({ block: s.player.block, th: s.player.status.thorns, en: s.energy, hand: s.hand.length, draw: s.drawPile.length }));
       ok('HUD 显示 6 枚遗物图标', document.querySelectorAll('#runHud .run-relic').length === 6, document.querySelectorAll('#runHud .run-relic').length);
       b.setState({ hand: [{ uid: 'w1', id: 'zhanhun' }, { uid: 'w2', id: 'zhanhun' }], energy: 5, drawPile: [], discardPile: [] });
@@ -827,8 +828,8 @@ const HARNESS = `
       ok('第二回合：首回合额外能量不延续（3/3）· 每回合多抽 1（手牌 6 / 抽牌堆 13）',
         s.turn === 'player' && s.turnNo === 1 && s.energy === 3 && s.maxEnergy === 3 && s.hand.length === 6 && s.drawPile.length === 13,
         JSON.stringify({ turnNo: s.turnNo, en: s.energy, hand: s.hand.length, draw: s.drawPile.length }));
-      ok('余烬王冠护甲 2 挡首回合撕咬：玩家 78->66；棘心护符反弹 2：骨犬 60->58；新回合护甲清零、荆棘保留',
-        s.player.hp === 66 && s.enemy.hp === 58 && s.player.block === 0 && s.player.status.thorns === 2,
+      ok('开局护甲 3（王冠 2 + 被动 1）挡首回合撕咬：玩家 88->77；棘心护符反弹 2：骨犬 60->58；新回合护甲清零、荆棘保留',
+        s.player.hp === 77 && s.enemy.hp === 58 && s.player.block === 0 && s.player.status.thorns === 2,
         JSON.stringify({ php: s.player.hp, ehp: s.enemy.hp, block: s.player.block, th: s.player.status.thorns }));
       patchUnit('enemy', { hp: 1 });
       patchUnit('player', { hp: 60 });
@@ -836,7 +837,7 @@ const HARNESS = `
       await b.playCard(0);
       var gotRose = await waitFor(function () { return b.getRewards() && $('reward').classList.contains('show'); }, 4000);
       var runRose = b.getRun();
-      ok('血蔷薇：胜利休整合并回复 +12+4=+16（60→76/78）', gotRose && runRose.hp === 76 && $('rewardSub').textContent.indexOf('休整回复 +16') >= 0 && $('rewardSub').textContent.indexOf('76/78') >= 0,
+      ok('血蔷薇：胜利休整合并回复 +12+4+1(骑士)=+17（60→77/88）', gotRose && runRose.hp === 77 && $('rewardSub').textContent.indexOf('休整回复 +17') >= 0 && $('rewardSub').textContent.indexOf('77/88') >= 0,
         'hp=' + runRose.hp + ' sub=' + $('rewardSub').textContent);
 
       /* ---------- T14c 商店（v1.1 P2-6）：地图 → 买卡 / 买遗物 / 删牌 / 金币不足 ---------- */
@@ -909,8 +910,8 @@ const HARNESS = `
       ok('离开商店回到地图：第 2 层可达 2 个战斗节点（1.2 倍骨犬 72）', $('mapView').classList.contains('show') && b.getMap().reachable.length === 2 && !$('shop').classList.contains('show'));
       document.querySelector('#mapView .map-node[data-kind="battle"].avail').click(); await sleep(40);
       s = b.getState(); runSh = b.getRun();
-      ok('地图进第 2 层战斗：floor 2 / 狂乱骨犬 72/72 / 玩家 72 / 遗物 ' + boughtRelic + ' 入列 / 手牌 4 / 抽牌堆 20 / 金币 15 / 遗物 1 件',
-        runSh.floor === 2 && s.enemy.id === 'hound' && s.enemy.hp === 72 && s.player.hp === 72 && (boughtRelic !== 'thorn_heart' || s.player.status.thorns === 2) &&
+      ok('地图进第 2 层战斗：floor 2 / 狂乱骨犬 72/72 / 玩家 73 / 遗物 ' + boughtRelic + ' 入列 / 手牌 4 / 抽牌堆 20 / 金币 15 / 遗物 1 件',
+        runSh.floor === 2 && s.enemy.id === 'hound' && s.enemy.hp === 72 && s.player.hp === 73 && (boughtRelic !== 'thorn_heart' || s.player.status.thorns === 2) &&
         s.hand.length === 4 && s.drawPile.length === 20 && s.energy === 3 && runSh.gold === 15 && runSh.relics.join(',') === boughtRelic && runSh.deck.length === 24,
         JSON.stringify({ floor: runSh.floor, th: s.player.status.thorns, hand: s.hand.length, draw: s.drawPile.length, gold: runSh.gold, relics: runSh.relics }));
 
@@ -924,24 +925,24 @@ const HARNESS = `
       ok('篝火测试：进入战后奖励', gotCpReward);
       $('rewardSkip').click(); await sleep(30);
       document.querySelector('#mapView .map-node[data-kind="camp"].avail').click(); await sleep(30);
-      ok('地图选篝火：弹层显示 生命 52/78 · 牌组 24 张 · 休息 +20 · 继续按钮隐藏',
-        $('camp').classList.contains('show') && $('campSub').textContent.indexOf('52/78') >= 0 && $('campSub').textContent.indexOf('24 张') >= 0 &&
-        $('campRestDesc').textContent.indexOf('回复 20 点生命') >= 0 && $('campRestDesc').textContent.indexOf('52 → 72/78') >= 0 && $('campContinue').hidden === true,
+      ok('地图选篝火：弹层显示 生命 53/88 · 牌组 24 张 · 休息 22 · 继续按钮隐藏',
+        $('camp').classList.contains('show') && $('campSub').textContent.indexOf('53/88') >= 0 && $('campSub').textContent.indexOf('24 张') >= 0 &&
+        $('campRestDesc').textContent.indexOf('回复 22 点生命') >= 0 && $('campRestDesc').textContent.indexOf('53 → 75/88') >= 0 && $('campContinue').hidden === true,
         $('campSub').textContent + ' | ' + $('campRestDesc').textContent);
       $('campRest').click(); await sleep(20);
       var runC = b.getRun();
-      ok('篝火休息：52->72（+20）/ 两选项禁用 / 显示继续前进 / 提示已休息',
-        runC.hp === 72 && b.getRoute().camp.used === 'rest' && $('campRest').disabled === true && $('campUpgrade').disabled === true &&
-        $('campContinue').hidden === false && $('campMsg').textContent.indexOf('已休息') >= 0 && $('campMsg').textContent.indexOf('72/78') >= 0, $('campMsg').textContent);
+      ok('篝火休息：53->75（+22）/ 两选项禁用 / 显示继续前进 / 提示已休息',
+        runC.hp === 75 && b.getRoute().camp.used === 'rest' && $('campRest').disabled === true && $('campUpgrade').disabled === true &&
+        $('campContinue').hidden === false && $('campMsg').textContent.indexOf('已休息') >= 0 && $('campMsg').textContent.indexOf('75/88') >= 0, $('campMsg').textContent);
       await b.campRest();
-      ok('篝火休息不可重复（hp 仍 72）', b.getRun().hp === 72 && $('camp').classList.contains('show'));
+      ok('篝火休息不可重复（hp 仍 75）', b.getRun().hp === 75 && $('camp').classList.contains('show'));
       $('campContinue').click(); await sleep(40);
       ok('篝火继续前进回地图（第 1 层已通过，第 2 层 3 节点可达）',
         $('mapView').classList.contains('show') && b.getMap().reachable.length === 3 && b.getRun().floor === 1 && !$('camp').classList.contains('show'), 'reach=' + b.getMap().reachable.join(','));
       document.querySelector('#mapView .map-node[data-kind="elite"].avail').click(); await sleep(40); await clearEliteGift();
       s = b.getState(); runC = b.getRun();
-      ok('地图选精英：进入幽铠守卫 80/80 / 玩家 72/78 继承 / 未休整的精英无额外缩放',
-        runC.floor === 2 && s.enemy.id === 'guard' && s.enemy.hp === 80 && s.player.hp === 72 && s.player.maxHp === 78 && !$('camp').classList.contains('show'), 'hp=' + s.player.hp + ' floor=' + runC.floor + ' ehp=' + s.enemy.hp);
+      ok('地图选精英：进入幽铠守卫 80/80 / 玩家 75/88 继承 / 未休整的精英无额外缩放',
+        runC.floor === 2 && s.enemy.id === 'guard' && s.enemy.hp === 80 && s.player.hp === 75 && s.player.maxHp === 88 && !$('camp').classList.contains('show'), 'hp=' + s.player.hp + ' floor=' + runC.floor + ' ehp=' + s.enemy.hp);
 
       b.startRun(12345); await sleep(20);
       patchUnit('enemy', { hp: 5 });
@@ -986,8 +987,8 @@ const HARNESS = `
       b.clearSelect();
       await b.playCard(0);
       s = b.getState();
-      ok('打出升级斩魂：0 费不掉能量（仍 3）/ 幽铠守卫 80->74 / 荆棘反伤玩家 78->77',
-        s.energy === 3 && s.enemy.hp === 74 && s.player.hp === 77 && s.stats.dmgDealt === 6,
+      ok('打出升级斩魂：0 费不掉能量（仍 3）/ 幽铠守卫 80->74 / 荆棘反伤 1 被开局护甲挡下（玩家 88）',
+        s.energy === 3 && s.enemy.hp === 74 && s.player.hp === 88 && s.stats.dmgDealt === 6,
         JSON.stringify({ en: s.energy, ehp: s.enemy.hp, php: s.player.hp }));
       b.openDeck(); await sleep(20);
       ok('牌组一览显示 已升级 1 与金色卡框 .deck-card.upgraded（斩魂+）',
@@ -1053,8 +1054,8 @@ const HARNESS = `
       optDrink.click(); await sleep(20);
       s = b.getState();
       var runEv = b.getRun();
-      ok('幽泉·掬水饮下：回复 15 生命 52→67 · 金币 35 / 牌组 24 / 遗物 0 不变 · 选项禁用且继续按钮出现',
-        runEv.hp === 67 && runEv.gold === 35 && runEv.deck.length === 24 && runEv.relics.length === 0 &&
+      ok('幽泉·掬水饮下：回复 15 生命 53→68 · 金币 35 / 牌组 24 / 遗物 0 不变 · 选项禁用且继续按钮出现',
+        runEv.hp === 68 && runEv.gold === 35 && runEv.deck.length === 24 && runEv.relics.length === 0 &&
         b.getEvent().done === true && $('eventMsg').textContent.indexOf('15') >= 0 &&
         $('eventContinue').hidden === false &&
         Array.prototype.every.call(document.querySelectorAll('#eventOpts .event-opt'), function (x) { return x.disabled; }),
@@ -1062,7 +1063,7 @@ const HARNESS = `
       $('eventContinue').click(); await sleep(40);
       ok('奇遇「继续前进」→ 回地图：奇遇节点已通过，第 2 层可达 战斗 / 精英 · 弹层与 eventState 清空',
         !$('event').classList.contains('show') && b.getEvent() === null && $('mapView').classList.contains('show') &&
-        b.getRun().floor === 1 && b.getRun().mapPath.join(',') === 'r0c1,r1c2' && b.getRun().hp === 67 &&
+        b.getRun().floor === 1 && b.getRun().mapPath.join(',') === 'r0c1,r1c2' && b.getRun().hp === 68 &&
         b.getMap().reachable.indexOf('r2c2') >= 0 && b.getMap().reachable.indexOf('r2c1') >= 0,
         JSON.stringify({ floor: b.getRun().floor, path: b.getRun().mapPath.join(','), hp: b.getRun().hp, reach: b.getMap().reachable.join(',') }));
 
@@ -1077,8 +1078,8 @@ const HARNESS = `
       document.querySelector('#mapView .map-node[data-kind="event"].avail').click(); await sleep(30);
       document.querySelector('#eventOpts .event-opt[data-opt="leave"]').click(); await sleep(20);
       var runLeave = b.getRun();
-      ok('奇遇选择「离开」：生命 52 / 金币 35 / 牌组 24 / 遗物 0 全部不变，提示已离开且可继续',
-        b.getEvent().done === true && runLeave.hp === 52 && runLeave.gold === 35 && runLeave.deck.length === 24 && runLeave.relics.length === 0 &&
+      ok('奇遇选择「离开」：生命 53 / 金币 35 / 牌组 24 / 遗物 0 全部不变，提示已离开且可继续',
+        b.getEvent().done === true && runLeave.hp === 53 && runLeave.gold === 35 && runLeave.deck.length === 24 && runLeave.relics.length === 0 &&
         $('eventMsg').textContent.indexOf('离开') >= 0 && $('eventContinue').hidden === false, $('eventMsg').textContent);
       $('eventContinue').click(); await sleep(40);
       ok('离开奇遇后回到地图（未直接开战），事件节点已通过', $('mapView').classList.contains('show') && b.getRun().floor === 1 && b.getRun().mapPath.join(',') === 'r0c1,r1c2' && !$('event').classList.contains('show'));
@@ -1086,22 +1087,22 @@ const HARNESS = `
       /* ---------- T14g v1.3 局内存档（localStorage['cb.save.v1'] schemaVersion 2） ---------- */
       var sv1 = null;
       try { sv1 = JSON.parse(localStorage.getItem('cb.save.v1')); } catch (e) {}
-      ok('事件通过回地图自动存档：schemaVersion 2 / floor 1 / mapPos r1c2 / 生命 52 / 金币 35 / 牌组 24 / seed 12345 / 保底 1 瓶药水 / anim full',
-        b.hasSave() === true && !!sv1 && sv1.schemaVersion === 2 && sv1.run.floor === 1 && sv1.run.hp === 52 && sv1.run.maxHp === 78 &&
+      ok('事件通过回地图自动存档：schemaVersion 2 / floor 1 / mapPos r1c2 / 生命 53 / 金币 35 / 牌组 24 / seed 12345 / 保底 1 瓶药水 / anim full',
+        b.hasSave() === true && !!sv1 && sv1.schemaVersion === 2 && sv1.run.floor === 1 && sv1.run.hp === 53 && sv1.run.maxHp === 88 &&
         sv1.run.gold === 35 && sv1.run.deck.length === 24 && sv1.run.relics.length === 0 && sv1.run.seed === 12345 &&
         sv1.run.mapPos === 'r1c2' && sv1.run.mapPath.join(',') === 'r0c1,r1c2' && Array.isArray(sv1.run.potions) && sv1.run.potions.length === 1 &&
         sv1.settings.preset === 'A' && sv1.settings.anim === 'full' && typeof sv1.savedAt === 'number' && sv1.records && sv1.records.version === 1,
         JSON.stringify(sv1 && { f: sv1.run.floor, hp: sv1.run.hp, g: sv1.run.gold, deck: sv1.run.deck.length, mapPos: sv1.run.mapPos, anim: sv1.settings.anim }));
-      ok('openSavePrompt 渲染续局弹层：第 2 / 7 层 · 奇遇 · 生命 52/78 · 金币 35 · 牌组 24 张 · 遗物 0 件 · 药水 1 瓶',
+      ok('openSavePrompt 渲染续局弹层：第 2 / 7 层 · 奇遇 · 生命 53/88 · 金币 35 · 牌组 24 张 · 遗物 0 件 · 药水 1 瓶',
         b.openSavePrompt() === true && $('savePrompt').classList.contains('show') && $('saveInfo').textContent.indexOf('第 2 / 7 层') >= 0 &&
-        $('saveInfo').textContent.indexOf('奇遇') >= 0 && $('saveInfo').textContent.indexOf('52/78') >= 0 && $('saveInfo').textContent.indexOf('35') >= 0 &&
+        $('saveInfo').textContent.indexOf('奇遇') >= 0 && $('saveInfo').textContent.indexOf('53/88') >= 0 && $('saveInfo').textContent.indexOf('35') >= 0 &&
         $('saveInfo').textContent.indexOf('牌组 24 张') >= 0 && $('saveInfo').textContent.indexOf('遗物 0 件') >= 0 && $('saveInfo').textContent.indexOf('药水 1') >= 0,
         $('saveInfo').textContent);
       patchUnit('player', { hp: 10 });
       $('saveContinue').click(); await sleep(50);
       s = b.getState();
-      ok('点击「继续征程」：弹层关闭并从存档恢复到地图（已完成事件节点→回地图；生命 52/78 · floor 1 · 金币 35 · 牌组 24）',
-        !$('savePrompt').classList.contains('show') && $('mapView').classList.contains('show') && b.getRun().hp === 52 && b.getRun().maxHp === 78 &&
+      ok('点击「继续征程」：弹层关闭并从存档恢复到地图（已完成事件节点→回地图；生命 53/88 · floor 1 · 金币 35 · 牌组 24）',
+        !$('savePrompt').classList.contains('show') && $('mapView').classList.contains('show') && b.getRun().hp === 53 && b.getRun().maxHp === 88 &&
         b.getRun().floor === 1 && b.getRun().gold === 35 && b.getRun().deck.length === 24 && b.getRun().mapPos === 'r1c2' && b.hasSave() === true,
         JSON.stringify({ hp: b.getRun().hp, floor: b.getRun().floor, mapOpen: b.getMap().mapOpen }));
       b.openSavePrompt(); await sleep(10);
@@ -1191,15 +1192,15 @@ const HARNESS = `
       patchUnit('player', { hp: 40 });
       b.usePotion(0); await sleep(30);
       s = b.getState();
-      ok('点击治疗药剂：玩家 40->60（+20）/ 药水栏剩 1 瓶 / 战斗内不写回 Run.hp（保持开战快照 78，v3.2.1 BUG-04）',
-        s.player.hp === 60 && b.getRun().hp === 78 && b.getRun().potions.join(',') === 'swift_tonic', 'hp=' + s.player.hp + ' runHp=' + b.getRun().hp + ' potions=' + b.getRun().potions.join(','));
+      ok('点击治疗药剂：玩家 40->60（+20）/ 药水栏剩 1 瓶 / 战斗内不写回 Run.hp（保持开战快照 88，v3.2.1 BUG-04）',
+        s.player.hp === 60 && b.getRun().hp === 88 && b.getRun().potions.join(',') === 'swift_tonic', 'hp=' + s.player.hp + ' runHp=' + b.getRun().hp + ' potions=' + b.getRun().potions.join(','));
       b.usePotion(0); await sleep(30);
       s = b.getState();
       ok('点击迅捷药剂：能量 3->5（+2）/ 药水栏清空，出现 3 个空位', s.energy === 5 && b.getRun().potions.length === 0 && document.querySelectorAll('#runHud .run-potion.empty').length === 3, 'energy=' + s.energy);
       b.addPotion('iron_skin'); await sleep(10);
       document.querySelector('#runHud .run-potion[data-potion-idx="0"]').click(); await sleep(30);
       s = b.getState();
-      ok('点击 HUD 铁肤药剂：玩家护甲 +10 / 药水栏清空', s.player.block === 10 && b.getRun().potions.length === 0, 'block=' + s.player.block);
+      ok('点击 HUD 铁肤药剂：玩家护甲 +10（叠加开局护甲 1 共 11）/ 药水栏清空', s.player.block === 11 && b.getRun().potions.length === 0, 'block=' + s.player.block);
       ok('空药水栏使用返回 invalid', b.usePotion(0).ok === false);
       b.addPotion('fire_flask'); await sleep(10);
       patchUnit('enemy', { hp: 5 });
@@ -1218,7 +1219,7 @@ const HARNESS = `
       document.querySelector('#mapView .map-node[data-kind="event"].avail').click(); await sleep(30);
       document.querySelector('#eventOpts .event-opt[data-opt="leave"]').click(); await sleep(20);
       $('eventContinue').click(); await sleep(40);
-      ok('路径到第 2 层精英前：金币 35 / 遗物 0 / 生命 78', b.getRun().gold === 35 && b.getRun().relics.length === 0 && b.getRun().hp === 78,
+      ok('路径到第 2 层精英前：金币 35 / 遗物 0 / 生命 88', b.getRun().gold === 35 && b.getRun().relics.length === 0 && b.getRun().hp === 88,
         JSON.stringify({ gold: b.getRun().gold, relics: b.getRun().relics, hp: b.getRun().hp }));
       document.querySelector('#mapView .map-node[data-kind="elite"].avail').click(); await sleep(40); await clearEliteGift();
       s = b.getState();
@@ -1240,13 +1241,13 @@ const HARNESS = `
         Array.prototype.map.call(document.querySelectorAll('#bossRelicOpts .boss-relic-opt'), function (x) { return x.dataset.relicId; }).join(','));
       document.querySelector('#bossRelicOpts .boss-relic-opt[data-relic-id="ashen_heart"]').click(); await sleep(40);
       s = b.getState();
-      ok('点选灰烬之心：弹层关闭、遗物入列、奖励页打开（生命 40 休整 +12→52；金币 95）',
+      ok('点选灰烬之心：弹层关闭、遗物入列、奖励页打开（生命 40 休整 +13→53；金币 95）',
         !$('bossRelic').classList.contains('show') && $('reward').classList.contains('show') &&
-        b.getRun().relics.join(',') === 'ashen_heart' && b.getRun().hp === 52 && b.getRun().gold === 95 && b.getPendingBossRelics() === null,
+        b.getRun().relics.join(',') === 'ashen_heart' && b.getRun().hp === 53 && b.getRun().gold === 95 && b.getPendingBossRelics() === null,
         JSON.stringify({ relics: b.getRun().relics, hp: b.getRun().hp, gold: b.getRun().gold }));
-      ok('奖励页展示首领遗物：首领遗物 / 灰烬之心 / 前 2 回合额外获得 1 点能量；副标题 休整回复 +12（52/78）',
+      ok('奖励页展示首领遗物：首领遗物 / 灰烬之心 / 前 10 回合额外获得 1 点能量；副标题 休整回复 +13（53/88）',
         $('rewardExtra').textContent.indexOf('首领遗物') >= 0 && $('rewardExtra').textContent.indexOf('灰烬之心') >= 0 &&
-        $('rewardExtra').textContent.indexOf('前 2 回合额外获得 1 点能量') >= 0 && $('rewardSub').textContent.indexOf('休整回复 +12') >= 0 && $('rewardSub').textContent.indexOf('52/78') >= 0,
+        $('rewardExtra').textContent.indexOf('前 2 回合额外获得 1 点能量') >= 0 && $('rewardSub').textContent.indexOf('休整回复 +13') >= 0 && $('rewardSub').textContent.indexOf('53/88') >= 0,
         $('rewardExtra').textContent + ' | ' + $('rewardSub').textContent);
       ok('HUD 显示首领遗物图标（.run-relic.boss[data-relic="ashen_heart"]）',
         !!document.querySelector('#runHud .run-relic.boss[data-relic="ashen_heart"]') && document.querySelector('#runHud .run-relic.boss').textContent === '🖤');
@@ -1256,8 +1257,8 @@ const HARNESS = `
       $('eventContinue').click(); await sleep(40);
       document.querySelector('#mapView .map-node[data-kind="battle"].avail').click(); await sleep(40);
       s = b.getState();
-      ok('灰烬之心钩子：第 4 层战斗开局自损 4 生命 52->48 / 能量 4（3+1）/ 手牌 4 / 抽牌堆 20',
-        s.player.hp === 48 && s.energy === 4 && s.maxEnergy === 3 && s.hand.length === 4 && s.drawPile.length === 20 && b.getRun().hp === 48 &&
+      ok('灰烬之心钩子：第 4 层战斗开局自损 4 生命 53->49 / 能量 4（3+1）/ 手牌 4 / 抽牌堆 20',
+        s.player.hp === 49 && s.energy === 4 && s.maxEnergy === 3 && s.hand.length === 4 && s.drawPile.length === 20 && b.getRun().hp === 49 &&
         s.enemy.hp === 87,
         JSON.stringify({ hp: s.player.hp, energy: s.energy, hand: s.hand.length, draw: s.drawPile.length, ehp: s.enemy.hp }));
       await b.endTurn(); await sleep(20);
@@ -1271,8 +1272,8 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'bc1', id: 'zhanhun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       var gotBcReward = await waitFor(function () { return b.getRewards() && $('reward').classList.contains('show'); }, 4000);
-      ok('血契圣杯：战斗胜利后正常休整回复（生命 40→52/78）；新效果为开局 3 力量 + 篝火回复减半',
-        gotBcReward && b.getRun().hp === 52 && $('rewardSub').textContent.indexOf('休整回复 +12') >= 0 &&
+      ok('血契圣杯：战斗胜利后正常休整回复（生命 40→53/88）；新效果为开局 3 力量 + 篝火回复减半',
+        gotBcReward && b.getRun().hp === 53 && $('rewardSub').textContent.indexOf('休整回复 +13') >= 0 &&
         window.BattleRules.BOSS_RELICS.blood_chalice.startStrength === 3 && window.BattleRules.BOSS_RELICS.blood_chalice.campHealMult === 0.5,
         'hp=' + b.getRun().hp + ' sub=' + $('rewardSub').textContent);
       b.startRun(12345); await sleep(20);
@@ -1352,8 +1353,8 @@ const HARNESS = `
       ok('跳过引导：关闭弹层、标记已读、地图仍打开', b.getTutorial().open === false && b.getTutorial().seen === true && !$('tutorial').classList.contains('show') && $('mapView').classList.contains('show'));
       document.querySelector('#mapView .map-node.avail').click(); await sleep(50);
       s = b.getState();
-      ok('灰烬法师开局：80/80 生命 / 玩家名灰烬法师 / 牌组 24 张（含狱火烙印）',
-        b.getRun().charId === 'pyromancer' && s.player.maxHp === 80 && s.player.hp === 80 && s.player.name.indexOf('灰烬法师') >= 0 &&
+      ok('灰烬法师开局：84/84 生命 / 玩家名灰烬法师 / 牌组 24 张（含狱火烙印）',
+        b.getRun().charId === 'pyromancer' && s.player.maxHp === 84 && s.player.hp === 84 && s.player.name.indexOf('灰烬法师') >= 0 &&
         b.getRun().deck.length === 24 && b.getRun().deck.some(function (d) { return d.id === 'yuhuo'; }),
         JSON.stringify({ hp: s.player.hp, name: s.player.name, deck: b.getRun().deck.length }));
       patchUnit('enemy', { hp: 40, status: { strength: 0, vulnerable: 0, weak: 0, burn: 5, thorns: 0, charge: 0 } });
@@ -1407,14 +1408,14 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'r3', id: 'tieyi' }], energy: 3, drawPile: [{ uid: 'd2', id: 'zhanhun' }], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('铁誓：护甲 6 / 能量 2 / 抽 1 手牌 1', s.player.block === 6 && s.energy === 2 && s.hand.length === 1 && s.hand[0].id === 'zhanhun',
+      ok('铁誓：护甲 7（6 + 骑士被动 1）/ 能量 2 / 抽 1 手牌 1', s.player.block === 7 && s.energy === 2 && s.hand.length === 1 && s.hand[0].id === 'zhanhun',
         JSON.stringify({ block: s.player.block, en: s.energy, hand: s.hand.length }));
       // 余火壁垒：护甲 4 + 灼烧 3
       b.startRun(12345); await sleep(20);
       b.setState({ hand: [{ uid: 'r4', id: 'huobi' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('余火壁垒：护甲 3 / 敌灼烧 3 / 能量 2', s.player.block === 3 && s.enemy.status.burn === 3 && s.energy === 2,
+      ok('余火壁垒：护甲 4（3 + 骑士被动 1）/ 敌灼烧 3 / 能量 2', s.player.block === 4 && s.enemy.status.burn === 3 && s.energy === 2,
         JSON.stringify({ block: s.player.block, burn: s.enemy.status.burn, en: s.energy }));
       // 棘刃：伤害 5 + 自身荆棘 1
       b.startRun(12345); await sleep(20);
@@ -1457,15 +1458,15 @@ const HARNESS = `
       b.setState({ hand: [{ uid: 'r9', id: 'jingwang' }], energy: 3, drawPile: [{ uid: 'd3', id: 'zhanhun' }], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('荆棘王庭：护甲 8 / 荆棘 3 / 抽 1 手牌 1 / 能量 1',
-        s.player.block === 8 && s.player.status.thorns === 3 && s.hand.length === 1 && s.hand[0].id === 'zhanhun' && s.energy === 1,
+      ok('荆棘王庭：护甲 9（8 + 骑士被动 1）/ 荆棘 3 / 抽 1 手牌 1 / 能量 1',
+        s.player.block === 9 && s.player.status.thorns === 3 && s.hand.length === 1 && s.hand[0].id === 'zhanhun' && s.energy === 1,
         JSON.stringify({ block: s.player.block, thorns: s.player.status.thorns, hand: s.hand.length, en: s.energy }));
       // 蓄能壁垒：护甲 3 + 蓄力 1
       b.startRun(12345); await sleep(20);
       b.setState({ hand: [{ uid: 'r10', id: 'chudun' }], energy: 3, drawPile: [], discardPile: [] });
       await b.playCard(0);
       s = b.getState();
-      ok('蓄能壁垒：护甲 3 / 蓄力 1 / 能量 2', s.player.block === 3 && s.player.status.charge === 1 && s.energy === 2,
+      ok('蓄能壁垒：护甲 4（3 + 骑士被动 1）/ 蓄力 1 / 能量 2', s.player.block === 4 && s.player.status.charge === 1 && s.energy === 2,
         JSON.stringify({ block: s.player.block, charge: s.player.status.charge, en: s.energy }));
       // 9 张新卡卡面都能渲染中文描述且含各自关键词
       b.setState({
@@ -1593,7 +1594,7 @@ const HARNESS = `
       var histSaved = null;
       try { histSaved = JSON.parse(localStorage.getItem('cb.history.v1')); } catch (e) {}
       ok('历史与成就写入 localStorage（cb.history.v1 / cb.ach.v1 清洗后结构）', !!histSaved && histSaved.list.length === 1 && histSaved.list[0].seed === 12346 && !!localStorage.getItem('cb.ach.v1'), String(localStorage.getItem('cb.history.v1')).slice(0, 120));
-      $('restart').click(); await sleep(30);
+      $('resultHome').click(); await sleep(30);
       $('titleHistory').click(); await sleep(20);
       ok('历史对局弹层：展示最近 1 局（败北 / 骸骨使徒 / 种子 12346 / 分享码 CB1.9iy.b0）',
         $('historyView').classList.contains('show') && document.querySelectorAll('#historyList .history-item').length === 1 && $('historyList').textContent.indexOf('败北') >= 0 &&
@@ -1751,7 +1752,7 @@ function main() {
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
       '--user-data-dir=' + profile, '--window-size=1600,1000',
       '--virtual-time-budget=' + BUDGET_MS, '--dump-dom', fileUrl
-    ], { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, timeout: 120000 });
+    ], { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, timeout: 240000 });
     out = r.stdout || '';
     if (!out && r.stderr) console.error(r.stderr.slice(0, 800));
   } finally {

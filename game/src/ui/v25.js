@@ -626,12 +626,18 @@
   }
 
   /* ---------- 收藏馆渲染 ---------- */
+  function collectIconSvg(series, id) {
+    var art = root.V32IconArt;
+    return (art && typeof art.collect === 'function') ? art.collect(series, id) : '';
+  }
   function previewHTML(series, it, locked) {
     if (series === 'back') {
-      return '<span class="v25-back" data-skin="' + it.id + '" aria-hidden="true"><span class="v25-back-emblem">' + it.glyph + '</span></span>';
+      var bIcon = collectIconSvg('back', it.id);
+      return '<span class="v25-back" data-skin="' + it.id + '" aria-hidden="true"><span class="v25-back-emblem' + (bIcon ? ' v32-art-icon' : '') + '">' + (bIcon || it.glyph) + '</span></span>';
     }
     if (series === 'badge') {
-      return '<span class="v25-badge-medal" aria-hidden="true">' + it.glyph + '</span>';
+      var mIcon = collectIconSvg('badge', it.id);
+      return '<span class="v25-badge-medal' + (mIcon ? ' v32-art-icon' : '') + '" aria-hidden="true">' + (mIcon || it.glyph) + '</span>';
     }
     if (series === 'title') {
       var tk = it.id.replace(/^title_/, '');
@@ -1200,6 +1206,7 @@
         var desc = tr(it.sourceZh, it.sourceEn);
         out.push({
           glyph: it.glyph,
+          svg: collectIconSvg(s, it.id),
           title: tr(it.name, it.nameEn),
           sub: (un ? tr('已解锁', 'Unlocked') : tr('未解锁', 'Locked')) + ' · ' + (un ? tr('来源：', 'Source: ') : tr('解锁条件：', 'Unlock: ')) + desc
         });

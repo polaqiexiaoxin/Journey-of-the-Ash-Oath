@@ -575,9 +575,9 @@
     img: 'assets/story/prologue_wanderer.webp',
     status: { zh: '3.0-alpha 正式实装 · 当前仅预告', en: 'Coming in 3.0-alpha · teaser only' },
     mechanics: [
-      { glyph: '✦', zh: '灼痕标记：攻击为敌人烙下灼痕，层数在敌方回合结束时结算。', en: 'Scorch Marks: attacks brand enemies; stacks detonate at end of the enemy turn.' },
+      { glyph: '✦', zh: '灼痕标记：攻击为敌人烙下灼痕，层数在敌人行动前结算。', en: 'Scorch Marks: attacks brand enemies; stacks detonate before the enemy acts.' },
       { glyph: '◈', zh: '余烬护盾：消耗灼痕层数转化为护盾，守住下一轮攻势。', en: 'Ember Ward: consume Scorch stacks to gain Block before the next assault.' },
-      { glyph: '☄', zh: '回合末引爆：蓄力后引燃全部灼痕，换取决胜一击。', en: 'End-turn Detonation: build up and ignite every mark for a finishing blow.' }
+      { glyph: '☄', zh: '行动前引爆：蓄力后引燃全部灼痕，换取决胜一击。', en: 'Pre-action Detonation: build up and ignite every mark for a finishing blow.' }
     ]
   };
   function buildCharBody(mode) {

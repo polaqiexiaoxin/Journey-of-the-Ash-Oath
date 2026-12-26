@@ -37,7 +37,7 @@
     '最高单次': 'Best Hit', '最佳纪录': 'Best Records', '最少通关': 'Fewest Turns', '造成伤害': 'Damage', '新纪录': 'New Record',
     '胜 / 负': 'W / L', '胜  利': 'VICTORY', '败  北': 'DEFEAT', '胜': 'Win', '负': 'Loss', '战斗胜利': 'Victory', '胜利': 'Victory', '败北': 'Defeat',
     '回合数': 'Turns', '· 牌组': ' · Deck', '张': ' cards', '件': ' relics', '瓶': ' potions',
-    '能量': 'Energy', '护甲': 'Block', '攻击': 'Attack', '技能': 'Skill', '力量': 'Strength', '易伤': 'Vulnerable', '虚弱': 'Weak', '灼烧': 'Burn',
+    '能量': 'Energy', '护甲': 'Block', '声音': 'Sound', '攻击': 'Attack', '技能': 'Skill', '力量': 'Strength', '易伤': 'Vulnerable', '虚弱': 'Weak', '灼烧': 'Burn',
     '荆棘': 'Thorns', '蓄力': 'Charge', '狂怒': 'Enrage', '消耗': 'Exhaust', '施加': 'Apply', '吸取': 'Drain',
     '抽牌堆': 'Draw', '弃牌堆': 'Discard', '预计伤害': 'Expected DMG', '敌方意图': 'Enemy Intent', '点击敌人打出': 'Click enemy to play',
     '点击舞台打出': 'Click stage to play', '选择一张卡牌加入牌组': 'Choose a card to add to your deck', '选择一张牌升级：非 0 费牌费用 -1，0 费牌强化数值；已升级的牌不可再选': 'Choose a card to upgrade: cost -1 for non-0 cost cards, 0-cost cards get stronger values; upgraded cards cannot be chosen again',
@@ -65,11 +65,11 @@
     '设置（右上齿轮）可调三条音量、静音与动画强度；祝你在三幕征程的尽头击败无昼之王！': 'The gear in the top-right adjusts the three volume sliders, mute, and animation; good luck defeating the Sunless King at the end of the three acts!',
     '欢迎来到烬誓之旅！': 'Welcome to Ember Oath!',
     '余烬为火，誓约为刃。': 'Embers are fire; oaths are blades.', '伤害计算': 'Damage Math', '回合与出牌': 'Turns & Playing Cards',
-    '音量与动画强度即时生效，并复用存档里的 settings 字段持久化': 'Volume and animation apply immediately and persist in the save settings field',
-    '与右上角声音按钮同步': 'Synced with the sound button at top-right', '全开：完整演出、环境灰烬、粒子与屏震': 'Full: complete effects, ambient embers, particles, screen shake',
+    '更改会自动保存并立即生效': 'Changes are saved automatically and take effect immediately',
+    '全开：完整演出、环境灰烬、粒子与屏震': 'Full: complete effects, ambient embers, particles, screen shake',
     '精简：关闭环境动效，粒子与屏震减半，保留出牌与受击基础演出': 'Lite: no ambient effects, half particles and shake, keeps core play/hit effects',
     '关闭：无动画、无粒子、无屏震、无入场标题卡': 'Off: no animation, particles, shake, or intro card', '全开：完整演出；精简：关闭环境动效并减半粒子与屏震；关闭：无动画': 'Full: complete effects; Lite: no ambient effects, half particles/shake; Off: none',
-    '切换界面语言，即时生效并写入存档 settings.lang': 'Switch UI language; applies immediately and saves to settings.lang',
+    '切换后界面文字立即生效，下次启动仍会保留': 'Switches the interface language immediately and remembers it next launch',
     '蓝橙高对比配色，攻击 / 防御 / 减益状态同时保留文字与图标区分': 'Blue-orange high-contrast palette; attack / defense / debuff states keep text and icon labels',
     '整体缩放界面元素，触屏小屏设备可放大操作区': 'Scale all UI elements; enlarge controls on small touchscreens',
     '颜色友好配色': 'Colorblind Palette', '屏幕暗角': 'Vignette',
@@ -139,13 +139,14 @@
     '破夜之刃 替换 1 张 斩魂': 'Nightbreaker Blade replaces 1 Soulcut', '逆潮步 替换 1 张 黑曜壁垒': 'Countertide Step replaces 1 Obsidian Wall',
     /* ---- 角色 ---- */
     '烬誓骑士': 'Ember Knight', '灰烬法师': 'Ash Mage', '骸骨使徒': 'Bone Apostle', '烬誓骑士·伊瑟兰': 'Ember Knight · Iselan', '灰烬法师·薇拉': 'Ash Mage · Vera', '骸骨使徒·莫恩': 'Bone Apostle · Morn',
-    '均衡：标准 24 张初始牌组，无额外被动': 'Balanced: standard 24-card starter deck, no extra passive',
-    '灼烧流：初始牌组偏灼烧；敌人回合结束时每层灼烧额外 +1 伤害': 'Burn build: starter deck leans Burn; each Burn stack deals +1 extra damage at enemy turn end',
+    '均衡：标准 24 张初始牌组；每场战斗开始获得 1 点护甲，战斗胜利后额外回复 1 点生命（v3.4 模拟调平）': 'Balanced: standard 24-card starter deck; gain 1 Block at the start of each battle and restore 1 extra HP after victory',
+    '灼烧流：初始牌组偏灼烧；每场战斗开始对当前目标施加 2 层灼烧，灼烧结算额外 +1 伤害': 'Burn build: starter deck leans Burn; apply 2 Burn to the current target at battle start, and each Burn stack deals +1 extra damage',
     '荆棘吸血流：精简吸血与荆棘牌组（24 张）；每场战斗开始获得 1 层荆棘': 'Thorns & Drain build: compact drain/thorns deck (24 cards); start each battle with 1 Thorns',
     '烬誓骑士 · 伊瑟兰 —— 七层分支征程，直抵骸骨魔王': 'Ember Knight · Iselan — a seven-floor branching journey to the Bone Lord',
     '暗黑哥特 · 回合制卡牌': 'Dark Gothic · Turn-Based Card Battler', '卡牌战斗 · 烬誓骑士的征程': 'Card Battle · Ember Knight\'s Journey',
     /* ---- v2.1 主菜单重构新增短标签 ---- */
     '烬誓之旅': 'EMBER OATH', '均衡': 'Balanced', '标准牌组': 'Standard Deck', '灼烧流': 'Burn Build', '灼烧 +1': 'Burn +1',
+    '开局护甲 +1': 'Start Block +1', '胜利回复 +1': 'Victory Heal +1', '开场灼烧 2': 'Opening Burn 2',
     '荆棘吸血': 'Thorns & Drain', '开局荆棘 +1': 'Thorns +1 at start', '启程配置': 'Loadout', '可挑战': 'Available',
     '灰烬法师 · 薇拉 —— 七层分支征程，直抵骸骨魔王': 'Ash Mage · Vera — a seven-floor branching journey to the Bone Lord',
     '骸骨使徒 · 莫恩 —— 七层分支征程，直抵骸骨魔王': 'Bone Apostle · Morn — a seven-floor branching journey to the Bone Lord',
@@ -270,7 +271,7 @@
     '未知事件：以血换牌、赌运气、白得遗物或泉水疗伤': 'Unknown event: trade blood for cards, gamble, find a relic, or heal at a spring',
     '本幕首领：击败后完成征程': 'Act Boss: defeat to clear this act', '幕间休整': 'Intermission', '选择一张卡牌加入牌组': 'Choose a card to add to your deck',
     '· 胜利奖励': ' · Victory Reward', '· 当前金币': ' · Current Gold', '免费休息': 'Free Rest', '免费锻造': 'Free Forge', '已休息': 'Rested', '已锻造': 'Forged',
-    '生命已满，休息只解除疲惫。': 'HP is full; resting only eases fatigue.', '已休息，回复 ': 'Rested, healed ', '生命': 'HP', '继续前进': 'Continue',
+    '生命已满，休息只解除疲惫。': 'HP is full; resting only eases fatigue.', '生命已满，泉水清冽如常（': 'HP is already full; the spring water stays cool and clear (', '生命已满，药水未产生回复（': 'HP is full; the potion restores nothing (', '生命已满（': 'HP is full (', '你的生命已满。': 'Your HP is already full.', '已休息，回复 ': 'Rested, healed ', '生命': 'HP', '继续前进': 'Continue',
     '选择一件首领遗物（强力但带代价）': 'Choose one boss relic (powerful but costly)', '精英的宝物箱开启——选择一件首领遗物（强力但带代价）': 'The elite\'s chest opens — choose one boss relic (powerful but costly)',
     '战利品': 'Loot', '金币：商店购买用': 'Gold: used in shops', '胜利！': 'Victory!', '败北……': 'Defeat...', '胜利': 'Victory', '败北': 'Defeat',
     '战斗胜利！选择一张卡牌加入牌组': 'Victory! Choose a card to add to your deck', '战斗胜利！': 'Victory! ',
@@ -366,7 +367,7 @@
     '统计图表数据表': 'Statistics Data Tables', '统计图表数据表替代视图': 'Statistics data table alternative', '暂无可展示的统计数据': 'No statistics available yet',
     '概览': 'Overview', '角色 × 进阶': 'Character × Ascension', '分布': 'Distribution', '最近对局': 'Recent Runs',
     '已解锁': 'Unlocked', '锁定': 'Locked', '该主题尚未解锁': 'This theme is locked',
-    '手牌 / 面板 / tooltip 不溢出，超小屏自动封顶 110%': 'Cards / panels / tooltips stay contained; capped at 110% on tiny screens',
+    '调整界面文字大小，卡牌与提示文字同步缩放': 'Adjust text size across cards and tooltips',
     '点击按键后按下新键位；冲突会提示并保持原绑定': 'Click a key then press a new one; conflicts are reported and keep the old binding',
     '请按下新键位（Esc 取消）': 'Press a new key (Esc to cancel)', '已取消键位修改': 'Key rebind cancelled',
     '键位冲突：': 'Key conflict: ', ' 已被「': ' is used by "', '」占用': '"', '该按键不可绑定': 'This key cannot be bound',
@@ -403,6 +404,7 @@
     var pre = s
       .replace(/第\s*(\d+)\s*\/\s*(\d+)\s*幕/g, 'Act $1 / $2')
       .replace(/第\s*(\d+)\s*\/\s*(\d+)\s*层/g, 'Floor $1 / $2')
+      .replace(/第\s*(\d+)\s*回合/g, 'Turn $1')
       .replace(/第\s*(\d+)\s*层/g, 'Floor $1')
       .replace(/第\s*(\d+)\s*\/\s*(\d+)/g, 'Floor $1 / $2')
       .replace(/共\s*(\d+)/g, 'Total $1')

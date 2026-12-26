@@ -278,14 +278,18 @@ async function resetPage(cdp, w, h) {
       var pageRows = document.querySelectorAll('#codexGrid [data-v27-key^="emberpage:"]');
       if (shortRow) shortRow.click();
       var d = document.getElementById('v30Detail');
-      return { rows: rows.length, pageRows: pageRows.length, shortExists: !!shortRow, show: !!(d && d.classList.contains('show')),
-        detail: d ? d.textContent : '', pages: window.V31Story.pageCount() };
+      var previewOnly = !(d && d.classList.contains('show'));
+      var openBtn = document.getElementById('v31CodexOpenBtn');
+      if (openBtn) openBtn.click();
+      var d2 = document.getElementById('v30Detail');
+      return { rows: rows.length, pageRows: pageRows.length, shortExists: !!shortRow, previewOnly: previewOnly, show: !!(d2 && d2.classList.contains('show')),
+        detail: d2 ? d2.textContent : '', pages: window.V31Story.pageCount() };
     })()`);
     await sleep(120);
-    ok('FIX-C3 集齐 3 张残页后图鉴解锁可点击短篇《钟楼下的约定》（含奥瑞克）',
-      codex3.pages === 3 && codex3.rows === 19 && codex3.pageRows === 3 && codex3.shortExists && codex3.show &&
+    ok('FIX-C3 集齐 3 张残页后图鉴解锁短篇《钟楼下的约定》（含奥瑞克；单击仅预览，点黄色按钮才开详情）',
+      codex3.pages === 3 && codex3.rows === 19 && codex3.pageRows === 3 && codex3.shortExists && codex3.previewOnly && codex3.show &&
       codex3.detail.indexOf('余烬短篇') >= 0 && codex3.detail.indexOf('奥瑞克') >= 0,
-      JSON.stringify({ pages: codex3.pages, rows: codex3.rows, pageRows: codex3.pageRows, show: codex3.show, detail: codex3.detail.slice(0, 60) }));
+      JSON.stringify({ pages: codex3.pages, rows: codex3.rows, pageRows: codex3.pageRows, previewOnly: codex3.previewOnly, show: codex3.show, detail: codex3.detail.slice(0, 60) }));
 
     /* ============ D. §6.3 余烬残忆：额外存档槽 + 牌背 ============ */
     const beforeD = await evalJS(cdp, `(function(){

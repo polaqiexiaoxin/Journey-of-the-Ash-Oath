@@ -8,7 +8,7 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = '3.2.1';
+  var VERSION = '3.5';
   var NOTICE_VERSION = '3.2.0';   // 公告内容仍是 3.2.0 大版本更新：已读判重沿用 3.2.0，避免 v3.2.1 补丁重复弹公告
   var NOTICE_KEY = 'lastSeenVersion';
   var settings = { textSpeed: 'normal', skipReadStory: false, lastSeenVersion: '' };
@@ -330,7 +330,7 @@
       var extra = document.createElement('div');
       extra.className = 'v30-enemy-extras';
       var html = '';
-      if (sc > 0) html += '<span class="v30-scorch-chip" title="' + esc(tr('灼痕：敌方回合结束自动引爆，每层 2 点无视护甲伤害', 'Scorch: detonates at end of enemy turn, 2 unblockable damage per stack')) + '">✹ ' + tr('灼痕', 'Scorch') + ' <b>' + sc + '</b>/5</span>';
+      if (sc > 0) html += '<span class="v30-scorch-chip" title="' + esc(tr('灼痕：敌方行动前自动引爆，每层 2 点无视护甲伤害', 'Scorch: detonates before the enemy acts, 2 unblockable damage per stack')) + '">✹ ' + tr('灼痕', 'Scorch') + ' <b>' + sc + '</b>/5</span>';
       if (Array.isArray(u.phases) && u.phases.length) {
         var ph = u.phase || 1;
         var dots = u.phases.map(function (x) { return '<i class="' + (x.id <= ph ? 'on' : '') + '"></i>'; }).join('');
@@ -399,14 +399,14 @@
     var out = [];
     var proChoicesZh = pro.choices.length ? pro.choices.map(function (c) { return c === 'remember' ? '记住约定' : c === 'forget' ? '忘掉约定' : c; }).join(' / ') : '已跳过选择';
     var proChoicesEn = pro.choices.length ? pro.choices.map(function (c) { return c === 'remember' ? 'Kept the promise' : c === 'forget' ? 'Forgot the promise' : c; }).join(' / ') : 'Choices skipped';
-    out.push({ glyph: '✦', key: 'prologue', title: '序章 · 余烬彼岸', titleEn: 'Interlude · The Ember Shore', sub: pro.done ? '已收录 · 可回看（' + proChoicesZh + '）' : '通关第二幕并完成序章解锁', subEn: pro.done ? 'Archived · click to replay (' + proChoicesEn + ')' : 'Clear Act II and finish the Interlude to unlock' });
+    out.push({ img: 'assets/story/prologue_gate.webp', glyph: '✦', key: 'prologue', title: '序章 · 余烬彼岸', titleEn: 'Interlude · The Ember Shore', sub: pro.done ? '已收录 · 可回看（' + proChoicesZh + '）' : '通关第二幕并完成序章解锁', subEn: pro.done ? 'Archived · replayable (' + proChoicesEn + ')' : 'Clear Act II and finish the Interlude to unlock' });
     var seenInter = arch.seen.interlude, seenLand = arch.seen.landing;
-    out.push({ glyph: 'I', title: '第一幕 · 余烬回廊', titleEn: 'Act I · Ember Cloister', sub: '七层分支 · 首领骸骨魔王 · 余烬王城的旧路', subEn: 'Seven-floor branch · Boss: Bone Sovereign · old road of the Ember Court' });
-    out.push({ glyph: 'II', title: '第二幕 · 永夜王庭', titleEn: 'Act II · Eternal Night Court', sub: '七层分支 · 首领阿撒兹 · 长夜与血月下的王庭', subEn: 'Seven-floor branch · Boss: Azaz · the court beneath endless night and the blood moon' });
-    out.push({ glyph: '🌊', key: seenInter ? 'narration:interlude' : '', locked: !seenInter, title: seenInter ? '幕间 · 归潮' : '幕间 · 未解锁', titleEn: seenInter ? s.NARRATION.interlude.titleEn : 'Interlude · Locked', sub: seenInter ? '击败阿撒兹后潮水漫上王座，通往烬海的门开启 · 点击回看' : '击败阿撒兹后解锁', subEn: seenInter ? 'After Azaz falls, the tide rises over the throne and the gate to the Ember Shore opens · click to replay' : 'Unlock after defeating Azaz' });
-    out.push({ glyph: 'III', key: seenLand ? 'narration:landing' : '', locked: !seenLand, title: seenLand ? '第三幕 · 登陆烬滩' : '第三幕 · 未抵达', titleEn: seenLand ? s.NARRATION.landing.titleEn : 'Act III · Not Yet Reached', sub: seenLand ? '纸灰烬滩、灰潮溺者与第一簇青蓝余火 · 点击回看' : '进入第三幕第 1 层解锁', subEn: seenLand ? 'Paper-ash shore, Tide Husks and the first blue-green ember · click to replay' : 'Unlock by entering Floor 1 of Act III' });
-    out.push({ glyph: '🔔', key: arch.seen.belltower ? 'narration:belltower' : '', locked: !arch.seen.belltower, title: arch.seen.belltower ? '钟楼崩解 · 无昼之名' : '钟楼 · 未解锁', titleEn: arch.seen.belltower ? s.NARRATION.belltower.titleEn : 'Belltower · Locked', sub: arch.seen.belltower ? '第 4 层清理后解锁：奥瑞克曾经的名字 · 点击回看' : '清理第三幕第 4 层节点后解锁', subEn: arch.seen.belltower ? 'Cleared on Floor 4: the name Aureck once bore · click to replay' : 'Unlock by clearing Floor 4 of Act III' });
-    out.push({ glyph: '🔥', key: arch.seen.campfire ? 'narration:campfire' : '', locked: !arch.seen.campfire, title: arch.seen.campfire ? '篝火余谈 · 最后的岸' : '篝火余谈 · 未解锁', titleEn: arch.seen.campfire ? s.NARRATION.campfire.titleEn : 'Campfire Talk · Locked', sub: arch.seen.campfire ? '第 6 层清理后解锁：四人的最后一夜 · 点击回看' : '清理第三幕第 6 层节点后解锁', subEn: arch.seen.campfire ? "Cleared on Floor 6: the four companions' last night · click to replay" : 'Unlock by clearing Floor 6 of Act III' });
+    out.push({ img: 'assets/story/act1_ember_cloister.jpg', glyph: 'I', title: '第一幕 · 余烬回廊', titleEn: 'Act I · Ember Cloister', sub: '七层分支 · 首领骸骨魔王 · 余烬王城的旧路', subEn: 'Seven-floor branch · Boss: Bone Sovereign · old road of the Ember Court' });
+    out.push({ img: 'assets/story/act2_eternal_night.jpg', glyph: 'II', title: '第二幕 · 永夜王庭', titleEn: 'Act II · Eternal Night Court', sub: '七层分支 · 首领阿撒兹 · 长夜与血月下的王庭', subEn: 'Seven-floor branch · Boss: Azaz · the court beneath endless night and the blood moon' });
+    out.push({ img: seenInter ? s.NARRATION.interlude.art : '', glyph: '🌊', key: seenInter ? 'narration:interlude' : '', locked: !seenInter, title: seenInter ? '幕间 · 归潮' : '幕间 · 未解锁', titleEn: seenInter ? s.NARRATION.interlude.titleEn : 'Interlude · Locked', sub: seenInter ? '击败阿撒兹后潮水漫上王座，通往烬海的门开启 · 可回看' : '击败阿撒兹后解锁', subEn: seenInter ? 'After Azaz falls, the tide rises over the throne and the gate to the Ember Shore opens · replayable' : 'Unlock after defeating Azaz' });
+    out.push({ img: seenLand ? s.NARRATION.landing.art : '', glyph: 'III', key: seenLand ? 'narration:landing' : '', locked: !seenLand, title: seenLand ? '第三幕 · 登陆烬滩' : '第三幕 · 未抵达', titleEn: seenLand ? s.NARRATION.landing.titleEn : 'Act III · Not Yet Reached', sub: seenLand ? '纸灰烬滩、灰潮溺者与第一簇青蓝余火 · 可回看' : '进入第三幕第 1 层解锁', subEn: seenLand ? 'Paper-ash shore, Tide Husks and the first blue-green ember · replayable' : 'Unlock by entering Floor 1 of Act III' });
+    out.push({ img: arch.seen.belltower ? s.NARRATION.belltower.art : '', glyph: '🔔', key: arch.seen.belltower ? 'narration:belltower' : '', locked: !arch.seen.belltower, title: arch.seen.belltower ? '钟楼崩解 · 无昼之名' : '钟楼 · 未解锁', titleEn: arch.seen.belltower ? s.NARRATION.belltower.titleEn : 'Belltower · Locked', sub: arch.seen.belltower ? '第 4 层清理后解锁：奥瑞克曾经的名字 · 可回看' : '清理第三幕第 4 层节点后解锁', subEn: arch.seen.belltower ? 'Cleared on Floor 4: the name Aureck once bore · replayable' : 'Unlock by clearing Floor 4 of Act III' });
+    out.push({ img: arch.seen.campfire ? s.NARRATION.campfire.art : '', glyph: '🔥', key: arch.seen.campfire ? 'narration:campfire' : '', locked: !arch.seen.campfire, title: arch.seen.campfire ? '篝火余谈 · 最后的岸' : '篝火余谈 · 未解锁', titleEn: arch.seen.campfire ? s.NARRATION.campfire.titleEn : 'Campfire Talk · Locked', sub: arch.seen.campfire ? '第 6 层清理后解锁：四人的最后一夜 · 可回看' : '清理第三幕第 6 层节点后解锁', subEn: arch.seen.campfire ? "Cleared on Floor 6: the four companions' last night · replayable" : 'Unlock by clearing Floor 6 of Act III' });
     var sideLockedEn = {
       vera: 'Floor 2 entrance: Vera — "The Nameburn Library"',
       knight: 'Floor 3 entrance: Iseran — "The Broken Sword Oath"',
@@ -422,7 +422,7 @@
         var opt = def.choice.options.filter(function (o) { return o.id === ch; })[0];
         var prefZh = '支线 ST-0' + (s.SIDE_IDS.indexOf(id) + 1) + ' · ';
         var prefEn = 'Side Story ST-0' + (s.SIDE_IDS.indexOf(id) + 1) + ' · ';
-        out.push({ glyph: '📖', key: 'side:' + id, title: def.title.replace(prefZh, ''), titleEn: def.titleEn.replace(prefEn, ''), sub: def.char + ' · 已选：' + (opt ? opt.zh : ch) + ' · 点击回看', subEn: (charEn[id] || def.char) + ' · Chose: ' + (opt ? opt.en : ch) + ' · click to replay' });
+        out.push({ img: def.art, glyph: '📖', key: 'side:' + id, title: def.title.replace(prefZh, ''), titleEn: def.titleEn.replace(prefEn, ''), sub: def.char + ' · 已选：' + (opt ? opt.zh : ch) + ' · 可回看', subEn: (charEn[id] || def.char) + ' · Chose: ' + (opt ? opt.en : ch) + ' · replayable' });
       }
     });
     var endingReqEn = {
@@ -434,7 +434,7 @@
     s.ENDING_IDS.forEach(function (id) {
       var def = s.ENDINGS[id];
       var seen = !!arch.endings.seen[id];
-      if (seen) out.push({ glyph: id === 'ending_shore' ? '🕊' : '🌅', key: 'ending:' + id, title: '结局 · ' + def.title, titleEn: 'Ending · ' + def.titleEn, sub: def.tone + ' · ' + def.req + ' · 点击回放', subEn: def.toneEn + ' · ' + endingReqEn[id] + ' · click to replay' });
+      if (seen) out.push({ img: def.art, glyph: id === 'ending_shore' ? '🕊' : '🌅', key: 'ending:' + id, title: '结局 · ' + def.title, titleEn: 'Ending · ' + def.titleEn, sub: def.tone + ' · ' + def.req + ' · 可回放', subEn: def.toneEn + ' · ' + endingReqEn[id] + ' · replayable' });
       else out.push({ glyph: '🔒', locked: true, title: id === 'ending_shore' ? '隐藏结局 · ？？？' : '结局 · 未解锁', titleEn: id === 'ending_shore' ? 'Hidden Ending · ???' : 'Ending · Locked', sub: id === 'ending_shore' ? '提示：完成四条支线，并在序章选择「记住这份约定」' : def.req, subEn: id === 'ending_shore' ? 'Hint: complete all four side stories and choose "Keep this promise" in the Interlude' : endingReqEn[id] });
     });
     // v3.1：第一幕 3 张余烬残页（纯内容收集，不给数值）+ 集齐解锁图鉴短篇
@@ -447,11 +447,12 @@
         var pg = vs.PAGES[id];
         if (!pg) return;
         var owned = !!(arch31.pages && arch31.pages[id]);
-        if (owned) out.push({ glyph: '📜', key: 'emberpage:' + id, title: pg.title, titleEn: pg.titleEn, sub: '已收录 · 点击回看', subEn: 'Archived · click to read' });
+        var pageArt = { iseran: 'assets/story/side_knight.webp', vera: 'assets/story/side_vera.webp', morn: 'assets/story/side_morn.webp' }[id] || '';
+        if (owned) out.push({ img: pageArt, glyph: '📜', key: 'emberpage:' + id, title: pg.title, titleEn: pg.titleEn, sub: '已收录 · 可阅读', subEn: 'Archived · readable' });
         else out.push({ glyph: '🔒', locked: true, title: '余烬残页 · 未收录', titleEn: 'Ember Page · Locked', sub: '第一幕 · ' + pageLocZh[id] + '（或用余烬残忆补录）', subEn: 'Act I · ' + pageLocEn[id] + ' (or backfill with Ember Memory)' });
       });
       var pageCnt = vs.pageCount(arch31);
-      if (pageCnt >= 3 && vs.SHORT_STORY) out.push({ glyph: '📖', key: 'embershort', title: vs.SHORT_STORY.title, titleEn: vs.SHORT_STORY.titleEn, sub: '三张残页已集齐 · 点击阅读短篇', subEn: 'All three pages collected · click to read' });
+      if (pageCnt >= 3 && vs.SHORT_STORY) out.push({ img: 'assets/story/act3_belltower.webp', glyph: '📖', key: 'embershort', title: vs.SHORT_STORY.title, titleEn: vs.SHORT_STORY.titleEn, sub: '三张残页已集齐 · 可阅读短篇', subEn: 'All three pages collected · readable' });
       else out.push({ glyph: '🔒', locked: true, title: '余烬短篇 · 未解锁', titleEn: 'Ember Short · Locked', sub: '集齐第一幕 3 张余烬残页解锁（当前 ' + pageCnt + '/3）', subEn: 'Collect all 3 Act I Ember Pages to unlock (' + pageCnt + '/3)' });
     }
     return out;
@@ -462,14 +463,15 @@
       var vs2 = root.V31Story; var pid = key.slice(10);
       if (vs2 && vs2.PAGES && vs2.PAGES[pid]) {
         var pg2 = vs2.PAGES[pid];
-        showDetail(tr(pg2.title, pg2.titleEn), pg2.lines.map(function (l) { return tr(l.zh, l.en); }));
+        var pageArtOpen = { iseran: 'assets/story/side_knight.webp', vera: 'assets/story/side_vera.webp', morn: 'assets/story/side_morn.webp' }[pid] || '';
+        showDetail(tr(pg2.title, pg2.titleEn), pg2.lines.map(function (l) { return tr(l.zh, l.en); }), pageArtOpen);
       }
       return;
     }
     if (key === 'embershort') {
       var vs3 = root.V31Story;
       if (vs3 && vs3.SHORT_STORY && vs3.pageCount() >= 3) {
-        showDetail(tr(vs3.SHORT_STORY.title, vs3.SHORT_STORY.titleEn), vs3.SHORT_STORY.lines.map(function (l) { return tr(l.zh, l.en); }));
+        showDetail(tr(vs3.SHORT_STORY.title, vs3.SHORT_STORY.titleEn), vs3.SHORT_STORY.lines.map(function (l) { return tr(l.zh, l.en); }), 'assets/story/act3_belltower.webp');
       }
       return;
     }
@@ -820,6 +822,13 @@
         if (ck) openCodexDetail(ck);
         return;
       }
+      var cTitle = t.closest('#v31CdTitle[data-v31-key]');
+      if (cTitle) {
+        ev.preventDefault(); ev.stopPropagation();
+        var tk = cTitle.dataset.v31Key;
+        if (tk) openCodexDetail(tk);
+        return;
+      }
       var cClear = t.closest('#v32CodexClear');
       if (cClear) {
         var cInput = byId('v32CodexSearch');
@@ -831,14 +840,17 @@
       var czb = t.closest('#statsBody .v31-chart-zoom-btn');
       if (czb) { ev.preventDefault(); ev.stopPropagation(); openChartZoom(czb.dataset.v31Chart, czb); return; }
       if (t.closest('#v31ChartZoom')) return;
-      // 图鉴剧情条目（保留点击直接打开完整档案）
-      var ci = t.closest('#codexGrid [data-v27-key]');
-      if (ci && ci.dataset.v27Key && ci.dataset.v27Key.indexOf('v30') !== 0) {
-        var k = ci.dataset.v27Key;
-        if (k.indexOf('prologue') === 0 || k.indexOf('narration:') === 0 || k.indexOf('side:') === 0 || k.indexOf('ending:') === 0 || k.indexOf('emberpage:') === 0 || k === 'embershort') { openCodexDetail(k); return; }
-      }
+      // 图鉴剧情条目：单击仅由上方 cCard 选中并显示右侧概览；双击条目才打开完整档案（见 dblclick 监听）
       // 统计筛选（V30 新增 select）
       if (t.closest('#v30Notice')) return;
+    }, true);
+    document.addEventListener('dblclick', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var ci = t.closest('#codexGrid [data-v27-key]');
+      if (!ci || !isStoryDetailKey(ci.dataset.v27Key)) return;
+      ev.preventDefault();
+      openCodexDetail(ci.dataset.v27Key);
     }, true);
     document.addEventListener('input', function (ev) {
       var t = ev.target;
@@ -873,12 +885,19 @@
         return;
       }
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var cLink = ev.target && ev.target.closest ? ev.target.closest('#v31CdTitle[data-v31-key]') : null;
+      if (cLink) {
+        ev.preventDefault();
+        var lk = cLink.dataset.v31Key;
+        if (lk) openCodexDetail(lk);
+        return;
+      }
       var ci = ev.target && ev.target.closest ? ev.target.closest('#codexGrid [data-v27-key]') : null;
       if (ci && ci.dataset.v27Key) {
         ev.preventDefault();
         var gi = byId('codexGrid');
         if (gi) selectCodexCard(Array.prototype.indexOf.call(gi.children, ci), false);
-        openCodexDetail(ci.dataset.v27Key);
+        // 单击/回车仅预览概览；需完整档案请双击条目，或点击右侧黄色标题 / 按钮
         return;
       }
       if (row) {
@@ -922,6 +941,9 @@
     var m = map[tab] || map.cards;
     return tr(m[0], m[1]);
   }
+  function isStoryDetailKey(k) {
+    return !!k && k.indexOf('v30') !== 0 && (k.indexOf('prologue') === 0 || k.indexOf('narration:') === 0 || k.indexOf('side:') === 0 || k.indexOf('ending:') === 0 || k.indexOf('emberpage:') === 0 || k === 'embershort');
+  }
   function ensureCodexDrawer() {
     var view = byId('codexView');
     if (!view) return null;
@@ -944,6 +966,7 @@
         '<div class="v31-cd-meta"><span class="v31-cd-tag" id="v31CdTag"></span><span class="v31-cd-count" id="v31CdCount"></span></div>' +
         '<h3 class="v31-cd-title" id="v31CdTitle"></h3>' +
         '<p class="v31-cd-sub" id="v31CdSub"></p>' +
+        '<p class="v31-cd-hint" id="v31CdHint" hidden></p>' +
         '<div class="v31-cd-actions"><button type="button" class="v31-cd-open" id="v31CodexOpenBtn" hidden></button></div>';
       split.appendChild(detail);
     }
@@ -973,24 +996,29 @@
     return best;
   }
   function renderCodexDetail(idx, card) {
-    var art = byId('v31CdArt'), tag = byId('v31CdTag'), cnt = byId('v31CdCount'), title = byId('v31CdTitle'), sub = byId('v31CdSub'), openBtn = byId('v31CodexOpenBtn');
+    var art = byId('v31CdArt'), tag = byId('v31CdTag'), cnt = byId('v31CdCount'), title = byId('v31CdTitle'), sub = byId('v31CdSub'), hint = byId('v31CdHint'), openBtn = byId('v31CodexOpenBtn');
     var grid = byId('codexGrid');
     var total = grid ? grid.children.length : 0;
     if (!card || idx < 0) {
-      if (art) art.innerHTML = '';
-      if (title) title.textContent = tr('暂无条目', 'No entries');
+      if (art) { art.innerHTML = ''; art.classList.remove('is-glyph'); }
+      if (title) { title.textContent = tr('暂无条目', 'No entries'); title.classList.remove('is-link'); title.removeAttribute('data-v31-key'); title.removeAttribute('role'); title.removeAttribute('tabindex'); title.removeAttribute('title'); }
       if (sub) sub.textContent = '';
+      if (hint) { hint.hidden = true; hint.textContent = ''; }
       if (tag) tag.textContent = codexTabLabel(codexTabId());
       if (cnt) cnt.textContent = '0 / 0';
-      if (openBtn) { openBtn.hidden = true; delete openBtn.dataset.v31Key; }
+      if (openBtn) { openBtn.hidden = true; openBtn.textContent = ''; delete openBtn.dataset.v31Key; }
       return;
     }
     var img = card.querySelector('img');
     var glyphEl = card.querySelector('.ach-glyph');
+    var glyphSvg = glyphEl ? glyphEl.querySelector('svg') : null;
     if (art) {
       if (img) {
         art.innerHTML = '<img src="' + esc(img.getAttribute('src') || '') + '" alt="">';
         art.classList.remove('is-glyph');
+      } else if (glyphSvg) {
+        art.innerHTML = '<span class="v31-cd-glyph v31-cd-icon">' + glyphSvg.outerHTML + '</span>';
+        art.classList.add('is-glyph');
       } else {
         art.innerHTML = '<span class="v31-cd-glyph">' + esc(glyphEl ? glyphEl.textContent : '✦') + '</span>';
         art.classList.add('is-glyph');
@@ -998,13 +1026,33 @@
     }
     var b = card.querySelector('b');
     var subText = codexSubText(card);
-    if (title) title.textContent = b ? b.textContent : '';
+    var key = card.dataset.v27Key || '';
+    var canDetail = isStoryDetailKey(key);
+    if (title) {
+      title.textContent = b ? b.textContent : '';
+      if (canDetail) {
+        title.classList.add('is-link');
+        title.dataset.v31Key = key;
+        title.setAttribute('role', 'button');
+        title.setAttribute('tabindex', '0');
+        title.title = tr('点击查看完整档案', 'Click to open the full archive');
+      } else {
+        title.classList.remove('is-link');
+        title.removeAttribute('data-v31-key');
+        title.removeAttribute('role');
+        title.removeAttribute('tabindex');
+        title.removeAttribute('title');
+      }
+    }
     if (sub) sub.textContent = subText;
+    if (hint) {
+      hint.hidden = !canDetail;
+      hint.textContent = canDetail ? tr('单击条目仅预览概览与图片；双击条目，或点击黄色标题 / 下方按钮打开完整档案。', 'Single click previews the summary and art; double-click the entry, or click the gold title / button below to open the full archive.') : '';
+    }
     if (tag) tag.textContent = codexTabLabel(codexTabId());
     if (cnt) cnt.textContent = (idx + 1) + ' / ' + total;
-    var key = card.dataset.v27Key || '';
     if (openBtn) {
-      if (key && key.indexOf('v30') !== 0) {
+      if (canDetail) {
         openBtn.hidden = false;
         openBtn.dataset.v31Key = key;
         openBtn.textContent = tr('查看完整档案 · 点击回放', 'Open full archive · Replay');
@@ -1266,7 +1314,8 @@
       panel.innerHTML =
         '<div class="tmp-sheet" role="document">' +
           '<div class="tmp-head"><div class="tmp-head-copy"><b class="tmp-title" id="titleMoreHeading" data-v31-zh="更多内容" data-v31-en="More">' + tr('更多内容', 'More') + '</b>' +
-            '<span class="tmp-sub" data-v31-zh="三幕进度、每日词缀、牌组预览与常驻入口" data-v31-en="Act progress, daily affixes, deck preview and more entries">' + tr('三幕进度、每日词缀、牌组预览与常驻入口', 'Act progress, daily affixes, deck preview and more entries') + '</span></div>' +
+            '<span class="tmp-sub" data-v31-zh="三幕进度、每日词缀、牌组预览与常驻入口" data-v31-en="Act progress, daily affixes, deck preview and more entries">' + tr('三幕进度、每日词缀、牌组预览与常驻入口', 'Act progress, daily affixes, deck preview and more entries') + '</span>' +
+            '<span class="tmp-ver" id="titleMoreVersion" data-v31-zh="版本 v' + VERSION + '" data-v31-en="Version v' + VERSION + '">' + tr('版本 v' + VERSION, 'Version v' + VERSION) + '</span></div>' +
             '<button type="button" class="tmp-close" id="titleMoreClose" data-v31-zh="收起" data-v31-en="Close">' + tr('收起', 'Close') + '</button></div>' +
           '<div class="tmp-body"><div class="tmp-extra" id="titleMoreExtra"></div><div class="tmp-grid" id="titleMoreGrid"></div></div>' +
         '</div>';
@@ -1441,39 +1490,42 @@
     if (rowTheme) g.appendChild(rowTheme);
     if (rowFont) g.appendChild(rowFont);
 
-    // 高对比（画面，常驻）：从原开关行拆出（注意：原行已随 host.innerHTML 脱离文档，必须从行内查找）
+    // 高对比（画面，常驻）：与字号缩放同行（概念图排版：字号 + 高对比开关），避免画面页纵向溢出
+    // 注意：原行已随 host.innerHTML 脱离文档，必须从行内查找
     var btnHC = rowToggles ? rowToggles.querySelector('#v26HC') : null;
     if (btnHC) {
-      var hcRow = document.createElement('div'); hcRow.className = 'v26-row v31-row-inline';
-      hcRow.appendChild(btnHC);
-      var hcNote = document.createElement('span'); hcNote.className = 'v26-note';
-      hcNote.setAttribute('data-v31-zh', '提高文字与边框对比度，弱光环境更清晰');
-      hcNote.setAttribute('data-v31-en', 'Increases text and border contrast for dim environments');
-      hcNote.textContent = tr('提高文字与边框对比度，弱光环境更清晰', 'Increases text and border contrast for dim environments');
-      hcRow.appendChild(hcNote);
-      g.appendChild(hcRow);
+      btnHC.classList.add('v33-inline-hc');
+      btnHC.title = tr('提高文字与边框对比度，弱光环境更清晰', 'Increases text and border contrast for dim environments');
+      if (rowFont) {
+        rowFont.appendChild(btnHC);
+      } else {
+        var hcRow = document.createElement('div'); hcRow.className = 'v26-row v31-row-inline';
+        hcRow.appendChild(btnHC);
+        g.appendChild(hcRow);
+      }
     }
-    var fxFold = fold('v31FxFold', '视觉预设与特效（动画 / 粒子 / 闪烁）', 'Visual preset & effects (animation / particles / flashes)');
+    var fxFold = fold('v31FxFold', '自定义细节：动画 / 粒子强度 / 伤害数字 / 减少动态效果', 'Custom details: animation / particle level / damage numbers / reduced motion');
     g.appendChild(fxFold);
     if (rowVisual) fxFold.appendChild(rowVisual);
 
-    // 特效开关：只留 5 个画面特效按钮；音景按钮去音频页
+    // 体验芯片：5 个画面反馈开关常驻画面页（两/三列网格），音景按钮去音频页
     var btnAmb = rowToggles ? rowToggles.querySelector('#v26Ambience') : null;
     if (rowToggles) {
       var fxRow = document.createElement('div'); fxRow.className = 'v26-row v26-toggles v31-fx-row';
+      fxRow.id = 'v31FxRow';
       var fxLab = document.createElement('label'); fxLab.className = 'v26-label';
-      fxLab.setAttribute('data-v31-zh', '特效开关'); fxLab.setAttribute('data-v31-en', 'Effect Toggles');
-      fxLab.textContent = tr('特效开关', 'Effect Toggles');
+      fxLab.setAttribute('data-v31-zh', '体验反馈'); fxLab.setAttribute('data-v31-en', 'Feedback Effects');
+      fxLab.textContent = tr('体验反馈', 'Feedback Effects');
       fxRow.appendChild(fxLab);
       ['v26FxLowHp', 'v26FxLethal', 'v26FxVignette', 'v26FxFlash', 'v26Transition'].forEach(function (id) {
         var b = rowToggles.querySelector('#' + id); if (b) fxRow.appendChild(b);
       });
       var fxNote = document.createElement('span'); fxNote.className = 'v26-note';
-      fxNote.setAttribute('data-v31-zh', '可分别关闭低血脉冲、致命脉冲、暗角、闪白与主题过渡，立即生效');
-      fxNote.setAttribute('data-v31-en', 'Toggle low-HP pulse, lethal pulse, vignette, hit flash and theme transition independently');
-      fxNote.textContent = tr('可分别关闭低血脉冲、致命脉冲、暗角、闪白与主题过渡，立即生效', 'Toggle low-HP pulse, lethal pulse, vignette, hit flash and theme transition independently');
+      fxNote.setAttribute('data-v31-zh', '低血脉冲、致命意图脉冲、暗角聚焦、闪白反馈与主题切换过渡可分别开关，立即生效');
+      fxNote.setAttribute('data-v31-en', 'Toggle low-HP pulse, lethal intent pulse, vignette focus, hit flash and theme transition independently');
+      fxNote.textContent = tr('低血脉冲、致命意图脉冲、暗角聚焦、闪白反馈与主题切换过渡可分别开关，立即生效', 'Toggle low-HP pulse, lethal intent pulse, vignette focus, hit flash and theme transition independently');
       fxRow.appendChild(fxNote);
-      fxFold.appendChild(fxRow);
+      g.insertBefore(fxRow, fxFold);
     }
     if (btnAmb) {
       var ambRow = document.createElement('div'); ambRow.className = 'v26-row v31-row-inline';
@@ -1596,7 +1648,7 @@
       en: 'Ember Shield: a shield layer separate from Block that does not expire at the start of your turn.'
     },
     scorch: {
-      zh: '灼痕：最多 5 层；敌方回合结束时自动引爆——每层造成 2 点无视护甲的余烬伤害，随后清零。',
+      zh: '灼痕：最多 5 层；敌方行动前自动引爆——每层造成 2 点无视护甲的余烬伤害，随后清零。',
       en: 'Scorch: up to 5 stacks; at the end of the enemy turn it auto-detonates — each stack deals 2 Ember damage that ignores Block, then all stacks reset to 0.'
     },
     detonate: {
@@ -1686,6 +1738,267 @@
     if (S.player && S.player.emberShield > 0) fireTip('emberShield');
     if (S.stats && S.stats.maxScorchDetonate > 0) fireTip('detonate');
   }
+
+  /* ================= v3.2.1 图鉴代码重绘图标（关键词 5 + 收藏 / 外观 18） ================= */
+  function v32ArtSvg(inner) {
+    return '<svg class="v32-art-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  }
+  var V32_ICONS = {
+    keyword: {
+      guard: v32ArtSvg(
+        '<defs><linearGradient id="igA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#dda74f"/><stop offset="1" stop-color="#7c4a1b"/></linearGradient><linearGradient id="igB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#554e96"/><stop offset=".55" stop-color="#2b2556"/><stop offset="1" stop-color="#110e27"/></linearGradient><radialGradient id="igC" cx=".5" cy=".38" r=".6"><stop offset="0" stop-color="#fff4cf"/><stop offset=".48" stop-color="#f0b352"/><stop offset="1" stop-color="#8a4a18"/></radialGradient></defs>' +
+        '<path d="M32 4 L54 11 V30 C54 43 45 53 32 60 C19 53 10 43 10 30 V11 Z" fill="url(#igA)"/>' +
+        '<path d="M32 8.5 L49.5 14 V30 C49.5 40.5 42.4 48.6 32 54.7 C21.6 48.6 14.5 40.5 14.5 30 V14 Z" fill="url(#igB)" stroke="#edc97b" stroke-width="1.3"/>' +
+        '<path d="M32 12 V52 M18 24 H46 M20 38 C25 36 28 36 32 39 M44 38 C39 36 36 36 32 39" fill="none" stroke="#d8ae66" stroke-width="1.35" opacity=".6"/>' +
+        '<path d="M32 20 L39 29 L32 40 L25 29 Z" fill="url(#igC)" stroke="#ffe9b5" stroke-width="1.2"/>' +
+        '<path d="M32 25 L35 29.5 L32 35 L29 29.5 Z" fill="#fff3cf" opacity=".82"/>' +
+        '<path d="M17 18 C20 15 23 13.5 26 12.8" fill="none" stroke="#fff2cd" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>' +
+        '<circle cx="32" cy="6.8" r="1.7" fill="#ffe7a8"/>'
+      ),
+      link: v32ArtSvg(
+        '<defs><linearGradient id="ilA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c1"/><stop offset=".5" stop-color="#d6a14a"/><stop offset="1" stop-color="#7c4a1c"/></linearGradient><radialGradient id="ilB" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff7d8"/><stop offset=".5" stop-color="#ffb44a"/><stop offset="1" stop-color="#b04e16"/></radialGradient></defs>' +
+        '<path d="M32 32 C26 17 8 17 8 32 C8 47 26 47 32 32 C38 17 56 17 56 32 C56 47 38 47 32 32 Z" fill="none" stroke="url(#ilA)" stroke-width="8.5" stroke-linecap="round"/>' +
+        '<path d="M32 32 C26 17 8 17 8 32 C8 47 26 47 32 32 C38 17 56 17 56 32 C56 47 38 47 32 32 Z" fill="none" stroke="#3d376e" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M11.5 28.5 C14 22 20 20.5 25 22.5" fill="none" stroke="#fff0c8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>' +
+        '<path d="M52.5 35.5 C50 42 44 43.5 39 41.5" fill="none" stroke="#fff0c8" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>' +
+        '<path d="M32 22 L40 32 L32 42 L24 32 Z" fill="url(#ilB)" stroke="#ffe7ac" stroke-width="1.6"/>' +
+        '<path d="M32 27 L36 32 L32 37 L28 32 Z" fill="#fff6db"/>' +
+        '<circle cx="11" cy="14" r="1.5" fill="#ffd88a"/><circle cx="53" cy="50" r="1.3" fill="#ffd88a"/><circle cx="52" cy="13" r="1" fill="#ffe7b0"/>'
+      ),
+      scorch: v32ArtSvg(
+        '<defs><linearGradient id="isA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".5" stop-color="#e08a2e"/><stop offset="1" stop-color="#6e2512"/></linearGradient><linearGradient id="isB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1414"/><stop offset=".55" stop-color="#260c12"/><stop offset="1" stop-color="#12060c"/></linearGradient><radialGradient id="isC" cx=".5" cy=".68" r=".62"><stop offset="0" stop-color="#fff7cf"/><stop offset=".42" stop-color="#ffb23e"/><stop offset="1" stop-color="#d54018"/></radialGradient></defs>' +
+        '<path d="M8 15 C20 23 34 31 55 42" fill="none" stroke="#531a12" stroke-width="7.5" stroke-linecap="round" opacity=".8"/>' +
+        '<path d="M8 15 C20 23 34 31 55 42" fill="none" stroke="#ff9a31" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M10 46 C22 50 35 52 55 51" fill="none" stroke="#531a12" stroke-width="7.5" stroke-linecap="round" opacity=".8"/>' +
+        '<path d="M10 46 C22 50 35 52 55 51" fill="none" stroke="#ff7b25" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<path d="M32 6 L49 31 L32 58 L15 31 Z" fill="url(#isB)" stroke="url(#isA)" stroke-width="2.2"/>' +
+        '<path d="M32 15 C38.5 22.5 40 30 36.5 36.5 C34.8 39.8 33.3 42.8 32 46 C30.7 42.8 29.2 39.8 27.5 36.5 C24 30 25.5 22.5 32 15 Z" fill="url(#isC)"/>' +
+        '<path d="M32 25 C35.5 29.5 35.8 34.2 32 39.5 C28.2 34.2 28.5 29.5 32 25 Z" fill="#fff5cf" opacity=".88"/>' +
+        '<path d="M19 31 H24 M40 31 H45" stroke="#ffcf7e" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>' +
+        '<circle cx="13" cy="25" r="1.5" fill="#ffb452"/><circle cx="51" cy="21" r="1.3" fill="#ffb452"/><circle cx="52" cy="54" r="1.2" fill="#ff8d31"/>'
+      ),
+      emberShield: v32ArtSvg(
+        '<defs><linearGradient id="ieA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".45" stop-color="#c99a4e"/><stop offset="1" stop-color="#5d4a7a"/></linearGradient><linearGradient id="ieB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6d78"/><stop offset=".5" stop-color="#12354f"/><stop offset="1" stop-color="#0b1530"/></linearGradient><radialGradient id="ieC" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#f4fffb"/><stop offset=".4" stop-color="#7df1e2"/><stop offset="1" stop-color="#1e8a90"/></radialGradient></defs>' +
+        '<path d="M32 4 L55 18 V46 L32 60 L9 46 V18 Z" fill="url(#ieA)"/>' +
+        '<path d="M32 9 L50.5 20 V44 L32 55 L13.5 44 V20 Z" fill="url(#ieB)" stroke="#9de9e4" stroke-width="1.4"/>' +
+        '<path d="M32 14 V50 M17 24.5 L47 39.5 M47 24.5 L17 39.5" fill="none" stroke="#7fdcd9" stroke-width="1.1" opacity=".28"/>' +
+        '<path d="M32 17 C39 25 41 31 37 37 C35 40 33.4 42.4 32 45 C30.6 42.4 29 40 27 37 C23 31 25 25 32 17 Z" fill="url(#ieC)" stroke="#d8fff9" stroke-width="1.1"/>' +
+        '<path d="M32 26 C35.5 30.5 35.2 35 32 39 C28.8 35 28.5 30.5 32 26 Z" fill="#ffffff" opacity=".72"/>' +
+        '<circle cx="32" cy="10.5" r="1.8" fill="#ffe8ae"/><circle cx="10.5" cy="30" r="1.4" fill="#9df2ea"/><circle cx="53.5" cy="34" r="1.4" fill="#9df2ea"/>'
+      ),
+      detonate: v32ArtSvg(
+        '<defs><radialGradient id="idA" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".32" stop-color="#ffe88d"/><stop offset=".68" stop-color="#ff9a2e"/><stop offset="1" stop-color="#c6321a"/></radialGradient></defs>' +
+        '<circle cx="32" cy="32" r="26" fill="#ff8a2a" opacity=".12"/>' +
+        '<path d="M32 4 L37 22 L51 11 L43 27 L60 32 L43 37 L51 53 L37 42 L32 60 L27 42 L13 53 L21 37 L4 32 L21 27 L13 11 L27 22 Z" fill="url(#idA)" stroke="#ffe3a0" stroke-width="1.2"/>' +
+        '<path d="M32 14 L36.5 27.5 L50 32 L36.5 36.5 L32 50 L27.5 36.5 L14 32 L27.5 27.5 Z" fill="#fff5c8" opacity=".88"/>' +
+        '<path d="M32 22 L34.5 29.5 L42 32 L34.5 34.5 L32 42 L29.5 34.5 L22 32 L29.5 29.5 Z" fill="#d9481a" opacity=".85"/>' +
+        '<path d="M8 20 A26 26 0 0 1 20 8 M44 56 A26 26 0 0 0 56 44" fill="none" stroke="#ffd88a" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
+        '<circle cx="56" cy="15" r="1.5" fill="#ffd27e"/><circle cx="8" cy="48" r="1.4" fill="#ffd27e"/><circle cx="52" cy="55" r="1.1" fill="#ffb057"/>'
+      )
+    },
+    collect: {
+      default: v32ArtSvg(
+        '<defs><linearGradient id="cdA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".48" stop-color="#dba74e"/><stop offset="1" stop-color="#7e4c1c"/></linearGradient></defs>' +
+        '<rect x="6" y="6" width="52" height="52" rx="9" fill="#16112e" stroke="#b48743" stroke-width="1.6"/>' +
+        '<rect x="10.5" y="10.5" width="43" height="43" rx="6" fill="none" stroke="#e7c176" stroke-width="1.1" opacity=".7"/>' +
+        '<path d="M11 25 C11 16.5 16.5 11 25 11 C20.5 13 17.5 16 15.6 20.5 M53 25 C53 16.5 47.5 11 39 11 C43.5 13 46.5 16 48.4 20.5 M11 39 C11 47.5 16.5 53 25 53 C20.5 51 17.5 48 15.6 43.5 M53 39 C53 47.5 47.5 53 39 53 C43.5 51 46.5 48 48.4 43.5" fill="none" stroke="url(#cdA)" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="14" cy="14" r="2" fill="#f6d991"/><circle cx="50" cy="14" r="2" fill="#f6d991"/><circle cx="14" cy="50" r="2" fill="#f6d991"/><circle cx="50" cy="50" r="2" fill="#f6d991"/>' +
+        '<path d="M32 16 L36.2 27.8 L48 32 L36.2 36.2 L32 48 L27.8 36.2 L16 32 L27.8 27.8 Z" fill="url(#cdA)" stroke="#fff0c4" stroke-width="1"/>' +
+        '<path d="M32 23.5 L34.6 30.2 L41 32 L34.6 33.8 L32 40.5 L29.4 33.8 L23 32 L29.4 30.2 Z" fill="#fff4d2" opacity=".85"/>' +
+        '<circle cx="32" cy="32" r="2.2" fill="#7a4c1d"/>' +
+        '<circle cx="44" cy="32" r="1.2" fill="#e5bd74"/><circle cx="20" cy="32" r="1.2" fill="#e5bd74"/><circle cx="32" cy="20" r="1.2" fill="#e5bd74"/><circle cx="32" cy="44" r="1.2" fill="#e5bd74"/>'
+      ),
+      ember: v32ArtSvg(
+        '<defs><linearGradient id="ceA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9df9c"/><stop offset=".5" stop-color="#c68a3c"/><stop offset="1" stop-color="#5c2b15"/></linearGradient><linearGradient id="ceB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7b1d14"/><stop offset=".5" stop-color="#e6541e"/><stop offset="1" stop-color="#ffc64f"/></linearGradient><radialGradient id="ceC" cx=".5" cy=".72" r=".55"><stop offset="0" stop-color="#fff7c9"/><stop offset=".55" stop-color="#ffb43c"/><stop offset="1" stop-color="#d64217"/></radialGradient></defs>' +
+        '<path d="M17 7 H47 Q57 7 57 17 V47 Q57 57 47 57 H17 Q7 57 7 47 V17 Q7 7 17 7 Z" fill="#1b1022" stroke="url(#ceA)" stroke-width="2"/>' +
+        '<path d="M17 12 H47 Q52 12 52 17 V47 Q52 52 47 52 H17 Q12 52 12 47 V17 Q12 12 17 12 Z" fill="none" stroke="#e3b567" stroke-width="1" stroke-dasharray="2.5 3" opacity=".75"/>' +
+        '<circle cx="32" cy="34" r="19" fill="#ff7a22" opacity=".14"/>' +
+        '<path d="M32 10 C41 21 45 29 40.5 38.5 C38 43.5 34.8 48 32 53 C29.2 48 26 43.5 23.5 38.5 C19 29 23 21 32 10 Z" fill="url(#ceB)" stroke="#ffcf7a" stroke-width="1.4"/>' +
+        '<path d="M32 24 C36.8 30.8 37.2 37 32 44.5 C26.8 37 27.2 30.8 32 24 Z" fill="url(#ceC)"/>' +
+        '<path d="M32 32 C34.3 35.2 34.2 38.4 32 41.5 C29.8 38.4 29.7 35.2 32 32 Z" fill="#fff9df" opacity=".9"/>' +
+        '<path d="M21 17 C24 15 27 14 30 13.5 M43 49 C40 51 37 52 34 52.5" fill="none" stroke="#ffe5a8" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>' +
+        '<circle cx="18" cy="22" r="1.5" fill="#ffc56a"/><circle cx="47" cy="20" r="1.2" fill="#ffc56a"/><circle cx="49" cy="44" r="1.4" fill="#ff9540"/><circle cx="16" cy="43" r="1.1" fill="#ff9540"/>'
+      ),
+      bone: v32ArtSvg(
+        '<defs><linearGradient id="cbA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset=".55" stop-color="#d9cbae"/><stop offset="1" stop-color="#8b7a68"/></linearGradient><linearGradient id="cbB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a45e"/><stop offset="1" stop-color="#5a381c"/></linearGradient></defs>' +
+        '<path d="M17 7 H47 Q57 7 57 17 V47 Q57 57 47 57 H17 Q7 57 7 47 V17 Q7 7 17 7 Z" fill="#17142b" stroke="url(#cbB)" stroke-width="2"/>' +
+        '<path d="M17 12 H47 Q52 12 52 17 V47 Q52 52 47 52 H17 Q12 52 12 47 V17 Q12 12 17 12 Z" fill="none" stroke="#b9a476" stroke-width="1" opacity=".55"/>' +
+        '<path d="M32 12 C20.8 12 14 20.2 14 30.5 C14 37.2 17.3 41.3 21 43.5 V49.2 C21 51.8 23.5 53.8 26.5 52.2 L28.6 50.8 H35.4 L37.5 52.2 C40.5 53.8 43 51.8 43 49.2 V43.5 C46.7 41.3 50 37.2 50 30.5 C50 20.2 43.2 12 32 12 Z" fill="url(#cbA)" stroke="#e2d6ba" stroke-width="1.4"/>' +
+        '<path d="M22.5 27.2 C25 24.4 28.5 24.2 30.8 26.4 C29 30.2 25.2 31.2 22.5 27.2 Z" fill="#181026"/>' +
+        '<path d="M41.5 27.2 C39 24.4 35.5 24.2 33.2 26.4 C35 30.2 38.8 31.2 41.5 27.2 Z" fill="#181026"/>' +
+        '<path d="M32 31.5 L35 36.2 H29 Z" fill="#2c2038"/>' +
+        '<path d="M27 42.5 V49 M32 42 V49.5 M37 42.5 V49" stroke="#4b3a44" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<path d="M38.5 16.5 L41 21 L38 24" fill="none" stroke="#b98b45" stroke-width="1.2" opacity=".8"/>' +
+        '<circle cx="32" cy="34" r="15" fill="#ffe3a0" opacity=".08"/>'
+      ),
+      soul: v32ArtSvg(
+        '<defs><linearGradient id="csA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f2ff"/><stop offset=".5" stop-color="#8fa9d5"/><stop offset="1" stop-color="#3d4a82"/></linearGradient><radialGradient id="csB" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#f4ffff"/><stop offset=".42" stop-color="#75e8ee"/><stop offset="1" stop-color="#1c567a"/></radialGradient></defs>' +
+        '<path d="M17 7 H47 Q57 7 57 17 V47 Q57 57 47 57 H17 Q7 57 7 47 V17 Q7 7 17 7 Z" fill="#0f1b2d" stroke="url(#csA)" stroke-width="2"/>' +
+        '<path d="M25 16 C25 9.5 39 9.5 39 16" fill="none" stroke="#b9cfec" stroke-width="2.2"/>' +
+        '<path d="M32 13 L47 25 L43 27 L44 49 H20 L21 27 L17 25 Z" fill="#24375a" stroke="url(#csA)" stroke-width="1.6"/>' +
+        '<path d="M23 29 H41 V43 C41 47 37.5 50 32 50 C26.5 50 23 47 23 43 Z" fill="#0f3547" stroke="#a8dcea" stroke-width="1.2"/>' +
+        '<circle cx="32" cy="38" r="10" fill="#5fe5ea" opacity=".18"/>' +
+        '<path d="M32 29.5 C37.5 35.5 37.8 41 32 47 C26.2 41 26.5 35.5 32 29.5 Z" fill="url(#csB)"/>' +
+        '<path d="M32 35.5 C34.6 38.4 34.5 41.2 32 43.8 C29.5 41.2 29.4 38.4 32 35.5 Z" fill="#ffffff" opacity=".82"/>' +
+        '<path d="M20 29 H44 M20 47 H44" stroke="#c8dcf2" stroke-width="1.4" opacity=".6"/>' +
+        '<circle cx="16" cy="18" r="1.2" fill="#9feaf2"/><circle cx="49" cy="17" r="1.4" fill="#9feaf2"/><circle cx="49" cy="44" r="1.1" fill="#9feaf2"/>'
+      ),
+      court: v32ArtSvg(
+        '<defs><linearGradient id="ccA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e2ac"/><stop offset=".5" stop-color="#b48a4e"/><stop offset="1" stop-color="#4e3150"/></linearGradient><linearGradient id="ccB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9f8cf0"/><stop offset="1" stop-color="#35245f"/></linearGradient><radialGradient id="ccC" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0d0820"/><stop offset=".68" stop-color="#1b123a"/><stop offset="1" stop-color="#c9a7ff"/></radialGradient></defs>' +
+        '<path d="M17 7 H47 Q57 7 57 17 V47 Q57 57 47 57 H17 Q7 57 7 47 V17 Q7 7 17 7 Z" fill="#120d28" stroke="url(#ccA)" stroke-width="2"/>' +
+        '<circle cx="32" cy="22" r="11" fill="url(#ccC)" stroke="#b99cff" stroke-width="1.4"/>' +
+        '<circle cx="32" cy="22" r="14" fill="none" stroke="#8d72d8" stroke-width="1" opacity=".5"/>' +
+        '<path d="M14 45 L11 28 L22.5 35 L32 19 L41.5 35 L53 28 L50 45 Z" fill="url(#ccB)" stroke="url(#ccA)" stroke-width="1.8"/>' +
+        '<rect x="14" y="45" width="36" height="6" rx="2.5" fill="#221946" stroke="url(#ccA)" stroke-width="1.5"/>' +
+        '<circle cx="32" cy="37" r="2.2" fill="#f6d88f"/><circle cx="23" cy="40" r="1.5" fill="#c8a4ff"/><circle cx="41" cy="40" r="1.5" fill="#c8a4ff"/>' +
+        '<path d="M22 49.5 H42" stroke="#d7b06a" stroke-width="1" opacity=".6"/>' +
+        '<circle cx="15" cy="14" r="1.3" fill="#e7c98c"/><circle cx="49" cy="14" r="1.3" fill="#e7c98c"/>'
+      ),
+      page: v32ArtSvg(
+        '<defs><linearGradient id="cgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset=".5" stop-color="#c99a51"/><stop offset="1" stop-color="#72441d"/></linearGradient><linearGradient id="cgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5e2b6"/><stop offset=".65" stop-color="#c6a374"/><stop offset="1" stop-color="#6e4526"/></linearGradient><linearGradient id="cgC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9a64b"/><stop offset=".5" stop-color="#ffd47a"/><stop offset="1" stop-color="#d65a22"/></linearGradient></defs>' +
+        '<rect x="6" y="6" width="52" height="52" rx="9" fill="#171124" stroke="#a67d44" stroke-width="1.6"/>' +
+        '<path d="M16 14 H48 L44 20 H20 Z" fill="#5c371f" stroke="url(#cgA)" stroke-width="1.2"/>' +
+        '<path d="M20 20 Q27 17.5 33 20 T44 19 L47 26 Q41 29 46 34 Q40 39 42 46 Q35 48 30 45 T19 46 L22 39 Q16 34 20 28 Z" fill="url(#cgB)" stroke="#d8a65e" stroke-width="1.2"/>' +
+        '<path d="M24 28 H39 M23 33 H40 M24 38 H37" stroke="#6e4a2a" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>' +
+        '<rect x="10.5" y="13" width="7" height="38" rx="3.5" fill="url(#cgA)" stroke="#5e371d" stroke-width="1"/>' +
+        '<rect x="46.5" y="13" width="7" height="38" rx="3.5" fill="url(#cgA)" stroke="#5e371d" stroke-width="1"/>' +
+        '<path d="M42 19 L47 24 V29 C47 29 45 25.5 42 25 Z" fill="#3a1e12" stroke="#ffb24a" stroke-width="1.2"/>' +
+        '<path d="M31 34 L36 41 L31 49 L26 41 Z" fill="url(#cgC)" stroke="#fff0be" stroke-width="1"/>' +
+        '<circle cx="49" cy="15" r="1.3" fill="#ffca70"/><circle cx="13" cy="50" r="1.2" fill="#ffca70"/>'
+      ),
+      badge_first_win: v32ArtSvg(
+        '<defs><linearGradient id="bfA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset=".45" stop-color="#e0ac4d"/><stop offset="1" stop-color="#8a551e"/></linearGradient><linearGradient id="bfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c1323f"/><stop offset="1" stop-color="#571422"/></linearGradient><radialGradient id="bfC" cx=".5" cy=".4" r=".65"><stop offset="0" stop-color="#5f3b58"/><stop offset="1" stop-color="#21122d"/></radialGradient></defs>' +
+        '<path d="M22 42 L16 60 L25 56 L30 49 Z" fill="url(#bfB)" stroke="#e2ad5c" stroke-width="1.2"/>' +
+        '<path d="M42 42 L48 60 L39 56 L34 49 Z" fill="url(#bfB)" stroke="#e2ad5c" stroke-width="1.2"/>' +
+        '<circle cx="32" cy="27" r="20" fill="url(#bfA)" stroke="#fff0c2" stroke-width="1.2"/>' +
+        '<circle cx="32" cy="27" r="15.5" fill="url(#bfC)" stroke="#e8bd74" stroke-width="1.5"/>' +
+        '<path d="M32 14 L35.8 22.8 L45 24.8 L38.2 31.2 L39.7 40.5 L32 36.3 L24.3 40.5 L25.8 31.2 L19 24.8 L28.2 22.8 Z" fill="url(#bfA)" stroke="#fff3ce" stroke-width="1"/>' +
+        '<path d="M32 20.5 L34 26 L39.5 27 L35.2 30.6 L36.2 36 L32 33.4 L27.8 36 L28.8 30.6 L24.5 27 L30 26 Z" fill="#fff5d7" opacity=".85"/>' +
+        '<circle cx="12" cy="18" r="1.5" fill="#ffd78c"/><circle cx="53" cy="19" r="1.3" fill="#ffd78c"/><circle cx="50" cy="38" r="1.1" fill="#ffc66f"/>'
+      ),
+      badge_act1: v32ArtSvg(
+        '<defs><linearGradient id="baA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe8a5"/><stop offset=".5" stop-color="#d48a37"/><stop offset="1" stop-color="#6a3118"/></linearGradient><linearGradient id="baB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset=".55" stop-color="#ffb24a"/><stop offset="1" stop-color="#c4491f"/></linearGradient><radialGradient id="baC" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#3d3475"/><stop offset="1" stop-color="#14102d"/></radialGradient></defs>' +
+        '<circle cx="32" cy="32" r="25" fill="url(#baA)" stroke="#fff0c2" stroke-width="1.1"/>' +
+        '<circle cx="32" cy="32" r="21" fill="url(#baC)" stroke="#c99c5c" stroke-width="1.2"/>' +
+        '<path d="M38.5 12 C25 14 17 23 18.5 34 C20 45.5 32 52.5 44.5 48.5 C34.5 47 27.5 40 28 31.5 C28.4 24 32.5 17.5 38.5 12 Z" fill="url(#baB)" stroke="#fff1c2" stroke-width="1.1"/>' +
+        '<path d="M39 21 L41.2 26.5 L46.5 27.5 L42.5 31.2 L43.5 36.5 L39 33.8 L34.5 36.5 L35.5 31.2 L31.5 27.5 L36.8 26.5 Z" fill="#fff1c4" opacity=".9"/>' +
+        '<circle cx="46" cy="15" r="1.6" fill="#ffb24a"/><circle cx="50" cy="23" r="1.2" fill="#ffd27c"/><circle cx="44" cy="11" r="1" fill="#ffe3a1"/>' +
+        '<path d="M27 47 C30 48.5 34 48.8 37 47.8" fill="none" stroke="#ffd48a" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>'
+      ),
+      badge_flawless: v32ArtSvg(
+        '<defs><linearGradient id="blA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fcff"/><stop offset=".45" stop-color="#b6cbe6"/><stop offset="1" stop-color="#52608f"/></linearGradient><linearGradient id="blB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4a80"/><stop offset=".55" stop-color="#1d244c"/><stop offset="1" stop-color="#0f1128"/></linearGradient><linearGradient id="blC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dd"/><stop offset="1" stop-color="#dfb05b"/></linearGradient></defs>' +
+        '<path d="M32 5 L54 12 V30 C54 43 44.5 53 32 59.5 C19.5 53 10 43 10 30 V12 Z" fill="url(#blC)" stroke="#fff3cf" stroke-width="1"/>' +
+        '<path d="M32 9.5 L50 15.2 V30 C50 41 42 49.5 32 55 C22 49.5 14 41 14 30 V15.2 Z" fill="url(#blB)" stroke="url(#blA)" stroke-width="1.5"/>' +
+        '<path d="M32 15 C39.5 22 41.5 31 36.5 43 C31.5 36.5 28.5 29 32 15 Z" fill="url(#blA)" stroke="#ffffff" stroke-width="1"/>' +
+        '<path d="M32 21 V39 M28 27 C30.5 26 33 26.5 35 28.5 M28 33 C30.5 32 32.5 32.5 34.5 34.2" fill="none" stroke="#65749f" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>' +
+        '<path d="M43.5 17 L45.5 21 L49.5 23 L45.5 25 L43.5 29 L41.5 25 L37.5 23 L41.5 21 Z" fill="#fff8dc"/>' +
+        '<circle cx="19" cy="19" r="1.3" fill="#d9efff"/><circle cx="46" cy="40" r="1.2" fill="#d9efff"/>'
+      ),
+      badge_burst: v32ArtSvg(
+        '<defs><radialGradient id="bbA" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#fff9d9"/><stop offset=".35" stop-color="#ffd05c"/><stop offset=".72" stop-color="#ff7d22"/><stop offset="1" stop-color="#a32715"/></radialGradient></defs>' +
+        '<circle cx="32" cy="32" r="27" fill="#ff7a22" opacity=".13"/>' +
+        '<path d="M32 4 L37 17 L48 8 L45.5 21.5 L59 18.5 L50 30 L61 38.5 L46.5 39.5 L50.5 54 L37.5 46 L32 61 L26.5 46 L13.5 54 L17.5 39.5 L3 38.5 L14 30 L5 18.5 L18.5 21.5 L16 8 L27 17 Z" fill="url(#bbA)" stroke="#ffe6aa" stroke-width="1.1"/>' +
+        '<path d="M20 45 L44 20" stroke="#5c1a12" stroke-width="7" stroke-linecap="round" opacity=".65"/>' +
+        '<path d="M20 45 L44 20" stroke="#fff6d0" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M38 17 L45 19 L47 26" fill="none" stroke="#ffe5a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M11 25 A24 24 0 0 1 24 11 M40 53 A24 24 0 0 0 53 40" fill="none" stroke="#ffcf7e" stroke-width="2" stroke-linecap="round" opacity=".75"/>' +
+        '<circle cx="54" cy="12" r="1.5" fill="#ffd88c"/><circle cx="9" cy="51" r="1.3" fill="#ffd88c"/>'
+      ),
+      badge_no_relic: v32ArtSvg(
+        '<defs><linearGradient id="bnA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe8b1"/><stop offset=".45" stop-color="#d6964b"/><stop offset="1" stop-color="#75401f"/></linearGradient><linearGradient id="bnB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d5b34"/><stop offset="1" stop-color="#3f2417"/></linearGradient><radialGradient id="bnC" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#3d2b5e"/><stop offset="1" stop-color="#151024"/></radialGradient></defs>' +
+        '<circle cx="32" cy="32" r="26" fill="url(#bnC)" stroke="url(#bnA)" stroke-width="2"/>' +
+        '<circle cx="32" cy="32" r="22" fill="none" stroke="#d6a65e" stroke-width="1" stroke-dasharray="2.5 3" opacity=".6"/>' +
+        '<path d="M23 18 V12 M32 16 V9 M41 18 V12" stroke="#ffd78a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>' +
+        '<rect x="23" y="25" width="6.5" height="15" rx="3.2" fill="url(#bnA)" stroke="#5f371d" stroke-width="1.1"/>' +
+        '<rect x="30" y="22" width="6.5" height="17" rx="3.2" fill="url(#bnA)" stroke="#5f371d" stroke-width="1.1"/>' +
+        '<rect x="37" y="24" width="6.5" height="16" rx="3.2" fill="url(#bnA)" stroke="#5f371d" stroke-width="1.1"/>' +
+        '<rect x="43.5" y="27" width="5.5" height="13" rx="2.7" fill="url(#bnA)" stroke="#5f371d" stroke-width="1.1"/>' +
+        '<path d="M25 36 H47 C49.5 36 51 38 51 40.5 V43 C51 47 47.5 50 43 50 H30 C25.5 50 22 46.5 22 42.5 C22 39 23.5 36 25 36 Z" fill="url(#bnB)" stroke="url(#bnA)" stroke-width="1.5"/>' +
+        '<path d="M24 39 C18 38 15.5 42 17.5 45.5 C19.5 48.5 25 48 29 45" fill="url(#bnA)" stroke="#5f371d" stroke-width="1.3"/>' +
+        '<rect x="27" y="49" width="19" height="5.5" rx="2.5" fill="#4a2c1b" stroke="url(#bnA)" stroke-width="1.3"/>' +
+        '<circle cx="32" cy="51.8" r="1.1" fill="#f6d38e"/><circle cx="41" cy="51.8" r="1.1" fill="#f6d38e"/>'
+      ),
+      badge_trinity: v32ArtSvg(
+        '<defs><linearGradient id="btA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#d46322"/></linearGradient><linearGradient id="btB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ecd4"/><stop offset="1" stop-color="#8f8679"/></linearGradient><linearGradient id="btC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c1a6ff"/><stop offset="1" stop-color="#513b9e"/></linearGradient></defs>' +
+        '<circle cx="32" cy="32" r="27" fill="#120e24" opacity=".65"/>' +
+        '<circle cx="32" cy="21" r="12.5" fill="none" stroke="url(#btA)" stroke-width="4"/>' +
+        '<circle cx="21.5" cy="39" r="12.5" fill="none" stroke="url(#btB)" stroke-width="4"/>' +
+        '<circle cx="42.5" cy="39" r="12.5" fill="none" stroke="url(#btC)" stroke-width="4"/>' +
+        '<circle cx="32" cy="33" r="5.8" fill="#17112c" stroke="#ffe2a2" stroke-width="1.6"/>' +
+        '<path d="M32 29 L34.8 33 L32 37 L29.2 33 Z" fill="#fff4cd"/>' +
+        '<circle cx="32" cy="9.5" r="1.6" fill="#ffbe5c"/><circle cx="11.5" cy="43" r="1.4" fill="#f2e6cc"/><circle cx="52.5" cy="43" r="1.4" fill="#b69cff"/>'
+      ),
+      title_ember: v32ArtSvg(
+        '<defs><linearGradient id="teA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe8ae"/><stop offset=".5" stop-color="#cc9143"/><stop offset="1" stop-color="#6f3a1e"/></linearGradient><linearGradient id="teB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c2a54"/><stop offset=".55" stop-color="#2a1730"/><stop offset="1" stop-color="#170d20"/></linearGradient><radialGradient id="teC" cx=".5" cy=".72" r=".55"><stop offset="0" stop-color="#fff7cc"/><stop offset=".5" stop-color="#ffb33f"/><stop offset="1" stop-color="#d1471a"/></radialGradient></defs>' +
+        '<path d="M5 32 L12 19 H52 L59 32 L52 45 H12 Z" fill="url(#teA)" stroke="#fff0c2" stroke-width="1"/>' +
+        '<path d="M10 32 L15 23 H49 L54 32 L49 41 H15 Z" fill="url(#teB)" stroke="#d9a85c" stroke-width="1.2"/>' +
+        '<path d="M32 20.5 C38 27 39.2 33 34.5 38.5 C33.5 41 32.7 42.6 32 44.5 C31.3 42.6 30.5 41 29.5 38.5 C24.8 33 26 27 32 20.5 Z" fill="url(#teC)" stroke="#ffe7a8" stroke-width="1"/>' +
+        '<path d="M32 30 C34.8 33.5 34.8 37 32 40.2 C29.2 37 29.2 33.5 32 30 Z" fill="#fff8df" opacity=".88"/>' +
+        '<path d="M17 32 H23 M41 32 H47" stroke="#f1cc82" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<circle cx="18" cy="27" r="1.1" fill="#ffd88a"/><circle cx="46" cy="37" r="1.1" fill="#ffd88a"/>'
+      ),
+      title_bone: v32ArtSvg(
+        '<defs><linearGradient id="tbA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4d8"/><stop offset=".5" stop-color="#c9b88f"/><stop offset="1" stop-color="#665d5c"/></linearGradient><linearGradient id="tbB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#393445"/><stop offset=".55" stop-color="#221d30"/><stop offset="1" stop-color="#120e1c"/></linearGradient></defs>' +
+        '<path d="M5 32 L12 19 H52 L59 32 L52 45 H12 Z" fill="url(#tbA)" stroke="#fff2d2" stroke-width="1"/>' +
+        '<path d="M10 32 L15 23 H49 L54 32 L49 41 H15 Z" fill="url(#tbB)" stroke="#b9ab8e" stroke-width="1.2"/>' +
+        '<g fill="#eadfc6" stroke="#7f6f62" stroke-width="1">' +
+        '<path d="M20.5 25.5 L24 22 L43.5 38.5 L40 42 Z"/><circle cx="20" cy="23.5" r="3.2"/><circle cx="23.5" cy="21" r="2.8"/><circle cx="43.5" cy="41" r="3"/><circle cx="41" cy="43.5" r="2.6"/>' +
+        '<path d="M43.5 25.5 L40 22 L20.5 38.5 L24 42 Z"/><circle cx="44" cy="23.5" r="3.2"/><circle cx="40.5" cy="21" r="2.8"/><circle cx="20.5" cy="41" r="3"/><circle cx="23" cy="43.5" r="2.6"/>' +
+        '</g>' +
+        '<path d="M32 28.5 L35.5 32 L32 35.5 L28.5 32 Z" fill="#e8bd74" stroke="#fff0c2" stroke-width=".9"/>' +
+        '<path d="M44 31 L49 30 M15 34 L20 33" stroke="#e8bd74" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>'
+      ),
+      title_night: v32ArtSvg(
+        '<defs><linearGradient id="tnA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9dcff"/><stop offset=".5" stop-color="#9c85d9"/><stop offset="1" stop-color="#42306d"/></linearGradient><linearGradient id="tnB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2148"/><stop offset=".55" stop-color="#1a1332"/><stop offset="1" stop-color="#0f0a20"/></linearGradient><linearGradient id="tnC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset="1" stop-color="#d8a04a"/></linearGradient></defs>' +
+        '<path d="M5 32 L12 19 H52 L59 32 L52 45 H12 Z" fill="url(#tnA)" stroke="#f3e7ff" stroke-width="1"/>' +
+        '<path d="M10 32 L15 23 H49 L54 32 L49 41 H15 Z" fill="url(#tnB)" stroke="#bda6ff" stroke-width="1.2"/>' +
+        '<path d="M17 32 Q32 19.5 47 32 Q32 44.5 17 32 Z" fill="#15102c" stroke="#d7c8ff" stroke-width="1.7"/>' +
+        '<circle cx="32" cy="32" r="7" fill="url(#tnC)" stroke="#fff3cb" stroke-width="1.1"/>' +
+        '<circle cx="34" cy="31" r="3.1" fill="#1b1338"/>' +
+        '<circle cx="35.3" cy="29.6" r="1" fill="#fff8dd"/>' +
+        '<path d="M21 31 L23 28 M43 31 L41 28" stroke="#d9c9ff" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>' +
+        '<path d="M49 26 L50 28.5 L52.5 29.5 L50 30.5 L49 33 L48 30.5 L45.5 29.5 L48 28.5 Z" fill="#f4e6b7"/>' +
+        '<circle cx="15" cy="28" r="1.1" fill="#cdbaff"/>'
+      ),
+      frame_ember: v32ArtSvg(
+        '<defs><linearGradient id="feA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#dfa449"/><stop offset="1" stop-color="#8a3d1b"/></linearGradient><radialGradient id="feB" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".6" stop-color="#ff8e2d"/><stop offset="1" stop-color="#a53116"/></radialGradient></defs>' +
+        '<circle cx="32" cy="32" r="27" fill="#171124" stroke="#8e6b3e" stroke-width="1" opacity=".95"/>' +
+        '<circle cx="32" cy="32" r="20" fill="none" stroke="url(#feA)" stroke-width="4.2"/>' +
+        '<circle cx="32" cy="32" r="14.5" fill="none" stroke="#ffbf63" stroke-width="1.1" opacity=".5" stroke-dasharray="2 3"/>' +
+        '<path d="M32 4 C36.5 9 36.8 13 32 17 C27.2 13 27.5 9 32 4 Z" fill="url(#feB)" stroke="#ffe7a8" stroke-width="1"/>' +
+        '<path d="M32 60 C27.5 55 27.2 51 32 47 C36.8 51 36.5 55 32 60 Z" fill="url(#feB)" stroke="#ffe7a8" stroke-width="1"/>' +
+        '<path d="M4 32 C9 27.5 13 27.2 17 32 C13 36.8 9 36.5 4 32 Z" fill="url(#feB)" stroke="#ffe7a8" stroke-width="1"/>' +
+        '<path d="M60 32 C55 36.5 51 36.8 47 32 C51 27.2 55 27.5 60 32 Z" fill="url(#feB)" stroke="#ffe7a8" stroke-width="1"/>' +
+        '<circle cx="32" cy="32" r="4.5" fill="url(#feB)" stroke="#ffe8ad" stroke-width="1.3"/>' +
+        '<circle cx="18" cy="18" r="1.5" fill="#ffca6d"/><circle cx="46" cy="46" r="1.5" fill="#ffca6d"/><circle cx="46" cy="18" r="1.2" fill="#ffca6d"/><circle cx="18" cy="46" r="1.2" fill="#ffca6d"/>'
+      ),
+      frame_bone: v32ArtSvg(
+        '<defs><linearGradient id="fbA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6df"/><stop offset=".55" stop-color="#cfc3a9"/><stop offset="1" stop-color="#807567"/></linearGradient></defs>' +
+        '<circle cx="32" cy="32" r="27" fill="#171124" stroke="#8e6b3e" stroke-width="1" opacity=".95"/>' +
+        '<circle cx="32" cy="32" r="20" fill="none" stroke="url(#fbA)" stroke-width="5"/>' +
+        '<circle cx="32" cy="32" r="20" fill="none" stroke="#5e504e" stroke-width="1.2" opacity=".65"/>' +
+        '<g fill="#221a2c" stroke="url(#fbA)" stroke-width="1.6"><circle cx="32" cy="12" r="2.6"/><circle cx="46.1" cy="17.9" r="2.6"/><circle cx="52" cy="32" r="2.6"/><circle cx="46.1" cy="46.1" r="2.6"/><circle cx="32" cy="52" r="2.6"/><circle cx="17.9" cy="46.1" r="2.6"/><circle cx="12" cy="32" r="2.6"/><circle cx="17.9" cy="17.9" r="2.6"/></g>' +
+        '<path d="M32 24.5 L34.6 29.4 L39.5 32 L34.6 34.6 L32 39.5 L29.4 34.6 L24.5 32 L29.4 29.4 Z" fill="url(#fbA)" opacity=".9"/>' +
+        '<circle cx="32" cy="32" r="2.1" fill="#2a1d2a"/>'
+      ),
+      frame_night: v32ArtSvg(
+        '<defs><linearGradient id="fnA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eee6ff"/><stop offset=".45" stop-color="#9d86e8"/><stop offset="1" stop-color="#43327d"/></linearGradient><linearGradient id="fnB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1be"/><stop offset="1" stop-color="#c18a3a"/></linearGradient></defs>' +
+        '<circle cx="32" cy="32" r="27" fill="#120e26" stroke="#8e6b3e" stroke-width="1" opacity=".95"/>' +
+        '<circle cx="32" cy="32" r="20" fill="none" stroke="url(#fnA)" stroke-width="4"/>' +
+        '<circle cx="32" cy="32" r="20" fill="none" stroke="#e8cc8a" stroke-width="1" opacity=".55"/>' +
+        '<path d="M43 8 C33 10 26 17 26 25 C26 34 34 41 44 40 C36.5 38 32 32.5 32 26 C32 19 36 12.5 43 8 Z" fill="url(#fnB)" stroke="#fff1c2" stroke-width="1.2"/>' +
+        '<path d="M15 18 L16.3 21.2 L19.5 22.5 L16.3 23.8 L15 27 L13.7 23.8 L10.5 22.5 L13.7 21.2 Z" fill="#ffe7a8"/>' +
+        '<path d="M49 43 L51 47 L49 51 L47 47 Z" fill="#d9c9ff"/>' +
+        '<circle cx="47" cy="17" r="1.3" fill="#e6d8ff"/><circle cx="15" cy="44" r="1.2" fill="#e6d8ff"/>' +
+        '<circle cx="32" cy="32" r="10" fill="none" stroke="#b8a4ff" stroke-width="1.2" opacity=".5" stroke-dasharray="2 3"/>' +
+        '<circle cx="32" cy="32" r="4" fill="#1b143a" stroke="#e8cc8a" stroke-width="1.3"/>'
+      )
+    }
+  };
+  root.V32IconArt = {
+    keyword: function (id) { return V32_ICONS.keyword[id] || ''; },
+    collect: function (series, id) { return V32_ICONS.collect[id] || ''; }
+  };
 
   var V30 = {
     VERSION: VERSION,

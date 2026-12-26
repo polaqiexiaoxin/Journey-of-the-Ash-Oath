@@ -87,6 +87,30 @@
 .v30-notice-acts { display: flex; gap: 8px; }
 @media (max-width: 680px) { .v30-notice-grid { grid-template-columns: 1fr; } }
 
+/* v3.4 BUG-07：公告弹窗大屏自适应放大（原 max-width:760px 在 2560 下只占 29.7% 宽） */
+.v30-notice-box { width: min(88vw, 1400px); max-width: none; max-height: 88vh; overflow-y: auto;
+  padding: clamp(26px, 4.2vh, 64px) clamp(26px, 3vw, 60px) !important; }
+.v30-notice-box .meta-head { margin-bottom: clamp(4px, 1vh, 12px); }
+.v30-notice-box .meta-head h2 { font-size: clamp(26px, 3.4vh, 46px) !important; letter-spacing: .08em; }
+.v30-notice-box .meta-count { font-size: clamp(12px, 1.25vh, 15px); }
+.v30-notice-box .meta-close { font-size: clamp(13px, 1.3vh, 16px); min-height: 44px; padding: 0 14px; }
+.v30-notice-box .overlay-sub { font-size: clamp(15px, 1.6vh, 19px); line-height: 1.7; margin-top: clamp(6px, 1vh, 12px); }
+.v30-notice-grid { gap: clamp(12px, 1.5vh, 20px); margin: clamp(14px, 2vh, 30px) 0; }
+.v30-ncard { padding: clamp(14px, 1.9vh, 26px) clamp(16px, 1.8vw, 28px); gap: clamp(6px, .9vh, 12px);
+  min-height: clamp(96px, 14vh, 200px); justify-content: center; }
+.v30-ncard b { font-size: clamp(17px, 1.95vh, 24px); }
+.v30-ncard span { font-size: clamp(14px, 1.45vh, 18px); line-height: 1.65; }
+.v30-notice-foot { gap: clamp(12px, 1.6vw, 24px); margin-top: clamp(10px, 1.5vh, 20px); }
+.v30-notice-note { font-size: clamp(13px, 1.3vh, 16px); max-width: 640px; }
+.v30-notice-box .v30-sbtn { font-size: clamp(14px, 1.35vh, 16px); padding: 12px 22px; min-height: 44px; }
+@media (max-height: 700px) {
+  .v30-notice-box { padding: 18px 26px !important; }
+  .v30-notice-grid { gap: 10px; margin: 12px 0; }
+  .v30-ncard { padding: 12px 16px; min-height: 92px; }
+  .v30-ncard b { font-size: 16px; }
+  .v30-ncard span { font-size: 13px; line-height: 1.5; }
+}
+
 /* ---------- 通用按钮 ---------- */
 .v30-sbtn {
   font: inherit; font-size: 12px; padding: 8px 16px; border-radius: 9px; cursor: pointer;
@@ -218,7 +242,7 @@ body.v30-ash #energyOrb, body.v30-ash .energy-orb { box-shadow: 0 0 0 1px rgba(1
 .v30-map-legend .dot.side { background: var(--v30-gold); box-shadow: 0 0 6px rgba(232, 196, 119, .6); }
 .v30-map-legend .dot.boss { background: #ff5e7e; box-shadow: 0 0 6px rgba(255, 94, 126, .65); }
 .v30-map-legend .dot.tide { background: var(--v30-tide); box-shadow: 0 0 6px rgba(79, 168, 184, .65); }
-.v30-side-row { position: relative; }
+.v30-side-row { /* 保持 .map-node 的绝对定位；设 relative 会把支线节点挤成阶梯并溢出棋盘 */ }
 .v30-side-row::after {
   content: "支线"; position: absolute; top: -7px; right: -6px; z-index: 3;
   font-size:12px; padding: 1px 4px; border-radius: 4px; color: #1b1305; font-weight: 700;
@@ -329,7 +353,7 @@ body.colorblind .v30-ember-bar::before { content: "◆"; font-size:12px; color: 
 
 /* ===== v3.1 P1-06③ 地图可达性：可前往标签 + 未达节点降透明度 ===== */
 .map-node.locked { opacity: .35; }
-.map-node.avail::after { content: '可前往'; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+.map-node.avail::after { content: '可前往'; position: absolute; left: 50%; bottom: -8px; top: auto; right: auto; height: auto; transform: translateX(-50%); /* v3.4.1 补丁 BUG-30：清掉同节点 .v30-side-row::after 遗留的 top/right，避免可前往标签被撑成黑色竖框盖住节点 */
   padding: 1px 6px; border-radius: 8px; background: rgba(20, 14, 8, .94); border: 1px solid rgba(255, 233, 168, .7);
   color: #ffe9a8; font-size: 12px; line-height: 1.3; white-space: nowrap; pointer-events: none; z-index: 4; }
 body.lang-en .map-node.avail::after { content: 'GO'; }
@@ -372,6 +396,7 @@ body.lang-en .map-node.avail::after { content: 'GO'; }
 .title-more-panel .tmp-head-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .title-more-panel .tmp-title { font-family: var(--font-display); font-size: max(17px, 2.2vh); color: #ffe9b0; letter-spacing: .12em; }
 .title-more-panel .tmp-sub { font-size: max(12px, 1.2vh); color: #b9a9d6; line-height: 1.4; }
+.title-more-panel .tmp-ver { font-size: max(12px, 1.1vh); color: rgba(226, 214, 188, .62); letter-spacing: .08em; }
 .title-more-panel .tmp-close {
   flex: none; font-family: var(--font-ui); font-size: max(13px, 1.35vh); padding: 7px 14px; border-radius: 5px; cursor: pointer;
   color: #ffe9c2; background: rgba(201, 164, 92, .14); border: 1px solid rgba(201, 164, 92, .55);
@@ -642,3 +667,78 @@ body.portrait .v25-trial-box { max-height: 91vh; }
 /* v3.1 #18 P1-09：敌人独有规则 / 变体仪轨 chip（不计入 5 个系统关键词） */
 .chip.trait { color: #ffd9a8; background: linear-gradient(180deg, rgba(92, 58, 28, .78), rgba(42, 24, 12, .84)); border-color: rgba(236, 176, 104, .62); }
 body.colorblind .chip.trait { color: #ffe8c4; background: #5a3400; border-color: #f0b45a; }
+
+/* v3.2.1 图鉴与战斗美术：遗物 / 药水位图图标 */
+.run-relic, .run-potion { overflow: hidden; padding: 0; }
+body.landscape .run-relic { width: 3.1vh; height: 3.1vh; }
+.run-relic .hud-art, .run-potion .hud-art {
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+  transform: scale(1.14); pointer-events: none;
+}
+.relic-glyph { overflow: hidden; padding: 0; }
+.relic-glyph .item-art { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; transform: scale(1.08); pointer-events: none; }
+.reward-relic .relic-glyph { width: 4.4vh; height: 4.4vh; }
+.shop-relic .relic-glyph { width: 5.2vh; height: 5.2vh; }
+.boss-relic-opt .br-glyph {
+  width: clamp(78px, 13vh, 116px); height: clamp(78px, 13vh, 116px);
+  display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: 12px; border: 1px solid rgba(231, 188, 104, .46);
+  background: radial-gradient(circle at 50% 45%, rgba(240, 190, 100, .16), rgba(8, 6, 18, .5) 72%);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .45);
+}
+.boss-relic-opt .br-glyph .item-art { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+body.portrait .boss-relic-opt .br-glyph { width: 64px; height: 64px; }
+body.portrait .reward-relic .relic-glyph { width: 3.4vh; height: 3.4vh; }
+body.portrait .shop-relic .relic-glyph { width: 4.2vh; height: 4.2vh; }
+
+/* v3.2.1 图鉴「剧情与结局」：单击仅预览，双击条目 / 点黄色标题或按钮才打开完整档案 */
+.v31-cd-title.is-link {
+  cursor: pointer; text-decoration: underline; text-decoration-style: dotted;
+  text-decoration-color: rgba(255, 233, 184, .5); text-underline-offset: 4px;
+}
+.v31-cd-title.is-link:hover, .v31-cd-title.is-link:focus-visible {
+  color: #fff6d8; text-shadow: 0 0 14px rgba(255, 200, 110, .45); outline: none;
+}
+.v31-cd-hint {
+  margin: 0; padding: 6px 9px; border-radius: 6px;
+  border: 1px dashed rgba(216, 179, 110, .38); background: rgba(46, 34, 24, .42);
+  font-size: max(12px, 1.25vh); line-height: 1.55; color: #e8c98e;
+}
+.v31-cd-hint[hidden] { display: none; }
+
+/* v3.2.1 关键词 / 收藏外观内联 SVG 重绘图标（图鉴 + 收藏馆共用） */
+.v32-art-svg { display: block; width: 100%; height: 100%; }
+.ach-glyph.v32-art-icon {
+  width: 40px; height: 40px; padding: 2px; box-sizing: border-box; font-size: 0;
+  display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: 8px; border: 1px solid rgba(214, 170, 95, .34);
+  background: radial-gradient(circle at 50% 42%, rgba(64, 46, 108, .82), rgba(11, 8, 24, .96));
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, .5);
+}
+.v31-codex-row .ach-glyph.v32-art-icon {
+  width: 40px; height: 40px; min-width: 40px; padding: 2px; font-size: 0;
+  border-radius: 8px; border: 1px solid rgba(214, 170, 95, .34);
+  background: radial-gradient(circle at 50% 42%, rgba(64, 46, 108, .82), rgba(11, 8, 24, .96));
+}
+.ach-glyph.v32-art-icon .v32-art-svg { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
+.v31-cd-glyph.v31-cd-icon {
+  width: clamp(140px, 21vh, 210px); height: clamp(140px, 21vh, 210px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px; box-sizing: border-box; font-size: 0; border-radius: 16px;
+  border: 1px solid rgba(214, 170, 95, .28);
+  background: radial-gradient(circle at 50% 44%, rgba(68, 50, 114, .65), rgba(10, 8, 22, .75) 72%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .42), inset 0 0 26px rgba(0, 0, 0, .45);
+  text-shadow: none;
+}
+.v31-cd-glyph.v31-cd-icon .v32-art-svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .55)); }
+.v25-back-emblem.v32-art-icon {
+  width: 56px; height: 56px; font-size: 0; display: inline-flex; align-items: center; justify-content: center; text-shadow: none;
+}
+.v25-back-emblem.v32-art-icon .v32-art-svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .55)); }
+.v25-badge-medal.v32-art-icon {
+  padding: 4px; box-sizing: border-box; overflow: hidden; font-size: 0;
+  background: radial-gradient(circle at 50% 44%, rgba(74, 56, 122, .62), rgba(14, 11, 30, .9) 74%);
+}
+.v25-badge-medal.v32-art-icon .v32-art-svg { width: 100%; height: 100%; }
+body.portrait .v31-cd-glyph.v31-cd-icon { width: 116px; height: 116px; padding: 5px; }
+body.portrait .v25-back-emblem.v32-art-icon { width: 42px; height: 42px; }

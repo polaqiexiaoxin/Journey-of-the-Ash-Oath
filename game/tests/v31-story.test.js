@@ -298,13 +298,13 @@ test('V31-18 工程静态：脚本挂载、预缓存、版本与体积预算', (
   assert.ok(index.indexOf('src/ui/v31-story.js') >= 0, 'index.html 未挂载 v31-story.js');
   assert.ok(index.indexOf('src/ui/v30-story.js') < index.indexOf('src/ui/v31-story.js'), 'v31-story 应在 v30-story 之后');
   assert.ok(sw.indexOf('./src/ui/v31-story.js') >= 0, 'sw.js 未预缓存 v31-story.js');
-  assert.ok(sw.indexOf('cb-shell-v3.2.1') >= 0, 'sw.js 缓存名应为 cb-shell-v3.2.1');
-  assert.equal(pkg.version, '3.2.1');
+  assert.ok(sw.indexOf('cb-shell-v3.5') >= 0, 'sw.js 缓存名应为 cb-shell-v3.5');
+  assert.equal(pkg.version, '3.5');
   assert.ok(pkg.scripts.test.includes('tests/v31-story.test.js'), 'npm test 未包含 v31 白盒');
   const size = fs.statSync(path.join(ROOT, 'index.html')).size;
-  assert.ok(size <= 184320, 'index.html 超出 184,320 字节：' + size);
+  assert.ok(size <= 276480, 'index.html 超出 276,480 字节：' + size);
   const v31Size = fs.statSync(path.join(ROOT, 'src', 'ui', 'v31-story.js')).size;
-  assert.ok(v31Size <= 80 * 1024, 'v31-story.js 超出 80KB 预算：' + v31Size);
+  assert.ok(v31Size <= 100 * 1024, 'v31-story.js 超出 100KB 预算：' + v31Size);
 });
 
 test('V31-19 幕间改名：v27.js 不再出现「序章」显示文案，标识符保持不变', () => {

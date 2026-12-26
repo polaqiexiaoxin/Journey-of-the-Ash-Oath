@@ -151,8 +151,9 @@ function runPostBattleStory(next) {
   }
   if (!beat) { next(); return; }
   playBeat(beat, function () {
-    if (beat === 'a1_s6_post') { s.playAfter('a1_s6_post', null, Run, next); return; }
-    if (beat === 'a2_s4_post') { s.playAfter('a2_s4_post', Run.veilChoice, Run, next); return; }
+    // v3.3.1 BUG-15：playAfter 第 4 参为 opts 对象（读取 opts.done），不能直接传 next 函数
+    if (beat === 'a1_s6_post') { s.playAfter('a1_s6_post', null, Run, { done: next }); return; }
+    if (beat === 'a2_s4_post') { s.playAfter('a2_s4_post', Run.veilChoice, Run, { done: next }); return; }
     next();
   });
 }
@@ -357,8 +358,10 @@ function newBattle(opts) {
   const relicStartStr = run ? RULES.relicStartStrength(run) : 0;
   const relicSelfDmg = run ? RULES.relicStartSelfDamage(run) : 0;
   const relicPackBlock = (run && defs.length >= 2) ? RULES.relicPackBlock(run) : 0;   // v2.2 守誓铃：多敌战斗开局护甲
+  const entryBonus = RULES.multiEnemyEntryBonus(defs.length);   // v3.4 BUG-12：多敌入场补偿（2+ 敌人：首回合 +4 护甲、额外抽 1 张）
   if (relicBlock) base.player.block = (base.player.block || 0) + relicBlock;
   if (relicPackBlock) base.player.block = (base.player.block || 0) + relicPackBlock;
+  if (entryBonus.block) base.player.block = (base.player.block || 0) + entryBonus.block;
   if (relicThorns) base.player.status.thorns += relicThorns;
   if (relicStartStr) base.player.status.strength += relicStartStr;
   // v2.3：每日词缀开局效果（仅每日挑战局；标准模式零影响）
@@ -398,10 +401,19 @@ function newBattle(opts) {
   S.enemies.forEach((u) => initEnemyIntent(u));
   S.targetUid = S.enemies[0].uid;
   S.targetIdx = 0;
+  // v3.4 BUG-13：灰烬法师被动——每场战斗开始对当前目标施加 2 层灼烧
+  const startBurn = run ? RULES.charStartBurn(run) : 0;
+  if (startBurn > 0) {
+    const bt = RULES.targetEnemy(S);
+    if (bt && bt.status) {
+      bt.status.burn = (bt.status.burn || 0) + startBurn;
+      if (window.V24) window.V24.logEvent('status', `${ch.name} 开场灼烧：${bt.name} 获得 ${startBurn} 层灼烧`, `${ch.name} opening Burn: ${bt.name} gains ${startBurn} Burn`);
+    }
+  }
   syncEnemyAliases();
   if (window.V24) window.V24.beginBattle(S, run);
-  // 起手（疾风翎羽等遗物追加抽牌数；泰坦之握减少抽牌，至少 1 张；灰烬之心自伤已在上面结算）
-  drawCards(Math.max(1, CONFIG.openingHand + relicDraw - relicDrawPenalty + (hasDailyMod('opening_surge') ? 1 : 0)));
+  // 起手（疾风翎羽等遗物追加抽牌数；泰坦之握减少抽牌，至少 1 张；灰烬之心自伤已在上面结算；多敌入场额外 +1 抽牌）
+  drawCards(Math.max(1, CONFIG.openingHand + relicDraw - relicDrawPenalty + (hasDailyMod('opening_surge') ? 1 : 0) + entryBonus.draw));
   UI.renderAll();
   Sound.setBgmStyle(S.enemyId === 'eclipse' ? 'eclipse' : (S.enemyId === 'shade' ? 'shade' : 'default'));   // v1.7 R5：按敌人切换二阶段配乐变体
   Sound.startBgm();     // 首次交互前 ctx 尚不存在，会直接返回
@@ -445,7 +457,13 @@ function attackValue(base, attacker, target) {
 
 /* v2.2：单目标实际出牌伤害预演（与 resolveCard 共用：战牙首攻 / 连契指环 / 破誓 / 守护减伤） */
 function cardPreview(card, foeOverride) {
-  if (!card || !S) return 0;
+  if (!card) return 0;
+  if (!S) {
+    // v3.4.1 BUG-21：非战斗场景（地图牌组 / 商店 / 删牌 / 锻造）按卡面基础值预览，含升级修正
+    if (!card.dmg) return 0;
+    const base = RULES.cardDamage(card, {}, {}, CONFIG);
+    return base == null ? 0 : base;
+  }
   const foe = foeOverride || pickTargetEnemy() || S.enemy;
   let base = card.dmg || 0;
   if (card.type === 'attack' && !S.firstAttackUsed && Run) {
@@ -737,6 +755,10 @@ async function resolveCard(card) {
     if (window.V24 && typeof window.V24.isCardBurstOverBudget === 'function' && window.V24.isCardBurstOverBudget()) return sleep(Math.min(ms, 35));
     return sleep(ms);
   };
+  // v3.5 批次4：ritual 灰烬献祭（血滴析出 → 化火 → 能量球回充；旧红环仅作降级兜底）
+  const ritualDef = typeof skillRitualOf === 'function' ? skillRitualOf(card) : null;
+  const ritualLive = !!(ritualDef && typeof playRitualFX === 'function');
+  const ritualEpOk = () => ep === battleEpoch;
   const killsBefore = (S.stats.kills || 0);
   // v3.0 灰烬献祭：失去生命（不致死），无视护甲与余烬护盾
   if (card.selfHpLoss && S.player.hp > 0) {
@@ -744,7 +766,7 @@ async function resolveCard(card) {
     if (loss > 0) {
       S.player.hp -= loss;
       floatText(`献祭 -${loss}`, pEl, 'dmg');
-      ringFX(pEl, 'red', 0.7);
+      if (ritualLive) playRitualFX(card, pEl, ritualEpOk); else ringFX(pEl, 'red', 0.7);
       if (window.V24) window.V24.damageTaken('灰烬献祭', loss, 'self');
       UI.renderPanels();
       await fast(200);
@@ -788,8 +810,19 @@ async function resolveCard(card) {
       if (card.aoe ? RULES.isBattleWon(S) : (!primary || primary.hp <= 0)) break;
       const targets = card.aoe ? aliveEnemyList() : nonAoeTargets();
       const aoeMulti = card.aoe && targets.length > 1;
+      const fireball = !card.aoe && card.vfx === 'fireball';
+      const slashDef = !card.aoe && !fireball && typeof skillSlashOf === 'function' ? skillSlashOf(card) : null;
+      const drainDef = !card.aoe && !fireball && !slashDef && typeof skillDrainOf === 'function' ? skillDrainOf(card) : null;
+      const lanceDef = !card.aoe && !fireball && !slashDef && !drainDef && typeof skillLanceOf === 'function' ? skillLanceOf(card) : null;
+      const aoeDef = card.aoe && typeof skillAoeOf === 'function' ? skillAoeOf(card) : null;
       if (i === 0) {
-        if (aoeMulti) {
+        if (aoeDef) {
+          // v3.5 批次2：范围牌专属特效（火浪/旋涡 或 360° 回旋刀光），一次覆盖全部存活目标
+          const els = targets.map((u) => actorElForEnemy(u)).filter(Boolean);
+          await playAoeFX(card, pEl, els, () => ep === battleEpoch);
+          if (ep !== battleEpoch) return;
+          Sound.hit();
+        } else if (aoeMulti) {
           // v2.2：范围牌多目标用分叉光束，总时长受控（≤约 900ms）
           const els = targets.map((u) => actorElForEnemy(u)).filter(Boolean);
           branchStrikeFX(pEl, els, { color: card.burn ? '#ff9a4a' : undefined });
@@ -797,12 +830,28 @@ async function resolveCard(card) {
           await hitFreeze(45);
           await fast(Math.min(240, 70 + targets.length * 28));
         } else {
-          slashFX(pEl, actorElForEnemy(targets[0] || primary));
-          await fast(165);
+          const targetEl = actorElForEnemy(targets[0] || primary);
+          if (fireball) {
+            await fireballFX(pEl, targetEl, () => ep === battleEpoch);
+            if (exitOpen && ep === battleEpoch) await fast(0);
+          } else if (slashDef) {
+            await playSlashFX(card, pEl, targetEl, () => ep === battleEpoch);
+          } else if (drainDef) {
+            await playDrainFX(card, pEl, targetEl, () => ep === battleEpoch);
+          } else if (lanceDef) {
+            await playLanceFX(card, pEl, targetEl, () => ep === battleEpoch);
+          } else {
+            slashFX(pEl, targetEl);
+            await fast(165);
+          }
           if (ep !== battleEpoch) return;
           Sound.hit();
         }
         if (ep !== battleEpoch) return;
+      } else if ((drainDef || aoeDef) && typeof playSkillEcho === 'function' && typeof fireballSegmentAllowed === 'function' && fireballSegmentAllowed()) {
+        // v3.5 批次2：多段汲取/范围牌后续段轻量命中层（单时钟，不阻塞结算）
+        const echoEls = targets.map((u) => actorElForEnemy(u)).filter(Boolean);
+        playSkillEcho(card, echoEls, () => ep === battleEpoch);
       }
       for (let ti = 0; ti < targets.length; ti++) {
         const foe = targets[ti];
@@ -812,12 +861,27 @@ async function resolveCard(card) {
         const hpBefore = foe.hp;
         const tier = ((card.dmg >= 10) || card.cost >= 2 || foe.tier === '精英' || foe.tier === '首领') ? 'heavy' : 'normal';
         const kind = card.burn ? 'fire' : (card.thorns ? 'thorns' : 'phys');
-        if (!aoeMulti) {
+        if (!aoeMulti && !fireball) {
           await hitFreeze(tier === 'heavy' ? 85 : 55);   // 顿帧：普通 ≤55ms，重击/精英 ≤85ms（≤90ms 上限）
           if (ep !== battleEpoch) return;
         }
-        starBurst(eEl);
-        ringFX(eEl, foe.status.vulnerable > 0 ? 'pink' : 'red', 0.55);
+        const showFireballImpact = fireball && fireballSegmentAllowed();
+        const segOk = animLevel !== 'off' && !document.hidden;
+        const slashLive = !!slashDef && i === 0 && segOk;
+        const drainLive = !!drainDef && i === 0 && segOk;
+        const lanceLive = !!lanceDef && i === 0 && segOk;
+        const aoeLive = !!aoeDef && segOk;
+        const echoLive = !!((drainDef || aoeDef || slashDef || lanceDef) && i > 0) && segOk;
+        const skillLive = slashLive || drainLive || lanceLive || aoeLive || echoLive;
+        if (showFireballImpact) fireballImpactFX(eEl);
+        else if (skillLive) {
+          // v3.5 重制：命中余波独立于主时钟非阻塞播放；易伤粉环保留为状态提示
+          if (typeof playSkillImpactFX === 'function') playSkillImpactFX(card, eEl, { tier, kind, index: i }, () => ep === battleEpoch);
+          if (foe.status.vulnerable > 0) ringFX(eEl, 'pink', 0.55);
+        } else if (!fireball) {
+          starBurst(eEl);
+          ringFX(eEl, foe.status.vulnerable > 0 ? 'pink' : 'red', 0.55);
+        }
         // v2.2：破誓加成 / 守护减伤（与 cardPreview 共用同一套规则函数）
         let baseDmg = card.dmg + firstBonus + aoeBonus;
         if (card.bonusIfShield && S.player.emberShield > 0) {
@@ -853,8 +917,10 @@ async function resolveCard(card) {
         if (window.V24) window.V24.damageDealt(kind, r.hpLoss, { source: card.name, target: foe.name });
         if (r.hpLoss > S.stats.maxHit) S.stats.maxHit = r.hpLoss;
         UI.renderPanels();
-        hitFeedback(eEl, foe, r, 1, tier, kind);
-        if (!aoeMulti || ti === 0) screenShake(tier === 'heavy' ? 8 : 5, tier === 'heavy' ? 240 : 180);
+        hitFeedback(eEl, foe, r, 1, tier, kind, fireball ? { customSparks: true, localFlash: true, skipMotion: !showFireballImpact } : skillLive ? { customSparks: true } : undefined);
+        if (fireball) {
+          if (showFireballImpact && animLevel === 'full' && r.hpLoss > 0) screenShake(2, 90);
+        } else if (!aoeMulti || ti === 0) screenShake(tier === 'heavy' ? 8 : 5, tier === 'heavy' ? 240 : 180);
         if (foe.hp > 0) tryPhase2(foe);   // v1.0 P1-3：跨半血立即狂怒
         syncEnemyAliases();
         // 吸血：按实际生命伤害等量回复（不超上限）
@@ -882,7 +948,7 @@ async function resolveCard(card) {
         if (targets.length > 1) { await fast(aoeMulti ? 26 : 90); if (ep !== battleEpoch) return; }
       }
       if (S.player.hp <= 0) break;
-      await fast(aoeMulti ? 110 : 300);
+      await fast(fireball ? 60 : aoeMulti ? 110 : 300);
       if (ep !== battleEpoch) return;
     }
     if (pStatus.charge > 0) pStatus.charge -= 1;   // 每张攻击牌消耗 1 层蓄力
@@ -995,9 +1061,19 @@ async function resolveCard(card) {
       }
     }
   }
+  // v3.5 批次3：防护 / 强化 / 咒印三族（表驱动，非阻塞，沿用既有 fast() 节奏）
+  const skillEpOk = () => ep === battleEpoch;
+  const wardDef = typeof skillWardOf === 'function' ? skillWardOf(card) : null;
+  const buffDef = typeof skillBuffOf === 'function' ? skillBuffOf(card) : null;
+  const hexDef = typeof skillHexOf === 'function' ? skillHexOf(card) : null;
+  const wardLive = !!(wardDef && typeof playWardFX === 'function');
+  let buffPlayed = false;
+  const callBuff = () => { if (!buffDef || buffPlayed || typeof playBuffFX !== 'function') return; buffPlayed = true; playBuffFX(card, pEl, skillEpOk); };
+  const callHex = (eEl, fallback) => { if (hexDef && typeof playHexFX === 'function') { playHexFX(card, eEl, skillEpOk); return; } if (!buffDef && fallback) fallback(); };
+  if (wardLive) playWardFX(card, pEl, skillEpOk);
   if (card.block) {
     S.player.block += card.block;
-    ringFX(pEl, '', 0.9);
+    if (!wardLive && !buffDef) ringFX(pEl, '', 0.9);
     floatText(`护甲 +${card.block}`, pEl, 'block');
     Sound.block();
     UI.renderPanels();
@@ -1011,7 +1087,7 @@ async function resolveCard(card) {
     const er = RULES.addEmberShield(S.player, emberAdd);
     if (er.gained > 0) floatText(`余烬护盾 +${er.gained}`, pEl, 'shield');
     else floatText('余烬护盾已满', pEl, 'shield');
-    ringFX(pEl, 'ember', 1.0);
+    if (!wardLive) ringFX(pEl, 'ember', 1.0);
     if (window.V24) window.V24.statusApplied(pEl, 'ember', `获得 +${er.gained} 余烬护盾`, `Gain +${er.gained} Ember Shield`);
     S.stats.maxEmberShield = Math.max(S.stats.maxEmberShield || 0, er.shield);
     Sound.block();
@@ -1027,7 +1103,7 @@ async function resolveCard(card) {
       if (!foe || foe.hp <= 0) continue;
       foe.status.weak = (foe.status.weak || 0) + card.weakAll;
       const eEl = actorElForEnemy(foe);
-      ringFX(eEl, 'purple', 0.9);
+      callHex(eEl, () => ringFX(eEl, 'purple', 0.9));
       floatText(`+${card.weakAll} 虚弱`, eEl, 'weak');
       if (window.V24) window.V24.statusApplied(eEl, 'weak', `${foe.name} 获得 +${card.weakAll} 虚弱`, `${foe.name} gains +${card.weakAll} Weak`);
     }
@@ -1038,7 +1114,8 @@ async function resolveCard(card) {
   }
   if (card.strength) {
     S.player.status.strength += card.strength;
-    ringFX(pEl, 'gold', 1.0);
+    callBuff();
+    if (!buffDef) ringFX(pEl, 'gold', 1.0);
     floatText(`+${card.strength} 力量`, pEl, 'gain');
     if (window.V24) window.V24.statusApplied(pEl, 'str', `获得 +${card.strength} 力量`, `Gain +${card.strength} Strength`);
     Sound.buff();
@@ -1052,7 +1129,7 @@ async function resolveCard(card) {
       const foe = list[i];
       const eEl = actorElForEnemy(foe);
       foe.status.vulnerable += card.vuln;
-      ringFX(eEl, 'pink', 1.0);
+      callHex(eEl, () => ringFX(eEl, 'pink', 1.0));
       floatText(`+${card.vuln} 易伤`, eEl, 'vuln');
       if (window.V24) window.V24.statusApplied(eEl, 'vuln', `${foe.name} 获得 +${card.vuln} 易伤`, `${foe.name} gains +${card.vuln} Vulnerable`);
       Sound.debuff();
@@ -1070,7 +1147,7 @@ async function resolveCard(card) {
       // v3.1 余烬回响：目标已有灼烧时额外 +N 层
       const burnAmt = card.burn + ((card.burnBonusIfBurning && (foe.status.burn || 0) > 0) ? card.burnBonusIfBurning : 0);
       foe.status.burn += burnAmt;
-      ringFX(eEl, 'ember', 1.0);
+      callHex(eEl, () => ringFX(eEl, 'ember', 1.0));
       floatText(`+${burnAmt} 灼烧`, eEl, 'burn');
       if (window.V24) window.V24.statusApplied(eEl, 'burn', `${foe.name} 获得 +${burnAmt} 灼烧`, `${foe.name} gains +${burnAmt} Burn`);
       Sound.burn();
@@ -1091,7 +1168,7 @@ async function resolveCard(card) {
       const sr = RULES.applyScorch(S, foe, amt);
       if (sr.applied > 0) floatText(`+${sr.applied} 灼痕`, eEl, 'burn');
       else floatText('灼痕已满', eEl, 'burn');
-      ringFX(eEl, 'ember', 0.9);
+      callHex(eEl, () => ringFX(eEl, 'ember', 0.9));
       if (window.V24) window.V24.statusApplied(eEl, 'burn', `${foe.name} 获得 +${sr.applied} 灼痕（${sr.scorch}/5）`, `${foe.name} gains +${sr.applied} Scorch (${sr.scorch}/5)`);
       UI.renderPanels();
       await fast(list.length > 1 ? 120 : 220);
@@ -1102,7 +1179,7 @@ async function resolveCard(card) {
   }
   if (card.thorns) {
     S.player.status.thorns += card.thorns;
-    ringFX(pEl, 'green', 1.0);
+    if (!wardLive) ringFX(pEl, 'green', 1.0);
     floatText(`+${card.thorns} 荆棘`, pEl, 'thorns');
     if (window.V24) window.V24.statusApplied(pEl, 'thorns', `获得 +${card.thorns} 荆棘`, `Gain +${card.thorns} Thorns`);
     Sound.buff();
@@ -1112,7 +1189,8 @@ async function resolveCard(card) {
   }
   if (card.charge) {
     S.player.status.charge += card.charge;
-    ringFX(pEl, 'gold', 1.0);
+    callBuff();
+    if (!buffDef) ringFX(pEl, 'gold', 1.0);
     floatText(`+${card.charge} 蓄力`, pEl, 'charge');
     if (window.V24) window.V24.statusApplied(pEl, 'charge', `获得 +${card.charge} 蓄力`, `Gain +${card.charge} Charge`);
     Sound.buff();
@@ -1121,18 +1199,20 @@ async function resolveCard(card) {
     if (ep !== battleEpoch) return;
   }
   if (card.strength && card.vuln) {
-    beamFX(actorElForEnemy(primary && primary.hp > 0 ? primary : pickTargetEnemy()));
+    // v3.5 批次3：血月契约的旧 beamFX 由 buff（moon）+ hex（vuln 落印）接管，保留原等待窗口
     await fast(200);
     if (ep !== battleEpoch) return;
   }
   if (card.energy) {
     S.energy += card.energy;
+    callBuff();
     UI.renderPiles();
     floatText(`+${card.energy} 能量`, $('energyOrb'), 'gain');
     await fast(160);
     if (ep !== battleEpoch) return;
   }
   if (card.draw) {
+    callBuff();
     drawCards(card.draw);
     UI.renderPiles();
     UI.renderHand();
@@ -1159,7 +1239,7 @@ async function resolveCard(card) {
       const sr = RULES.applyScorch(S, foe, card.scorchToScorched);
       if (sr.applied > 0) floatText(`+${sr.applied} 灼痕`, eEl, 'burn');
       else floatText('灼痕已满', eEl, 'burn');
-      ringFX(eEl, 'ember', 0.9);
+      callHex(eEl, () => ringFX(eEl, 'ember', 0.9));
       if (window.V24) window.V24.statusApplied(eEl, 'burn', `${foe.name} 获得 +${sr.applied} 灼痕（${sr.scorch}/5）`, `${foe.name} gains +${sr.applied} Scorch (${sr.scorch}/5)`);
       UI.renderPanels();
       await fast(180);
@@ -1175,6 +1255,7 @@ async function resolveCard(card) {
     await fast(160);
     if (ep !== battleEpoch) return;
   }
+  if (buffDef && !buffPlayed) callBuff();
   syncEnemyAliases();
   UI.renderIntent();
 }
@@ -1206,53 +1287,10 @@ async function endTurn() {
   if (ep !== battleEpoch) return;
   await enemyAct();
   if (ep !== battleEpoch || S.over) return;
-
-  // v2.0 R3：全体敌人回合结束结算（单敌时与旧顺序完全一致）
-  const foes = enemyList(S).slice();
-  for (let i = 0; i < foes.length; i++) {
-    const u = foes[i];
-    if (!u || u.hp <= 0) continue;
-    if (CONFIG.statusDecayOnTurnEnd) decay(u);
-    await tickUnitBurn(u, actorElForEnemy(u));
-    if (ep !== battleEpoch) return;
-    if (u.hp <= 0) handleEnemyKilled(u, actorElForEnemy(u));
-    UI.renderPanels();
-  }
-  // v3.0：敌方回合结束自动引爆全部灼痕（每层 2 点无视护甲伤害，随后清零）
-  const scorchRes = RULES.tickScorchAll(S);
-  if (scorchRes.length) {
-    for (let i = 0; i < scorchRes.length; i++) {
-      const sr = scorchRes[i];
-      const u = enemyList(S).find((x) => x && (x.uid || '') === (sr.uid || ''));
-      const sEl = u ? actorElForEnemy(u) : $('enemyActor');
-      if (sr.damage > 0) {
-        floatText(`灼痕引爆 -${sr.damage}`, sEl, 'burn');
-        ringFX(sEl, 'ember', 1.0);
-        sparksFX(sEl, '#ff8a3c', 12);
-        S.stats.dmgDealt = (S.stats.dmgDealt || 0) + sr.damage;
-        if (sr.damage > S.stats.maxHit) S.stats.maxHit = sr.damage;
-        S.stats.maxScorchDetonate = Math.max(S.stats.maxScorchDetonate || 0, sr.stacks);
-        if (window.V24) {
-          window.V24.damageDealt('fire', sr.damage, { source: '灼痕引爆', target: u ? u.name : sr.id });
-          if (u) window.V24.statusApplied(sEl, 'burn', `${u.name} 的 ${sr.stacks} 层灼痕自动引爆`, `${u.name}'s ${sr.stacks} Scorch detonate`);
-        }
-        if (u && sr.died) handleEnemyKilled(u, sEl);
-        else if (u) { tryBossPhase(u); tryPhase2(u); }
-      }
-    }
-    syncEnemyAliases();
-    UI.renderPanels();
-    if (RULES.isBattleWon(S)) { checkEnd(); return; }
-    await sleep(240);
-    if (ep !== battleEpoch) return;
-  }
+  // v3.4 BUG-10：敌方灼烧/灼痕已移至每个敌人行动前结算，此处仅做收尾
   syncEnemyAliases();
   UI.renderPanels();
   if (RULES.isBattleWon(S)) { checkEnd(); return; }
-  for (let i = 0; i < foes.length; i++) {
-    if (foes[i] && foes[i].hp > 0) { tryBossPhase(foes[i]); tryPhase2(foes[i]); }   // v1.0 P1-3：灼烧 / 灼痕把敌人打进阈值也会触发
-  }
-  UI.renderIntent();
 
   await sleep(180);
   if (ep !== battleEpoch) return;
@@ -1359,7 +1397,9 @@ function performEnemySummon(unit, it, eEl) {
       floor: it.encFloor != null ? it.encFloor : 0,
       ascension: S.ascension || 0,
       hpMult: it.hpMult,
-      atkBonus: it.atkBonus
+      atkBonus: it.atkBonus,
+      atkMult: it.atkMult,
+      phase2Strength: it.phase2Strength
     });
     const nu = RULES.summonEnemy(S, ndef, { summonedBy: unit.uid, summonCfg: unit.summonCfg });
     if (!nu) break;
@@ -1397,9 +1437,57 @@ async function enemyAct() {
     if (ep !== battleEpoch || S.over) return;
     const unit = actors[ai];
     if (!unit || unit.hp <= 0) continue;
+    const eEl = actorElForEnemy(unit);
+
+    // ===== v3.4 BUG-10：轮到该敌人行动，先在其行动前结算自身灼烧 → 灼痕（DOT 致死则跳过本次行动） =====
+    if (unit.trait && unit.trait.id === 'waneBurn') {
+      unit.traitActCount = (unit.traitActCount || 0) + 1;
+      if (unit.traitActCount % (unit.trait.every || 3) === 0) {
+        const burnNow = (unit.status && unit.status.burn) || 0;
+        if (burnNow > 0) {
+          unit.status.burn = Math.max(0, burnNow - 1);
+          floatText('熄灼 -1', eEl, 'burn');
+          if (window.V24) window.V24.logEvent('status', `${unit.name} 熄灼：熄灭自身 1 层灼烧（剩 ${unit.status.burn} 层）`, `${unit.name} Ember Wane: removes 1 Burn stack (${unit.status.burn} left)`);
+          UI.renderPanels();
+        }
+      }
+    }
+    const burnRes = await tickUnitBurn(unit, eEl);
+    if (ep !== battleEpoch) return;
+    if (unit.hp <= 0) {
+      handleEnemyKilled(unit, eEl);
+      syncEnemyAliases();
+      UI.renderPanels();
+      if (RULES.isBattleWon(S)) { checkEnd(); return; }
+      continue;
+    }
+    const scorchRes = RULES.tickScorchUnit(unit);
+    if (scorchRes && scorchRes.damage > 0) {
+      floatText(`灼痕引爆 -${scorchRes.damage}`, eEl, 'burn');
+      ringFX(eEl, 'ember', 1.0);
+      sparksFX(eEl, '#ff8a3c', 12);
+      S.stats.dmgDealt = (S.stats.dmgDealt || 0) + scorchRes.damage;
+      if (scorchRes.damage > S.stats.maxHit) S.stats.maxHit = scorchRes.damage;
+      S.stats.maxScorchDetonate = Math.max(S.stats.maxScorchDetonate || 0, scorchRes.stacks);
+      if (window.V24) {
+        window.V24.damageDealt('fire', scorchRes.damage, { source: '灼痕引爆', target: unit.name });
+        window.V24.statusApplied(eEl, 'burn', `${unit.name} 的 ${scorchRes.stacks} 层灼痕在行动前引爆`, `${unit.name}'s ${scorchRes.stacks} Scorch detonate before acting`);
+      }
+      if (scorchRes.died) handleEnemyKilled(unit, eEl);
+      syncEnemyAliases();
+      UI.renderPanels();
+      if (RULES.isBattleWon(S)) { checkEnd(); return; }
+      await sleep(240);
+      if (ep !== battleEpoch) return;
+      if (unit.hp <= 0) continue;
+    } else if (burnRes && burnRes.damage > 0) {
+      syncEnemyAliases();
+      UI.renderPanels();
+    }
+    if (unit.hp > 0) { tryBossPhase(unit); tryPhase2(unit); }   // v1.0 P1-3：灼烧 / 灼痕把敌人打进阈值也会触发
+
     const it = unit.intent;
     if (!it) continue;
-    const eEl = actorElForEnemy(unit);
 
     if (it.type === 'attack') {
       // v2.2 连携：同系友军存活时，该系本回合首次攻击 +2
@@ -1560,20 +1648,6 @@ async function enemyAct() {
     }
     if (ep !== battleEpoch) return;
 
-    // v3.1 #18 P1-09：余烬祭司「熄灼」——每 3 个自身行动回合熄灭自身 1 层灼烧（在回合末灼烧结算前生效）
-    if (unit.hp > 0 && unit.trait && unit.trait.id === 'waneBurn') {
-      unit.traitActCount = (unit.traitActCount || 0) + 1;
-      if (unit.traitActCount % (unit.trait.every || 3) === 0) {
-        const burnNow = (unit.status && unit.status.burn) || 0;
-        if (burnNow > 0) {
-          unit.status.burn = Math.max(0, burnNow - 1);
-          floatText('熄灼 -1', eEl, 'burn');
-          if (window.V24) window.V24.logEvent('status', `${unit.name} 熄灼：熄灭自身 1 层灼烧（剩 ${unit.status.burn} 层）`, `${unit.name} Ember Wane: removes 1 Burn stack (${unit.status.burn} left)`);
-          UI.renderPanels();
-        }
-      }
-    }
-
     if (S.player.hp <= 0 || RULES.isBattleWon(S)) { checkEnd(); return; }
     if (unit.hp > 0) {
       if (unit._phaseReset) {
@@ -1583,6 +1657,8 @@ async function enemyAct() {
       }
       syncEnemyAliases();
       UI.renderIntent();
+      // v3.4 BUG-10：易伤/虚弱衰减仍在敌人行动与下一意图生成之后（与旧时机一致）
+      if (CONFIG.statusDecayOnTurnEnd) decay(unit);
     }
   }
 
@@ -1746,7 +1822,7 @@ function openReward() {
   // v1.1：休整 +12 与血蔷薇额外回复合并展示；v1.3：血契圣杯取消胜利后休整回复
   const noRest = RULES.relicNoRestHeal(Run);
   const actClearBonus = pendingActAdvance ? Math.round(Run.maxHp * RULES.ACT_CLEAR_HEAL_RATIO) : 0;
-  const healed = noRest ? 0 : RULES.restHeal(Run, RULES.RUN_REST_HEAL + RULES.relicHealOnWin(Run) + actClearBonus);
+  const healed = noRest ? 0 : RULES.restHeal(Run, RULES.RUN_REST_HEAL + RULES.relicHealOnWin(Run) + RULES.charHealOnWin(Run) + actClearBonus);
   const relic = pendingRelic ? RULES.getRelic(pendingRelic) : null;
   const potion = pendingPotion ? RULES.getPotion(pendingPotion) : null;
   Sound.reward();
@@ -1924,11 +2000,13 @@ function campRest() {
   const before = Run.hp;
   const healed = RULES.campfireHeal(Run);
   camp.used = 'rest';
-  camp.msg = `已休息，回复 ${healed} 点生命（${before} → ${Run.hp}/${Run.maxHp}）`;
+  camp.msg = healed > 0
+    ? `已休息，回复 ${healed} 点生命（${before} → ${Run.hp}/${Run.maxHp}）`
+    : '生命已满，休息只解除疲惫。';
   Sound.heal();
   UI.renderCamp(camp, Run);
   ringFX($('playerActor'), 'green', 0.9);
-  floatText(`+${healed}`, $('playerActor'), 'heal');
+  if (healed > 0) floatText(`+${healed}`, $('playerActor'), 'heal');
 }
 function campContinue() {
   if (!camp || !camp.used) return;
@@ -1984,6 +2062,7 @@ function eventChoose(optId) {
   if (!r.ok) { Sound.debuff(); return r; }
   eventState.done = true;
   eventState.msg = r.text;
+  if (r.textEn) eventState.msgEn = r.textEn;
   eventState.result = r;
   if (r.relic) Sound.coin();
   else if (r.hp > 0) Sound.heal();
@@ -2121,6 +2200,20 @@ function showResult(result) {
   const won = Run ? Run.battlesWon : 0;
   const charDef = RULES.getCharacter(Run && Run.charId);
   const cls = (result === 'win' ? 'win' : 'lose');
+  // v3.4.1 BUG-25：败北页提供双入口——「开启新征程」直接开新局，「返回主界面」回标题
+  const isNormalLose = result === 'lose' && !!Run && !Run.trial;
+  const homeBtn = $('resultHome');
+  if (homeBtn) homeBtn.hidden = !isNormalLose;
+  const restartBtn = $('restart');
+  if (restartBtn && restartBtn.dataset) {
+    if (isNormalLose) {
+      restartBtn.dataset.newRun = '1';
+      restartBtn.dataset.newChar = Run.charId || 'knight';
+      restartBtn.dataset.newAsc = String(Run.ascension || 0);
+    } else {
+      delete restartBtn.dataset.newRun; delete restartBtn.dataset.newChar; delete restartBtn.dataset.newAsc;
+    }
+  }
   $('resultTitle').textContent = result === 'win' ? '胜  利' : '败  北';
   const dailyTag = (Run && Run.daily) ? `（每日挑战 ${Run.daily}）` : '';
   const resultFoes = enemyList(S);

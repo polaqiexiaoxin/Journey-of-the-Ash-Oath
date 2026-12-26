@@ -71,14 +71,14 @@ const HARNESS = `
       ec.intentCfg = { steps: [{ type: 'block', name: '灰幕', value: 8 }], meta: { block: { name: '灰幕' } } };
       ec.intent = { type: 'block', name: '灰幕', value: 8, base: 8 };
       ec.status.burn = 3;
-      ec.traitActCount = 2;   // 本次行动为第 3 个自身回合 → 熄灼 -1（3→2），回合末灼烧仅 2 层 → 伤害 2、剩 1
+      ec.traitActCount = 2;   // v3.4 BUG-10：本次行动为第 3 个自身回合 → 行动前先熄灼 -1（3→2），再按 2 层灼烧结算 → 伤害 2、剩 1，然后行动
       b.setState({ enemies: s.enemies });
       await sleep(40);
       var hpC0 = ec.hp;
       await b.endTurn();
       s = b.getState();
       var ec2 = s.enemies[0];
-      ok('熄灼实跑：第 3 个自身回合先熄 1 层灼烧（3→2），回合末灼烧只按 2 层结算：敌 HP -2、灼烧剩 1',
+      ok('熄灼实跑：第 3 个自身回合行动前先熄 1 层灼烧（3→2），灼烧按 2 层结算：敌 HP -2、灼烧剩 1',
         s.turn === 'player' && ec2.hp === hpC0 - 2 && ec2.status.burn === 1 && ec2.traitActCount === 3,
         'hp ' + hpC0 + '->' + ec2.hp + ' burn=' + ec2.status.burn + ' act=' + ec2.traitActCount + ' turn=' + s.turn);
 
@@ -107,11 +107,11 @@ const HARNESS = `
       s.enemies[0] = cpB;
       b.setState({ enemies: s.enemies }); await sleep(30);
       var hpB0 = cpB.hp;
-      await b.endTurn();   // 行动 3：净焰祷清灼痕（若未清，回合末引爆 3 层 = 6 伤害）
+      await b.endTurn();   // 行动 3（v3.4 BUG-10）：行动前先引爆 3 层灼痕 = 6 伤害并清零，随后净焰祷清 0 层
       s = b.getState();
       var cpC = s.enemies[0];
-      ok('步进 3：净焰祷先清空 3 层灼痕，回合末不再引爆：敌 HP 不变（' + hpB0 + '）且灼痕归 0，下一意图「镇魂祷」',
-        cpC.status.scorch === 0 && cpC.hp === hpB0 && cpC.intent.type === 'weak' && cpC.intent.name === '镇魂祷' && cpC.intent.alsoVuln === 1,
+      ok('步进 3（v3.4 行动前结算）：3 层灼痕在行动前引爆 -6 并归 0，净焰祷后下一意图「镇魂祷」',
+        cpC.status.scorch === 0 && cpC.hp === hpB0 - 6 && cpC.intent.type === 'weak' && cpC.intent.name === '镇魂祷' && cpC.intent.alsoVuln === 1,
         'hp ' + hpB0 + '->' + cpC.hp + ' scorch=' + cpC.status.scorch + ' next=' + JSON.stringify(cpC.intent));
       await b.endTurn();   // 行动 4：镇魂祷 → 下一意图 唤刃
       s = b.getState();

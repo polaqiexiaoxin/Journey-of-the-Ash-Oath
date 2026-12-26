@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const R = require('../src/core/rules.js');
 
-test('v2.0 R3 多敌人编队：奇数种子保持经典单敌，偶数种子中后段出现护卫 / 召唤配置', () => {
+test('v2.0 R3 多敌人编队（v3.4 BUG-12）：奇数种子第一幕无多敌；偶数种子按 s%4 在 row3/row4 只出一场；每幕最多 1 场多敌', () => {
   const odd3 = R.mapBattleProfile('battle', 3, 12345, 1);
   assert.strictEqual(odd3.pack, undefined);
   assert.strictEqual(odd3.summon, undefined);
@@ -16,43 +16,82 @@ test('v2.0 R3 多敌人编队：奇数种子保持经典单敌，偶数种子中
   assert.strictEqual(even3.packName, '怨灵与猎犬');
   assert.strictEqual(even3.pack.length, 1);
   assert.strictEqual(even3.pack[0].enemyId, 'hound');
+  assert.strictEqual(even3.pack[0].hpMult, 0.25);
+  assert.strictEqual(even3.pack[0].atkMult, 0.6);
+  assert.strictEqual(even3.pack[0].phase2Strength, 1);
+  assert.strictEqual(even3.hpMult, 1.15);
+  assert.strictEqual(even3.atkBonus, 0);
+  // 12346（s%4=2）row4 回落普通单敌，不再连续双怪
   const even4 = R.mapBattleProfile('battle', 4, 12346, 1);
-  assert.strictEqual(even4.packName, '余烬祭司与骨犬');
-  assert.strictEqual(even4.pack[0].enemyId, 'hound');
-  assert.strictEqual(even4.summon.enemyId, 'hound');
-  assert.strictEqual(even4.summon.maxMinions, 1);
-  const map = R.genMap(12346, 1);
-  const battles34 = map.nodes.filter((n) => n.kind === 'battle' && (n.row === 3 || n.row === 4));
-  assert.ok(battles34.length >= 2);
-  for (const n of battles34) {
-    assert.ok(Array.isArray(n.pack) && n.pack.length >= 1);
-    const enc = R.mapNodeEncounter(n);
-    assert.ok(Array.isArray(enc.pack));
+  assert.strictEqual(even4.pack, undefined);
+  assert.strictEqual(even4.summon, undefined);
+  assert.strictEqual(even4.enemyId, 'cultist');
+  assert.strictEqual(even4.hpMult, 1.45);
+  // 12348（s%4=0）row4 双敌编队（仅一个战斗节点挂载；见下）
+  const even124 = R.mapBattleProfile('battle', 4, 12348, 1);
+  assert.strictEqual(even124.packName, '余烬祭司与骨犬');
+  assert.strictEqual(even124.hpMult, 1.25);
+  assert.strictEqual(even124.atkBonus, 0);
+  assert.strictEqual(even124.phase2Strength, 2);
+  assert.strictEqual(even124.pack[0].enemyId, 'hound');
+  assert.strictEqual(even124.summon.enemyId, 'hound');
+  assert.strictEqual(even124.summon.maxMinions, 1);
+  assert.strictEqual(even124.summon.hpMult, 0.25);
+  assert.strictEqual(even124.summon.atkMult, 0.6);
+  assert.strictEqual(even124.summon.once, true);
+  const map46 = R.genMap(12346, 1);
+  const multi46 = map46.nodes.filter((n) => n.pack || n.summon || n.packName);
+  assert.strictEqual(multi46.length, 1, '12346 第一幕仅 1 场多敌');
+  assert.strictEqual(multi46[0].id, 'r3c1');
+  const map48 = R.genMap(12348, 1);
+  const multi48 = map48.nodes.filter((n) => n.pack || n.summon || n.packName);
+  assert.strictEqual(multi48.length, 1, '12348 第一幕仅 1 场多敌');
+  assert.strictEqual(multi48[0].id, 'r4c0');
+  // 硬约束：任意种子每幕最多 1 场多敌
+  for (let s = 1; s <= 40; s++) {
+    for (const ch of [1, 2]) {
+      const mm = R.genMap(s, ch);
+      const cnt = mm.nodes.filter((n) => n.pack || n.summon || n.packName).length;
+      assert.ok(cnt <= 1, `seed ${s} 第${ch}幕多敌场数 ${cnt} <= 1`);
+    }
   }
-  // 第二幕偶数种子
-  const c2r2 = R.mapBattleProfile('battle', 2, 12346, 2);
+  // 第二幕奇数种子按 s%6 分配；偶数种子保持精英护卫
+  const c2r2 = R.mapBattleProfile('battle', 2, 12349, 2);
   assert.strictEqual(c2r2.packName, '祭司与怨灵');
-  const c2r3 = R.mapBattleProfile('battle', 3, 12346, 2);
+  const c2r3 = R.mapBattleProfile('battle', 3, 12351, 2);
   assert.strictEqual(c2r3.packName, '双生怨灵');
-  const c2r4 = R.mapBattleProfile('battle', 4, 12346, 2);
+  const c2r4 = R.mapBattleProfile('battle', 4, 12347, 2);
   assert.strictEqual(c2r4.packName, '唤骨祭仪');
   assert.strictEqual(c2r4.summon.maxMinions, 1);
-  // 第二幕奇数种子不召唤
-  const c2odd = R.mapBattleProfile('battle', 4, 12345, 2);
-  assert.strictEqual(c2odd.pack, undefined);
+  const map47c2 = R.genMap(12347, 2);
+  const m47 = map47c2.nodes.filter((n) => n.pack || n.summon || n.packName);
+  assert.strictEqual(m47.length, 1, '12347 第二幕仅 1 场多敌');
+  assert.ok(m47[0].packName === '唤骨祭仪');
+  // 第二幕偶数种子不出 pack（row4 精英带护卫）
+  const c2even = R.mapBattleProfile('battle', 4, 12346, 2);
+  assert.strictEqual(c2even.pack, undefined);
+  const map46c2 = R.genMap(12346, 2);
+  const m46c2 = map46c2.nodes.filter((n) => n.pack || n.summon || n.packName);
+  assert.strictEqual(m46c2.length, 1);
+  assert.strictEqual(m46c2[0].packName, '铁誓护卫编队');
 });
 
 test('v2.0 R3 scaleEncounterEnemies / summonEnemy / 多敌状态与胜负判定', () => {
-  const enc = R.mapNodeEncounter(R.genMap(12346, 1).nodes.find((n) => n.row === 4 && n.kind === 'battle'));
+  const enc = R.mapNodeEncounter(R.genMap(12348, 1).nodes.find((n) => n.id === 'r4c0'));
   const defs = R.scaleEncounterEnemies(enc, 0);
-  assert.strictEqual(defs.length, 2);
+  assert.strictEqual(defs.length, 2, '余烬祭司与骨犬：主怪 + 1 编队随从');
   assert.strictEqual(defs[0].id, 'cultist');
-  assert.strictEqual(defs[0].maxHp, 99);
+  assert.strictEqual(defs[0].maxHp, 85, 'v3.4 BUG-12：68×1.25=85');
+  assert.deepStrictEqual(defs[0].intent.attack, [12, 15, 18], '主怪攻击不再 +1');
+  assert.strictEqual(defs[0].phase2.strength, 2, '主怪半血狂怒 +2');
   assert.ok(defs[0].intent.pool.some((p) => p.type === 'summon'));
   assert.ok(defs[0].intent.meta.summon && defs[0].intent.meta.summon.name === '唤骨');
   assert.strictEqual(defs[0].summonCfg.maxMinions, 1);
+  assert.strictEqual(defs[0].summonCfg.once, true, '每场最多召唤 1 次');
   assert.strictEqual(defs[1].id, 'hound');
-  assert.strictEqual(defs[1].maxHp, 12);
+  assert.strictEqual(defs[1].maxHp, 15, '随从 60×0.25=15 血');
+  assert.deepStrictEqual(defs[1].intent.attack, [8, 11, 13], '随从攻击 ×0.6：14/18/22 → 8/11/13');
+  assert.strictEqual(defs[1].phase2.strength, 1, '随从半血狂怒 +1');
 
   const st = R.createState(R.DEFAULT_CONFIG, defs[0].id, defs[0], defs.slice(1));
   assert.strictEqual(st.enemies.length, 2);
@@ -64,7 +103,7 @@ test('v2.0 R3 scaleEncounterEnemies / summonEnemy / 多敌状态与胜负判定'
   assert.strictEqual(R.isBattleWon(st), false);
   assert.strictEqual(R.targetEnemy(st).uid, 'e0');
 
-  const nd = R.scaleEnemy('hound', { floor: 0, ascension: 0, hpMult: 0.45 });
+  const nd = R.scaleEnemy('hound', { floor: 0, ascension: 0, hpMult: 0.25, atkMult: 0.6 });
   const nu = R.summonEnemy(st, nd, { summonedBy: 'e0', summonCfg: defs[0].summonCfg });
   assert.ok(nu);
   assert.strictEqual(nu.uid, 's1');
@@ -72,7 +111,7 @@ test('v2.0 R3 scaleEncounterEnemies / summonEnemy / 多敌状态与胜负判定'
   assert.strictEqual(nu.isMinion, true);
   assert.strictEqual(nu.hp, nu.maxHp);
   assert.strictEqual(st.enemies.length, 3);
-  assert.strictEqual(nu.maxHp, 27);
+  assert.strictEqual(nu.maxHp, 15, '召唤骨犬同为 15 血（v3.4）');
   // 非法输入防御
   assert.strictEqual(R.summonEnemy(st, null), null);
   assert.strictEqual(R.summonEnemy(null, nd), null);
@@ -92,7 +131,7 @@ test('v2.0 R3 scaleEncounterEnemies / summonEnemy / 多敌状态与胜负判定'
 
 test('v2.0 R3 范围牌：灰烬风暴带 aoe，其他牌与冻结数值保持', () => {
   assert.strictEqual(R.CARDS.huijin.aoe, true);
-  assert.strictEqual(R.CARDS.huijin.dmg, 3);
+  assert.strictEqual(R.CARDS.huijin.dmg, 4, 'v3.4 BUG-13：灰烬风暴 3→4');
   assert.strictEqual(R.CARDS.huijin.hits, 2);
   assert.strictEqual(R.CARDS.huijin.burn, 4);
   assert.strictEqual(R.CARDS.zhanhun.dmg, 6);

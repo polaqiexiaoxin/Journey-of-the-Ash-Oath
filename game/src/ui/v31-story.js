@@ -616,6 +616,33 @@
     }
   };
 
+  /* v3.4 BUG-01：V31Story 全节拍背景插画映射（复用 assets/story 既有正式插画，零新增美术）
+     — BUG-01 修复：play / playBanquet（两处）/ playAfter 四处统一传 art，避免第一、二幕整章近黑无图 */
+  var BEAT_ART = {
+    a1_s0: 'assets/story/prologue_wanderer.webp',
+    a1_s1: 'assets/story/prologue_gate.webp',
+    a1_s2: 'assets/story/prologue_gate.webp',
+    a1_s3: 'assets/story/act3_campfire.webp',
+    a1_s4_pre: 'assets/story/side_knight.webp',
+    a1_s4_post: 'assets/story/side_knight.webp',
+    a1_s5: 'assets/story/side_morn.webp',
+    a1_s6_pre: 'assets/story/end_crown.webp',
+    a1_s6_post: 'assets/story/end_crown.webp',
+    a1_s7: 'assets/story/prologue_throne.webp',
+    a2_s1: 'assets/story/act3_campfire.webp',
+    a2_s2: 'assets/story/side_vera.webp',
+    a2_s3: 'assets/story/prologue_throne.webp',
+    a2_s4_pre: 'assets/story/act3_belltower.webp',
+    a2_s4_post: 'assets/story/act3_belltower.webp',
+    a2_s5_pre: 'assets/story/prologue_throne.webp',
+    a2_s5_post: 'assets/story/prologue_throne.webp',
+    a2_s6: 'assets/story/prologue_throne.webp',
+    a3_preboss: 'assets/story/prologue_throne.webp'
+  };
+  var BEAT_ART_FALLBACK = 'assets/story/prologue_wanderer.webp';
+  Object.keys(BEAT_ART).forEach(function (id) { if (BEATS[id]) BEATS[id].art = BEAT_ART[id]; });
+  function beatArt(beatId) { return BEAT_ART[beatId] || BEAT_ART_FALLBACK; }
+
   /* =========================================================
      4. 主角视角层
      ========================================================= */
@@ -854,6 +881,7 @@
     }
     var cfg = {
       title: beat.title, titleEn: beat.titleEn, kicker: beat.kicker, kickerEn: KICKER_EN[beat.kicker] || beat.kicker, lines: lines,
+      art: beat.art || beatArt(beatId),
       autoSkipKey: null,
       onFinish: function () { markRunSeen(Run, beatId); markSeen(beatId); },
       done: function (res) { if (o.done) o.done(res || {}); }
@@ -895,6 +923,7 @@
       if (!remain.length) { done(); return; }
       st.runSequence({
         title: beat.title, titleEn: beat.titleEn, kicker: beat.kicker, kickerEn: KICKER_EN[beat.kicker] || beat.kicker, lines: [],
+        art: beatArt('a2_s3'),
         choice: {
           prompt: beat.second.prompt, promptEn: beat.second.promptEn,
           options: remain.map(function (opt) {
@@ -911,6 +940,7 @@
     };
     st.runSequence({
       title: beat.title, titleEn: beat.titleEn, kicker: beat.kicker, kickerEn: KICKER_EN[beat.kicker] || beat.kicker, lines: lines,
+      art: beatArt('a2_s3'),
       choice: {
         prompt: beat.choice.prompt, promptEn: beat.choice.promptEn,
         options: beat.choice.options.map(function (opt) {
@@ -927,9 +957,9 @@
     return true;
   }
 
-  /** 念名之后的追加文本（莫尔葛消散 / 薇尔结局） */
+  /** 念名之后的追加文本（莫尔葛消散 / 薇尔结局）；v3.3.1 BUG-15：opts 兼容直接传 done 回调函数 */
   function playAfter(beatId, key, Run, opts) {
-    var o = opts || {};
+    var o = (typeof opts === 'function') ? { done: opts } : (opts || {});
     var beat = BEATS[beatId];
     var st = root && root.V30Story;
     var lines = beat && beat.after ? (key && beat.after[key] ? beat.after[key] : beat.after) : null;
@@ -939,6 +969,7 @@
     return st.runSequence({
       title: beat.title, titleEn: beat.titleEn, kicker: beat.kicker, kickerEn: KICKER_EN[beat.kicker] || beat.kicker,
       lines: lines.map(function (ln) { return povLine(ln, heroId); }),
+      art: beatArt(beatId),
       onFinish: function () { markSeen(beatId + ':after'); },
       done: function () { if (o.done) o.done({}); }
     });
@@ -949,7 +980,7 @@
      ========================================================= */
   return {
     KEY: KEY, VERSION: VERSION, HERO_IDS: HERO_IDS, HERO_NAME: HERO_NAME, PAGE_IDS: PAGE_IDS,
-    BEATS: BEATS, PAGES: PAGES, SHORT_STORY: SHORT_STORY,
+    BEATS: BEATS, BEAT_ART: BEAT_ART, beatArt: beatArt, PAGES: PAGES, SHORT_STORY: SHORT_STORY,
     emptyArchive: emptyArchive, normalizeArchive: normalizeArchive, loadArchive: loadArchive, saveArchive: saveArchive,
     markSeen: markSeen, isSeen: isSeen, setRemember: setRemember, hasRemember: hasRemember,
     collectPage: collectPage, pageCount: pageCount, recordVeil: recordVeil,

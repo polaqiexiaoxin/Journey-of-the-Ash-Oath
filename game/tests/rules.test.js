@@ -338,12 +338,12 @@ test('荆棘查询与初始状态：守卫 1 层（v3.1），普通单位 0 层�
 
 /* ===================== v0.9：单局多战与奖励（P2-1 / P2-3） ===================== */
 
-test('makeRun：起始 78/78、floor 0、24 张牌组 uid 唯一、统计清零', () => {
+test('makeRun：起始 88/88、floor 0、24 张牌组 uid 唯一、统计清零（v3.4 骑士 88 血）', () => {
   const run = R.makeRun(12345);
   assert.strictEqual(run.seed, 12345);
   assert.strictEqual(run.floor, 0);
-  assert.strictEqual(run.hp, 78);
-  assert.strictEqual(run.maxHp, 78);
+  assert.strictEqual(run.hp, 88);
+  assert.strictEqual(run.maxHp, 88);
   assert.strictEqual(run.gold, 0);
   assert.deepStrictEqual(run.relics, []);
   assert.strictEqual(run.battlesWon, 0);
@@ -373,9 +373,9 @@ test('restHeal：回复 12 且不超过上限，返回实际回复量', () => {
   run.hp = 50;
   assert.strictEqual(R.restHeal(run), 12);
   assert.strictEqual(run.hp, 62);
-  run.hp = 70;
+  run.hp = 80;
   assert.strictEqual(R.restHeal(run, R.RUN_REST_HEAL), 8);
-  assert.strictEqual(run.hp, 78);
+  assert.strictEqual(run.hp, 88);
   assert.strictEqual(R.restHeal(run), 0);
 });
 
@@ -772,13 +772,13 @@ test('campfireHeal：回复 25% 最大生命（v3.1，四舍五入），不超�
   const run = R.makeRun(7);
   run.hp = 40;
   assert.strictEqual(R.CAMPFIRE_HEAL_RATIO, 0.25);
-  assert.strictEqual(R.campfireHeal(run), 20);   // 78×0.25=19.5 → 20
-  assert.strictEqual(run.hp, 60);
-  run.hp = 70;
+  assert.strictEqual(R.campfireHeal(run), 22);   // 88×0.25=22
+  assert.strictEqual(run.hp, 62);
+  run.hp = 80;
   assert.strictEqual(R.campfireHeal(run), 8);
-  assert.strictEqual(run.hp, 78);
+  assert.strictEqual(run.hp, 88);
   assert.strictEqual(R.campfireHeal(run), 0);
-  assert.strictEqual(run.hp, 78);
+  assert.strictEqual(run.hp, 88);
 });
 
 test('makeDeck：洗牌进战斗时保留实例 upgraded 标记（v1.1 回归）', () => {
@@ -812,7 +812,7 @@ test('scaleEnemy：ascension 0 与基础 ENEMIES 完全一致（HP / 攻击表�
     const s = R.scaleEnemy(id, { floor: R.RUN_FLOORS.indexOf(id), ascension: 0 });
     assert.strictEqual(s.maxHp, base.maxHp, id);
     assert.deepStrictEqual(s.intent.attack, base.intent.attack, id);
-    assert.deepStrictEqual(s.scale, { enemyId: id, floor: R.RUN_FLOORS.indexOf(id), ascension: 0, hpMult: 1, atkBonus: 0, baseMaxHp: base.maxHp });
+    assert.deepStrictEqual(s.scale, { enemyId: id, floor: R.RUN_FLOORS.indexOf(id), ascension: 0, hpMult: 1, atkBonus: 0, atkMult: 1, baseMaxHp: base.maxHp });
   });
   // 无 floor 参数时也按 1/0 缩放
   assert.strictEqual(R.scaleEnemy('hound').maxHp, 60);
@@ -981,10 +981,10 @@ test('事件：余烬圣坛（白得未拥有遗物；集齐后改 +30 金）与
   assert.strictEqual(rh.ok, true);
   assert.strictEqual(rh.hp, 15);
   assert.strictEqual(s.hp, 65);
-  s.hp = 72;
+  s.hp = 78;
   const rh2 = R.applyEventOption(s, 'healing_spring', 'drink');
-  assert.strictEqual(rh2.hp, 6);
-  assert.strictEqual(s.hp, 78);
+  assert.strictEqual(rh2.hp, 10);
+  assert.strictEqual(s.hp, 88);
   // 非法事件 / 选项
   assert.deepStrictEqual(R.applyEventOption(s, 'nope', 'drink'), { ok: false, reason: 'invalid' });
   assert.deepStrictEqual(R.applyEventOption(s, 'healing_spring', 'nope'), { ok: false, reason: 'invalid' });
@@ -1356,13 +1356,13 @@ test('P3-2 多角色：4 名角色各自生命 / 初始牌组 / 被动；knight 
   assert.deepStrictEqual(Object.keys(R.CHARACTERS), ['knight', 'pyromancer', 'bonewalker', 'ash_wanderer']);
   const k = R.makeRun(12345);
   assert.strictEqual(k.charId, 'knight');
-  assert.strictEqual(k.maxHp, 78);
+  assert.strictEqual(k.maxHp, 88);
   assert.strictEqual(k.deck.length, 24);
   assert.deepStrictEqual(k.deck.map(d => d.id), R.DECK);
   const p = R.makeRun(12345, 'pyromancer');
   assert.strictEqual(p.charId, 'pyromancer');
-  assert.strictEqual(p.maxHp, 80);
-  assert.strictEqual(p.hp, 80);
+  assert.strictEqual(p.maxHp, 84);
+  assert.strictEqual(p.hp, 84);
   assert.strictEqual(p.deck.length, 24);
   assert.ok(p.deck.some(d => d.id === 'yuhuo') && p.deck.some(d => d.id === 'huijin'), '灰烬法师牌组含灼烧牌');
   const b = R.makeRun(12345, 'bonewalker');
@@ -1387,11 +1387,11 @@ test('P3-2 normalizeRun：保留合法 charId，未知角色回落 knight，缺 
   const p = R.makeRun(12345, 'pyromancer');
   const np = R.normalizeRun(JSON.parse(JSON.stringify(p)));
   assert.strictEqual(np.charId, 'pyromancer');
-  assert.strictEqual(np.maxHp, 80);
-  assert.strictEqual(np.hp, 80);
+  assert.strictEqual(np.maxHp, 84);
+  assert.strictEqual(np.hp, 84);
   const bad = R.normalizeRun({ deck: [{ uid: 'a', id: 'zhanhun' }], charId: 'necromancer' });
   assert.strictEqual(bad.charId, 'knight');
-  assert.strictEqual(bad.maxHp, 78);
+  assert.strictEqual(bad.maxHp, 88);
 });
 
 test('P3-3 意图池 AI：shade 按权重随机抽取攻击/护甲/虚弱，计数递增、攻击递增封顶', () => {
@@ -1520,7 +1520,8 @@ test('v1.5 R2 地图敌人分布：奇数种子 12345 完全保持旧行为；�
   const div4 = R.genMap(12348, 1);
   const div4Elite = div4.nodes.find((n) => n.kind === 'elite' && n.row === 4);
   assert.strictEqual(div4Elite.enemyId, 'priestess', '第一幕 s%4===0 的第 4 层精英仍为血月女祭司');
-  assert.ok(Array.isArray(div4Elite.pack) && div4Elite.pack.some((p) => p.enemyId === 'warden'), '精英护卫编队附带铁誓护卫');
+  // v3.4 BUG-12：第一幕多敌名额由 row4 编队占用，精英不再带护卫
+  assert.ok(!div4Elite.pack && !div4Elite.packName, '第一幕精英护卫让位给 row4 编队（同幕最多 1 场多敌）');
   assert.strictEqual(div4.nodes.find((n) => n.kind === 'boss').enemyId, 'molge');
   const div4Act2 = R.genMap(12348, 2);
   const div4Act2Elite = div4Act2.nodes.find((n) => n.kind === 'elite' && n.row >= 4);
@@ -1529,9 +1530,13 @@ test('v1.5 R2 地图敌人分布：奇数种子 12345 完全保持旧行为；�
   // 偶数种子的缩放倍率与旧节点一致（第 3 层 1.3、第 4 层普通 1.45/攻+1、首领 1）
   const n3 = div4.nodes.find((n) => n.kind === 'battle' && n.row === 3);
   assert.strictEqual(n3.hpMult, 1.3);
-  const n4 = div4.nodes.find((n) => n.kind === 'battle' && n.row === 4);
-  assert.strictEqual(n4.hpMult, 1.45);
+  const n4 = div4.nodes.find((n) => n.kind === 'battle' && n.row === 4 && !n.pack);
+  assert.strictEqual(n4.hpMult, 1.45, '未挂编队的单敌节点保持原倍率 1.45');
   assert.strictEqual(n4.atkBonus, 1);
+  const n4pack = div4.nodes.find((n) => n.kind === 'battle' && n.packName === '余烬祭司与骨犬');
+  assert.strictEqual(n4pack.hpMult, 1.25, '双敌编队主怪倍率降为 1.25');
+  assert.strictEqual(n4pack.atkBonus, 0);
+  assert.strictEqual(div4.nodes.filter((n) => n.pack || n.summon || n.packName).length, 1, '第一幕仅 1 场多敌');
   assert.strictEqual(R.ENEMIES.wraith.maxHp, 66, '地图生成不修改原表');
 });
 
