@@ -143,7 +143,7 @@
 
 ## CI
 
-- GitHub Actions（根 `.github/workflows/ci.yml`）：Node 22 + 系统 Chrome，`working-directory: game`，依次跑 `npm test`（317）、`font-floor.js --check`、`test:e2e:comprehensive`（79）、全量 `test:e2e`（346）、全部历史专项（`v2`–`v31fix`、`v21:a11y`、`v21:pwa`、`v21:touch`）与最后 `test:ui:v32`（`ui-v32-audit` 237，桌面口径已校准至 v3.4.1+/v3.5 现行基线、竖屏保留 v3.2 口径）。2026-12-27 修复后 run **51989415651**（commit `d7c44c1`）全步骤 success。技能特效专项（`test:e2e:skillfx*`）、视觉矩阵 / 布局巡检在本地发版自检执行。
+- GitHub Actions（根 `.github/workflows/ci.yml`）：Node 22 + 系统 Chrome，`working-directory: game`，依次跑 `npm test`（317）、`font-floor.js --check`、`test:e2e:comprehensive`（79）、全量 `test:e2e`（346）、全部历史专项（`v2`–`v31fix`、`v21:a11y`、`v21:pwa`、`v21:touch`）、`test:ui:v32`（`ui-v32-audit` 237，桌面口径已校准至 v3.4.1+/v3.5 现行基线、竖屏保留 v3.2 口径），以及 **v3.5 技能特效 5 个专项**（`test:e2e:skillfx` 13、`skillfx-b2` 14、`skillfx-b3` 30、`skillfx-b4` 83 项、`skillfx-visibility` 无特效防回归/超预算不吞；不带 `--shots` 不写预览图，约 +2.4 分钟）。2026-12-27 接入后 run **51993086079**（commit `b229336`）全步骤 success；技能特效专项由本地发版 `release-check` 与 Actions 双覆盖，视觉矩阵 / 布局巡检仍在本地执行。
 - 其他流水线可复用同一组命令；本地等价命令即 `scripts/release-check.ps1`。
 
 ## 收尾边界
