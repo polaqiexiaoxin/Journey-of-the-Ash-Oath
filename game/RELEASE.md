@@ -14,6 +14,7 @@
 - **视觉回归**：`npm run test:visual:v21` **24/24 clean**；`npm run test:preview:v21` **48/48 clean**（v2.1 遗留巡检脚本校准：滚动容器内可达控件与折叠 `<details>` 内控件不再误报）。
 - **预览重拍**：`预览图/v3.5预览图/` **116 张全部重拍**（116/116 文件内容变化：48 命中主预览 + 52 四联分镜 + 16 样板原图），5 条 `--shots` 命令均 PASS：pilot 20/20、skillfx 30/30、skillfx-b2 19/19、skillfx-b3 44/44、skillfx-b4 83/83。
 - **会话中同步的过期断言（非玩法改动）**：`e2e.js` 61 条（v3.4 调平后骑士 88 生命 / 开局护甲 1 / 胜利休整 +13 / 篝火 22 / 幕间 18 的数值级联、`.art::after` 伪元素、`#titleVersion` aria-label i18n）；`e2e-v22/v30/v31-ui/v31-pace/v21-a11y` 若干；`v33-ui.js` `applyLangTexts` 增加 `titleVersion` aria-label 中英切换；`index.html` / `theme-v30.css` 3 处 12px 字号底线；`theme-v33.css` 竖屏设置页签条 `padding-right:44px`。
+- **GitHub Actions CI 修复与审计校准（2026-12-27）**：补齐推送 `预览图/v3.4预览图/04_英文通读/` 20 张（新克隆缺目录曾致 `V31EN-09` 单测失败）；`tests/ui-v32-audit.js` 桌面口径校准到 v3.4.1+/v3.5 现行横屏基线（手牌正文取 `.desc-in` 实际字号 ≥12px 且保留名称/效果/标签层级、HUD 设置/声音/日志 ≥29.5px 且返回/演出预设须隐藏、选中 1.08×、设置测量前等入场动画结束、`auditText` 跳过 `::after` 绘字宿主；竖屏保留 v3.2 口径），本地 237/237；`tests/e2e-v21-touch.js` 设置弹窗测前等待入场缩放动画结束（44px 控件不再偶发量成 43.3px），本地 6/6 clean；`.github/workflows/ci.yml` 步骤标题计数同步现值（317 / 79 / 346 / 17 / 105）。修复提交 `941fd22`、`d7c44c1`；**GitHub Actions run 51989415651（`CI / test`）全步骤 success**。
 - **Windows 桌面**：`desktop/build.ps1` 重建 `烬誓之旅/烬誓之旅.exe` **68,608 B**，SHA-256 `8fb73a863eb6c407d7a1bab7a8eacca9a387e9d5633574e6ff9be2cc35c32c9e`；`烬誓之旅/game` 与 `game/` 前端 **172/172 SHA-256 一致**；临时整包副本（不含正式 save-data）两阶段冒烟 **PASS**（phase1 `PASS|combined`，含真实出牌 `phase1c PASS|play=played errs=0`；phase2 `PASS|save=true prompt=true resumed=true battle=true settingsLang=zh errors=`）；正式 `save-data` 未动。
 - **PWA 包**：`发布物/烬誓之旅_PWA网页版_v3.5.zip` **39,741,968 B / 256 entries**（SHA-256 `f69204c55f42c24d142a1740cf6542591fc7ac8d55b7d662d3a512151de8c1d8`；含 `game/tests/` 69 个文件，无 `api.js` / `save-data` / `node_modules`）；旧 `v3.2.1.zip` 已移除，3 个历史预览 zip 保留。
 - **说明与 Git**：`desktop/使用说明.txt` 与 `烬誓之旅/使用说明.txt` 同步 v3.5；根目录提交并推送 `origin main`（见本提交）。
@@ -142,7 +143,7 @@
 
 ## CI
 
-- GitHub Actions：根 `.github/workflows/ci.yml` 与 `game/.github/workflows/ci.yml`（Node 22 + 系统 Chrome，`working-directory: game`，跑 `npm test` 283、`test:e2e:comprehensive`、`test:e2e` 345、全部旧版本专项与 `v30` / `v31` / `v31ui` / `ui-v32` / `v31pace` / `v31enemy` / `v31en` / `v31fix` / `v31narrator`；视觉矩阵 / 布局巡检在本地发版自检执行）。v3.2.1 提交推送后由 GitHub Actions 自动复核。
+- GitHub Actions（根 `.github/workflows/ci.yml`）：Node 22 + 系统 Chrome，`working-directory: game`，依次跑 `npm test`（317）、`font-floor.js --check`、`test:e2e:comprehensive`（79）、全量 `test:e2e`（346）、全部历史专项（`v2`–`v31fix`、`v21:a11y`、`v21:pwa`、`v21:touch`）与最后 `test:ui:v32`（`ui-v32-audit` 237，桌面口径已校准至 v3.4.1+/v3.5 现行基线、竖屏保留 v3.2 口径）。2026-12-27 修复后 run **51989415651**（commit `d7c44c1`）全步骤 success。技能特效专项（`test:e2e:skillfx*`）、视觉矩阵 / 布局巡检在本地发版自检执行。
 - 其他流水线可复用同一组命令；本地等价命令即 `scripts/release-check.ps1`。
 
 ## 收尾边界
