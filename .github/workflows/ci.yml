@@ -131,3 +131,28 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:ui:v32
+      - name: v3.5 技能特效专项 E2E · 批次 A 斩击族 18 张（含样板回归，test:e2e:skillfx）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:skillfx
+      - name: v3.5 技能特效专项 E2E · 批次 A 汲取族 5 张（含誓火长枪样板回归，test:e2e:skillfx-b2）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:skillfx-b2
+      - name: v3.5 技能特效专项 E2E · 批次 B 14 张（AOE 2 + 防护 12，test:e2e:skillfx-b3）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:skillfx-b3
+      - name: v3.5 技能特效专项 E2E · 批次 C 12 张（test:e2e:skillfx-b4）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:skillfx-b4
+      - name: v3.5 技能特效专项 E2E · 「放出去但没特效」防回归 / 超预算不吞特效（test:e2e:skillfx-visibility）
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e:skillfx-visibility
