@@ -107,6 +107,17 @@ async function reloadClean(cdp) {
   await sleep(150);
 }
 
+/* v3.3+ 设置弹窗打开有 240ms 入场缩放动画（v33SetIn：scale .955→1）。命中区要在动画结束、scale=1 后量，
+   否则慢 runner 上固定 sleep 可能在中间帧结束，44px 控件会被量成 44×0.98≈43.3 误报（CI run 51989069399 曾偶发）。 */
+async function waitSettingsSettled(cdp) {
+  for (let i = 0; i < 100; i++) {
+    const done = await evalJS(cdp, "(function(){var b=document.querySelector('#settings.show .settings-box'); if(!b || !b.getAnimations) return true; return b.getAnimations().every(function(a){return a.playState==='finished';});})()");
+    if (done) { await sleep(40); return true; }
+    await sleep(40);
+  }
+  return false;
+}
+
 const MEASURE = `(function(){
   function vis(el){
     if(!el || !el.isConnected) return false;
@@ -246,6 +257,7 @@ async function main() {
 
     // 2) 设置
     await evalJS(cdp, "document.getElementById('titleSettings').click();"); await sleep(320);
+    await waitSettingsSettled(cdp);
     r = await measure(cdp, 'settings-zh', cdp.errors); record(r); await snap('settings');
     // 关闭设置 → 战斗
     await evalJS(cdp, "window.__battle.closeSettings();"); await sleep(220);
