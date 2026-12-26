@@ -192,7 +192,19 @@ const HELPERS = String.raw`
       seen++;
       var cs = getComputedStyle(el);
       var fs = parseFloat(cs.fontSize);
-      if (fs < 11.95) bad.push(A.desc(el) + '@' + (Math.round(fs * 10) / 10) + 'px「' + txt.slice(0, 16) + '」');
+      if (fs < 11.95) {
+        /* v3.4.1+ 横屏 HUD：日志按钮沿用旧 DOM（.v24-log-label 本体 0px，用 ::after 画「日志」）。
+           当 0px 文本由字号 ≥12px 的 ::before/::after 实际绘制时不按 0px 文本误报。 */
+        var pseudoFs = 0;
+        if (fs < 0.5) {
+          var pcsList = [getComputedStyle(el, '::after'), getComputedStyle(el, '::before')];
+          for (var pi = 0; pi < pcsList.length; pi++) {
+            var pc = pcsList[pi];
+            if (pc && pc.content && pc.content !== 'none' && pc.content !== 'normal' && pc.content !== '""') pseudoFs = Math.max(pseudoFs, parseFloat(pc.fontSize) || 0);
+          }
+        }
+        if (pseudoFs < 11.95) bad.push(A.desc(el) + '@' + (Math.round(fs * 10) / 10) + 'px「' + txt.slice(0, 16) + '」');
+      }
       if (skipCards && el.closest && el.closest('.card')) continue;
       if (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflowY === 'hidden') {
         if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) {
@@ -241,6 +253,9 @@ const HELPERS = String.raw`
       o.bands[k] = { rect: A.localRect(el, card), vp: A.rect(el), fs: Math.round(parseFloat(cs.fontSize) * 10) / 10, shown: shown, display: cs.display };
     });
     var di = card.querySelector('.desc-in');
+    /* v3.4.1+ 横屏手牌：正文真正渲染在 .desc-in（.desc 只是定位容器）→ 另记正文实际字号；
+       竖屏（body.portrait）仍走 v3.2 原口径（.desc 字号），其 v32-tight 自适应缩字是既有已验收行为，不改口径 */
+    o.descInFs = (di && !document.body.classList.contains('portrait')) ? Math.round(parseFloat(getComputedStyle(di).fontSize) * 10) / 10 : 0;
     o.descOverflow = di ? Math.max(0, di.scrollHeight - di.clientHeight) : 0;
     o.descOverflowY = di ? getComputedStyle(di).overflowY : '';
     o.v32Overflow = card.classList.contains('v32-overflow');
@@ -270,7 +285,8 @@ const CARD_GEOM_SUMMARY = (cards, label) => {
   });
   return parts.join(' | ');
 };
-const bandFont = (c, k) => (c.bands[k] && c.bands[k].shown ? c.bands[k].fs : 0);
+/* v3.4.1+ 横屏手牌把正文放在 .desc-in（.desc 只是定位容器）→ 字阶取真正渲染文字的元素 */
+const bandFont = (c, k) => (k === 'desc' && c.descInFs ? c.descInFs : (c.bands[k] && c.bands[k].shown ? c.bands[k].fs : 0));
 
 async function runViewport(browser, vp) {
   viewportLabel = vp.w + '×' + vp.h;
@@ -411,13 +427,16 @@ async function runViewport(browser, vp) {
   ok('战斗页：进入战斗并渲染手牌（' + hand.length + ' 张），无页面横向滚动', hand.length >= 3 && battle.docOverflow <= 1 && /v24-battle/.test(battle.bodyCls), 'hand=' + hand.length + ' overflow=' + battle.docOverflow + ' cls=' + battle.bodyCls);
   ok('战斗页：可见文本全部 ≥12px，卡外文本无裁切', battle.badText.length === 0 && battle.clipText.length === 0, 'bad=' + battle.badText.slice(0, 5).join(' | ') + ' clip=' + battle.clipText.slice(0, 4).join(' | '));
 
-  const descNeed = isDesktop ? 14 : 13;
+  /* v3.4.1+ 横屏祭坛手牌字号随卡宽/视口等比缩放（1600×900≈14.5px、1366×768≈12.4px、1280×720 钳在 12px 可读性下限）：
+     桌面下限按 12px（与 font-floor 一致），仍要求「名称 ≥1.25× 效果」「效果 ≥1.1× 标签」层级；
+     仅当标签被 12px 下限钳制时（tg≈12）退让为「效果 ≥ 标签」。竖屏沿用 v3.2 的 13px 口径。 */
+  const descNeed = isDesktop ? 12 : 13;
   const cardFontBad = [];
   hand.forEach((c, i) => {
     const d = bandFont(c, 'desc'), n = bandFont(c, 'name'), tg = bandFont(c, 'tag');
     if (d < descNeed - 0.05) cardFontBad.push('#' + i + '效果' + d + 'px<' + descNeed);
     if (!(n >= d * 1.25 - 0.1)) cardFontBad.push('#' + i + '名称' + n + '/' + d + '<1.25');
-    if (tg > 0 && !(d >= tg * 1.1 - 0.05)) cardFontBad.push('#' + i + '效果' + d + '/' + tg + '标签<1.1');
+    if (tg > 0 && !(d >= tg * 1.1 - 0.05) && !(isDesktop && tg <= 12.05 && d >= tg - 0.05)) cardFontBad.push('#' + i + '效果' + d + '/' + tg + '标签<1.1');
   });
   ok('手牌字阶：效果 ≥' + descNeed + 'px · 名称 ≥1.25× 效果 · 效果 ≥1.1× 标签', cardFontBad.length === 0, cardFontBad.slice(0, 5).join(' | ') || hand.slice(0, 2).map((c) => 'name=' + bandFont(c, 'name') + ' desc=' + bandFont(c, 'desc') + ' tag=' + bandFont(c, 'tag')).join(' ; '));
   const handGeomBad = CARD_GEOM_SUMMARY(hand, '手牌');
@@ -426,7 +445,15 @@ async function runViewport(browser, vp) {
   /* 工具栏命中区 */
   if (isDesktop) {
     const c = battle.controls;
-    ok('战斗工具（桌面）：日志 / 演出预设 / 结束回合 高度均 ≥44', A_hit(c.endTurn) && c.endTurn.rect.h >= 43.5 && c.battleLog && c.battleLog.shown && c.battleLog.rect.h >= 43.5 && c.fxPresetBtn && c.fxPresetBtn.shown && c.fxPresetBtn.rect.h >= 43.5, 'endTurn=' + (c.endTurn ? c.endTurn.rect.h : 'n/a') + ' log=' + (c.battleLog ? c.battleLog.rect.h : 'n/a') + ' fx=' + (c.fxPresetBtn ? c.fxPresetBtn.rect.h : 'n/a'));
+    /* v3.4.1 现行横屏 HUD（battle-hud.css，已由人工验收）：右上只保留 设置/声音/日志（4.2vh 紧凑鼠标按钮，≥29.5px 高、在视口内从左到右排列）；
+       返回主界面与演出预设收进设置弹窗（原 #exitBtn / #fxPresetBtn 在横屏隐藏）；结束回合维持 ≥44。 */
+    const hudKeys = ['settingsBtn', 'soundBtn', 'battleLog'];
+    const hudOk = hudKeys.every((k) => {
+      const b = c[k];
+      return b && b.shown && b.rect.h >= 29.5 && b.rect.w >= 40 && b.rect.l >= 0 && b.rect.r <= vp.w + 1 && b.rect.t >= 0 && b.rect.b <= vp.h + 1;
+    }) && c.settingsBtn.rect.r <= c.soundBtn.rect.l + 0.5 && c.soundBtn.rect.r <= c.battleLog.rect.l + 0.5;
+    const retiredOk = !!c.exitBtn && c.exitBtn.shown === false && !!c.fxPresetBtn && c.fxPresetBtn.shown === false;
+    ok('战斗工具（桌面 v3.4.1 现行）：设置 / 声音 / 日志可见且不越界、高 ≥29.5；返回与演出预设已收进设置；结束回合 ≥44', hudOk && retiredOk && A_hit(c.endTurn) && c.endTurn.rect.h >= 43.5, ['settingsBtn', 'soundBtn', 'battleLog', 'exitBtn', 'fxPresetBtn', 'endTurn'].map((k) => k + '=' + (c[k] ? (c[k].shown ? c[k].rect.w + '×' + c[k].rect.h + '@' + c[k].rect.l + ',' + c[k].rect.t : 'hidden') : 'none')).join(' '));
   } else {
     const c = battle.controls;
     const toolsOk = A_hit(c.v32ToolsBtn) && A_hit(c.exitBtn) && A_hit(c.settingsBtn) && A_hit(c.soundBtn) && c.endTurn && c.endTurn.rect.h >= 43.5;
@@ -508,8 +535,9 @@ async function runViewport(browser, vp) {
   })()`);
   if (isDesktop) await shot('04_battle-selected-1600');
   if (!isDesktop && vp.w === 500) await shot('09_battle-selected-portrait-500');
-  const selMin = isDesktop ? 1.18 : 1.10, selMax = isDesktop ? 1.24 : 1.14;
-  ok('选中手牌：放大 ' + selMin + '–' + selMax + '×' + (isDesktop ? '（桌面）' : '（竖屏上限 1.12）'), !!sel && sel.scale >= selMin && sel.scale <= selMax, sel ? 'scale=' + sel.scale.toFixed(3) + ' rect=' + JSON.stringify(sel.rect) : 'no selected card');
+  /* v3.4.1+ 横屏祭坛手牌（battle-cards.css）：选中放大固定 1.08×（配合上浮 + 邻牌压暗）；v3.2 旧基线 1.18–1.24× 已随祭坛手牌改版退役 */
+  const selMin = isDesktop ? 1.06 : 1.10, selMax = isDesktop ? 1.10 : 1.14;
+  ok('选中手牌：放大 ' + selMin + '–' + selMax + '×' + (isDesktop ? '（桌面 v3.4.1 基线）' : '（竖屏上限 1.12）'), !!sel && sel.scale >= selMin && sel.scale <= selMax, sel ? 'scale=' + sel.scale.toFixed(3) + ' rect=' + JSON.stringify(sel.rect) : 'no selected card');
   if (isDesktop) {
     ok('选中手牌（桌面）：不遮结束回合 / 能量 / 意图', !!sel && sel.overlaps.length === 0, sel ? sel.overlaps.join(' | ') || sel.targets : 'no selected');
   } else {
@@ -779,6 +807,9 @@ async function runViewport(browser, vp) {
   /* P1-09 / Q4 设置：奖励二次确认独立开关 + 行高 44 / 标签 14px */
   await js("(function(){var t=document.getElementById('v31SetTab-aux'); if(t) t.click();})()");
   await sleep(120);
+  /* v3.3+ 设置弹窗有 240ms 入场缩放动画（v33SetIn：scale .955→1）；等动画结束再量命中区，避免把中间帧 44×.955≈42 误判成按钮 <44 */
+  await waitFor("(function(){var b=document.querySelector('#settings.show .settings-box'); if(!b||!b.getAnimations) return true; return b.getAnimations().every(function(a){return a.playState==='finished';});})()", 1500);
+  await sleep(60);
   const setAudit = await js(String.raw`(function () {
     var A = window.__A32, btn = document.getElementById('setConfirmReward');
     if (!btn) return { ok: false };

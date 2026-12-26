@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 规则单测 + 白盒综合 + v2/v2.2–v3.1 白盒（273 条，含 v31-story 20 / v31-meta 14 / v31-enemy 6 / v31-en 9 / v31-fixes 10）
+      - name: 规则单测 + 白盒综合 + v2/v2.2–v3.5 白盒（317 条，含 v31 系列、v3.3.1–v3.4.1 修复与 v3.5 头像裁剪）
         working-directory: game
         run: npm test
       - name: 字号下限检查（12px）
@@ -21,12 +21,12 @@ jobs:
         run: node scripts/font-floor.js --check
       - name: 安装无头 Chrome 依赖（E2E 使用系统 Chrome）
         run: sudo apt-get update && sudo apt-get install -y google-chrome-stable
-      - name: 全面黑盒综合 E2E（78 条）
+      - name: 全面黑盒综合 E2E（79 条）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:comprehensive
-      - name: 全量无头 E2E 回归（344 断言，含 v3.2 奖励两步确认适配）
+      - name: 全量无头 E2E 回归（346 断言，含 v3.2 奖励两步确认适配）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -41,7 +41,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v21
-      - name: v2.1 减少动态与读屏修复 a11y（16 条）
+      - name: v2.1 减少动态与读屏修复 a11y（17 条）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -91,7 +91,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v27
-      - name: v3.0 第三幕·烬海彼岸专项 E2E（102 条）
+      - name: v3.0 第三幕·烬海彼岸专项 E2E（105 条）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome
