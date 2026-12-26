@@ -335,10 +335,14 @@ const HARNESS = `
         s.enemies[0].hp === 55 && s.enemies[1].hp === 57 && s.enemies[2].hp === 55 && s.enemies[3].hp === 57 &&
         maxBranch >= 1 && s.energy === 4,
         JSON.stringify({ hp: s.enemies.map(function (e) { return e.hp; }), maxBranch: maxBranch, energy: s.energy }));
-      await sleep(760);
+      /* 特效时钟按 rAF 帧推进（单帧 dt 上限 64ms）：CI 慢 runner 低帧率时，真实时间 760ms 内动画寿命可能还没走完；
+         e2e-v22 曾偶发 left=0/1。改为轮询等待清理（上限 4s），仍严格要求最终 0 残留，不放松断言本身。 */
+      var fxLeft = function () { return qa('#fxSvg .fx-branch').length + qa('#projectileFxSvg .sx-aoe, #projectileFxSvg [data-skill-fx="aoe"]').length; };
+      var fxWait = 0;
+      while (fxLeft() > 0 && fxWait < 4000) { await sleep(50); fxWait += 50; }
       ok('v2.2 范围牌特效：生命周期结束后范围特效清空（fx-branch 与 sx-aoe 均无残留）',
         qa('#fxSvg .fx-branch').length === 0 && qa('#projectileFxSvg .sx-aoe, #projectileFxSvg [data-skill-fx="aoe"]').length === 0,
-        'left=' + qa('#fxSvg .fx-branch').length + '/' + qa('#projectileFxSvg .sx-aoe').length);
+        'left=' + qa('#fxSvg .fx-branch').length + '/' + qa('#projectileFxSvg .sx-aoe').length + ' waitMs=' + fxWait);
       b.setAnim('off'); await sleep(20);
 
       /* ================= L. 关键词图鉴 ================= */
