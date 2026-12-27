@@ -2,13 +2,13 @@
 
 暗黑哥特·鎏金绘本风单人肉鸽卡牌游戏，纯 HTML/CSS/JS，无框架、无构建、无外网请求。双击 `index.html` 即玩；HTTP(S) 下可安装为 PWA 离线游玩。
 
-**Windows 单机版**：`../烬誓之旅/烬誓之旅.exe`（C# WinForms + WebView2 独立窗口，存档在 `../烬誓之旅/save-data`；exe 壳为 v3.2.1 构建，68,096 B，SHA-256 `c87ded252b6ee79e8542b1ef187a705078f30c62391aa0fe49f5f59b0c57b484`，迭代期不重建，加载的 `烬誓之旅/game` 前端副本已同步 v3.4.1）；**PWA 离线包**：`../发布物/烬誓之旅_PWA网页版_v3.2.1.zip`（35,559,185 B，SHA-256 `39a4d111357d8a522ff2405807a45d8100a0f18ede228bcda9d40a6637e52a30`，197 entries；v3.4.1 迭代期不重打，留待版本末期）。
+**Windows 单机版**：`../烬誓之旅/烬誓之旅.exe`（C# WinForms + WebView2 独立窗口，存档在 `../烬誓之旅/save-data`；2026-12-27 按 v3.5 源码重建，**68,608 B**，SHA-256 `8fb73a863eb6c407d7a1bab7a8eacca9a387e9d5633574e6ff9be2cc35c32c9e`，两阶段冒烟 PASS，加载的 `烬誓之旅/game` 前端副本已同步 v3.5、172/172 SHA-256 一致）；**PWA 离线包**：`../发布物/烬誓之旅_PWA网页版_v3.5.zip`（**39,741,968 B / 256 entries**，无 `api.js`；旧 v3.2.1.zip 已移除）。
 
-> **当前状态（2026-12-26 **v3.5 · 技能特效美术重制：4 张样板与批次 A 22 张均已拍板**，`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170；exe 与 PWA zip 迭代期不重建）**
+> **当前状态（2026-12-27 v3.5 正式全量发版完成，`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170）**
 >
 > - **当前进度**：按「黑曜熔铸 · 体积流体」重写 `src/ui/fx-skills.js` 对标余烬飞弹（`fx-ember-missile.js` 标杆本体 25,619 B 零改动）。已拍板通过：样板 4 张（誓火长枪、破釜沉舟、黑曜壁垒、焚心咒印）+ 批次 A 22 张 + 批次 B 14 张（合计 40 张经 `fx-skills.js` 重制的新牌已拍板）。**批次 C 12 张**（buff 7：猩红契约～燃魂；hex 4：厄运印记/余烬回响/灼痕刻印/潮下低语；ritual 1：灰烬献祭）已实装并三轮自审精修、完成 12 张主预览与四联分镜实拍，**已于 2026-12-27 经小新确认「可以」拍板通过**（至此 4 样板 + A 22 + B 14 + C 12 共 52 张 `fx-skills.js` 新特效 + 余烬飞弹 1 张全部拍板）。现在 **53/53 张技能牌 100% 专属特效覆盖**（8 族映射 `slash 18 / drain 5 / aoe 2 / lance 1 / ward 13 / buff 7 / hex 5 / ritual 1` 共 52 张互不重叠，余烬飞弹由独立文件接管 1 张）。另已修复「技能放出去但没特效」问题：入口不再因超预算/跳结算拒绝，`fx.js` 的 `fireballSegmentAllowed` 去掉超预算拦截，运行时 `skillLiveAllowed` 仅在玩家主动点跳过 `V24.skipResolve()` 时收束当前牌（下一张牌自动恢复正常完整播放）。旧贴纸废图 52 张已压缩归档至 `../发布物/历史预览图_v3.4-v3.5旧版.zip`。
-> - **版本与预算**：版本号全链路保持 `3.5` / `cb-shell-v3.5`（PRECACHE 170）；`battle.js` 当前 **116,689 B**（预算 116,736 B 内，仅做无特效派发补丁，数值逻辑未改）；`fx.js` **39,729 B**（≤ 51,200 B）；`fx-skills.js` 预算上调至 **532,480 B（520 KB）**，当前 **514,219 B**（`e2e-skill-fx.js` / `-b2.js` / `-b3.js` / `-b4.js` 四处断言 `520*1024` 同步），`SkillFX.versionTag = 'v3.5-remaster-bC'`。
-> - **验证**：`npm test` **317/317**、`test:e2e:skillfx` **13/13**（`--shots` 30/30）、`test:e2e:skillfx-b2` **14/14**（`--shots` 19/19）、`test:e2e:skillfx-b3` **30/30**、`test:e2e:skillfx-b4` **83/83**（已重写为批次 C 契约，`--shots` 同 83/83 并出图）、`test:e2e:skillfx-visibility` **34/34**（真实时钟无特效防回归）、`test:e2e:v341` **21/21**、`e2e-skill-fx-pilot` **16/16**（常规不覆盖预览）、`test:e2e:fast` **7/7**。说明与实拍索引见 `../文档/方案与评测/技能特效修改文档_v3.5.md`（§5.9），预览在 `../预览图/v3.5预览图/`（共 116 张：根层 48 + 分镜 52 + 样板原图 16）。2026-12-27 全量发版已完成：重建 exe（68,608 B）+ 两阶段冒烟 PASS、重打 PWA zip v3.5、桌面副本 172/172 SHA-256 一致、`release-check` **6/6**（`npm test` **317/317**、全量 `e2e.js` **346/346**、`e2e-v21` 49/49）、`npm run sim` 72,000 局、视觉矩阵 24/24、布局 48/48、116 张预览全量重拍（详见 `RELEASE.md`「v3.5 发布结果」）。
+> - **版本与预算**：版本号全链路保持 `3.5` / `cb-shell-v3.5`（PRECACHE 170）；`battle.js` 当前 **116,689 B**（预算 116,736 B 内，仅做无特效派发补丁，数值逻辑未改）；`fx.js` **39,729 B**（≤ 51,200 B）；`index.html` **131,300 B**（≤ 276,480 B）；`rules.js` **157,823 B**（≤ 159,744 B）；`render.js` **126,067 B**（≤ 184,320 B）；`v33-ui.js` 36,106 B；`theme-v33.css` 168,847 B；`fx-ember-missile.js` 25,619 B（标杆零改动）；`fx-skills.js` 预算 **532,480 B（520 KB）**，当前 **515,142 B**（`e2e-skill-fx.js` / `-b2.js` / `-b3.js` / `-b4.js` 四处断言 `520*1024` 同步），`SkillFX.versionTag = 'v3.5-remaster-bC'`。
+> - **验证**：`npm test` **317/317**、`test:e2e:skillfx` **13/13**（`--shots` 30/30）、`test:e2e:skillfx-b2` **14/14**（`--shots` 19/19）、`test:e2e:skillfx-b3` **30/30**（`--shots` 44/44）、`test:e2e:skillfx-b4` **83/83**（`--shots` 同 83/83）、`test:e2e:skillfx-visibility` **34/34**（真实时钟无特效防回归）、`test:e2e:v341` **21/21**、`e2e-skill-fx-pilot` **16/16**（常规不覆盖预览）、`test:e2e:fast` **7/7**。说明与实拍索引见 `../文档/方案与评测/技能特效修改文档_v3.5.md`（§5.9 / §5.10），预览在 `../预览图/v3.5预览图/`（共 116 张：根层 48 + 分镜 52 + 样板原图 16）。2026-12-27 全量发版已完成：重建 exe（68,608 B）+ 两阶段冒烟 PASS、重打 PWA zip v3.5、桌面副本 172/172 SHA-256 一致、`release-check` **6/6**（`npm test` **317/317**、全量 `e2e.js` **346/346**、`e2e-v21` 49/49）、`npm run sim` 72,000 局（指纹 `sha256:3a1450cc03d131e1`）、视觉矩阵 24/24、布局 48/48、116 张预览全量重拍、GitHub Actions 最新 run `51994028678`（`77002b7`）全绿（详见 `RELEASE.md`「v3.5 发布结果」）。
 >
 > ---
 > **以下为 v3.4.1 及更早记录**
@@ -54,14 +54,17 @@ start .\烬誓之旅\烬誓之旅.exe
 # 重建 exe（C# WinForms + WebView2，输出到 ..\烬誓之旅\；保留已有 save-data）
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\desktop\build.ps1
 
-# 白盒单测（14 套 273 条）
+# 白盒单测（20 个测试文件 317 条）
 cd game; npm test
 
 # 快速冒烟 + v3.0/v3.1 专项 + v3.2 审计
 npm run test:e2e:fast; npm run test:e2e:v30; npm run test:e2e:v31; npm run test:e2e:v31ui; npm run test:e2e:v31pace; npm run test:e2e:v31enemy; npm run test:e2e:v31en; npm run test:e2e:v31fix; npm run test:e2e:v31narrator
 npm run test:ui:v32
 
-# 全量无头浏览器 E2E（344 条）
+# v3.5 技能特效专项（均不带 --shots 时只跑契约、不写预览图）
+npm run test:e2e:skillfx; npm run test:e2e:skillfx-b2; npm run test:e2e:skillfx-b3; npm run test:e2e:skillfx-b4; npm run test:e2e:skillfx-visibility
+
+# 全量无头浏览器 E2E（346 条）
 npm run test:e2e
 
 # 预览：v3.2 界面精修 16 张 / 三主题 12 张
@@ -88,7 +91,7 @@ node tests/serve-game.js 8090
 |---|---|
 | 界面视觉 | 暗黑哥特·鎏金绘本风：设计令牌、四态按钮与焦点圈、半透明黑曜石面板与金属描边、WebP 卡图与稀有度边框、古卷石板地图、多敌两排舞台、三主题 / 三预设 / 字号 100·110·120% / 高对比 / 色盲双编码 / 9 键位重绑；全站字号 ≥12px；标题两层与设置四页签；图鉴两栏、统计全屏、试炼一屏 5 关 |
 | 核心战斗 | 3 能量、抽 5、护甲 / 力量 / 虚弱 / 易伤 / 荆棘 / 灼烧 / 吸血 / 蓄力 / 消耗；多敌 2–5 槽位与目标切换、守护 / 连携 / 召唤；破甲 / 破誓 / 猎卫 / 换位 / 范围加成、灼痕 / 引爆 / 余烬护盾 / 碎盾；意图数值与详情、阶段条、微教学；敌方 2× 快进 / 出牌合并 / 结算跳过 / 日志非模态 |
-| 角色 | 4 名：烬誓骑士 78 HP、灰烬法师 80 HP（灼烧流）、骸骨使徒 63 HP（吸血荆棘流）、灰烬行者 70 HP（24 张牌，开局 4 余烬护盾，首次击败第一幕首领解锁） |
+| 角色 | 4 名：烬誓骑士 88 HP（开局护甲 +1 / 胜利回复 +1）、灰烬法师 84 HP（开场灼烧 2、灼烧 +1）、骸骨使徒 63 HP（吸血荆棘流）、灰烬行者 70 HP（24 张牌，开局 4 余烬护盾，首次击败第一幕首领解锁） |
 | 卡牌 | 53 张（旧 37 + v3.0 16；旧卡 2 张微调其余冻结），统一 768×768 WebP 纯插画；每局首战固定策展三选一 `poying / tieyi / yuhuo`；可升级、可删牌 |
 | 敌人 | **19 名**（旧 12 + v3.0 6 + v3.1 `veil_bound`「被借口的永夜女皇·薇尔」124 HP 精英）；旧 12 含灰潮溺者 / 誓翼哨兵 / 焚名书吏 / 逆潮祭司 / 誓影 / 无昼之王三阶段；#18 池敌 trait 与墓誓祭司 / 血月女祭司变体；第一幕现行幽铠守卫 80 / 狂乱骨犬 60 / 莫尔葛 168，薇尔移第二幕 |
 | 三幕流程 | 第一幕·余烬回廊 → 幕间休整 20% → 第二幕·永夜王庭 → 幕间「归潮」→ 第三幕·烬海彼岸；每幕 7 层 17 节点 DAG；打穿无昼之王并完成终局抉择通关；4 支线 + 4 结局（隐藏「彼岸无王」需 `sideDone>=4` 且序章记住约定） |
@@ -98,7 +101,7 @@ node tests/serve-game.js 8090
 | 长线记录 | 38 成就 4 分组（11/9/7/11，隐藏 3）；图鉴 8 页签（卡 53 / 遗物 16 / 药水 7 / 敌 19 / 关键词 5 / 角色 4 / 收藏 18 条 / 剧情与结局 19 条）；收藏 18 项（6 牌背 / 6 徽章 / 3 称号 / 3 头像框）；试炼 5 关 + 2 占位；历史 20 局、统计筛选与热力；分享码 `CB1.<seed36>.<k-p-b><asc>` |
 | 剧情与引导 | 第一幕 S0–S8、第二幕 6 节拍、第三幕重排 + 视角层；幕间 / 登陆 / 钟楼 / 营火旁白；文本速度 normal / fast / instant 与已读快进；2 步引导 + 6 条微教学；图鉴剧情 19 条（含余烬残页短篇） |
 | 存档 | 槽 1 `cb.save.v1` / 槽 2 `cb.save.slot2.v1` / 槽 3 `cb.save.slot3.v1` / 可购槽 4 `cb.save.slot4.v1`；`cb.save.active.v1`、`cb.save.backup.v1`；其余键 `cb.records.v1`、`cb.settings.v1`、`cb.daily.v1`、`cb.tutorial.v1`、`cb.ach.v1`、`cb.history.v1`、`cb.profile.v1`、`cb.trials.v1`、`cb.story.v1`、`cb.story.act3.v1`、`cb.story.v31.v1`、`cb.ember.v1`、`cb.tips.v1`；支持 JSON 导入导出 |
-| 音画与 PWA | WebAudio 实时合成 29 个音效方法、分层 BGM 与二 / 三阶段变体、5 场景音景；`manifest.webmanifest` + `sw.js`（`cb-shell-v3.3.1-b1`，PRECACHE **157**，包含 `tokens.css / components.css / theme-v33.css / v33-ui.js / 字体子集 / bg_hall_v33.jpg`，已移除 `api.js`）；粗指针 44px 与键盘 / 读屏；37 张 AI 重绘美术 |
+| 音画与 PWA | WebAudio 实时合成 29 个音效方法、分层 BGM 与二 / 三阶段变体、5 场景音景；`manifest.webmanifest` + `sw.js`（`cb-shell-v3.5`，PRECACHE **170**，包含 `tokens.css / components.css / theme-v33.css / battle-skill-fx.css / v33-ui.js / fx-ember-missile.js / fx-skills.js / 字体子集 / bg_hall_v33.jpg`，已移除 `api.js`）；粗指针 44px 与键盘 / 读屏；37 张 AI 重绘美术；v3.5 技能特效 53/53 专属覆盖 |
 | 纯单机（不加入联网功能） | **不加入**云端战绩、战绩自动上传、在线排行榜、云存档上传 / 下载、云端每日挑战、账号或埋点；`src/api.js` 与 `server/` 后端骨架已删除，无任何 `fetch` / 联网接口；全部记录、存档与每日挑战只保存在本机；在线 PWA 仅用于本地部署后的首次加载与更新 |
 | 启动参数 | `?daily=1` 直接每日挑战；`?seed=1` 打开自定义种子弹层（`?skipNotice=1` 跳过公告，测试用） |
 
@@ -106,51 +109,54 @@ node tests/serve-game.js 8090
 
 ```text
 game/
-├─ index.html             界面壳 + 主脚本装配（124,616 B ≤276,480 红线 270 KB，v3.3.1 预算 +50%）
-├─ manifest.webmanifest + sw.js   PWA 清单与离线 Service Worker（cb-shell-v3.3.1-b1，PRECACHE 157）
-├─ src/core/rules.js      规则与数值唯一来源（153,369 B ≤153,600 B）
-├─ src/core/v30-data.js   v3.0 数据表；VERSION='3.3.1'
+├─ index.html             界面壳 + 主脚本装配（131,300 B ≤276,480 红线 270 KB）
+├─ manifest.webmanifest + sw.js   PWA 清单与离线 Service Worker（cb-shell-v3.5，PRECACHE 170）
+├─ src/core/rules.js      规则与数值唯一来源（157,823 B ≤159,744 B）
+├─ src/core/v30-data.js   v3.0 数据表；VERSION='3.5'
 ├─ src/core/ember.js      v3.1 余烬残忆 / 祝福 / 额外槽位与牌背（window.EmberRules）
 ├─ src/core/save.js       存档与设置持久化（4 槽上限 / 默认 3 槽 / 主用 / 备份 / 导入导出）
 ├─ src/flow/meta.js       标题 / 设置 / 图鉴 / 成就 / 历史 / 统计 / 槽位 / 种子 / 收藏试炼 / 引导 / 余烬 / 语言重绘（纯单机）
-├─ src/flow/battle.js     战斗 / 结算 / 奖励 / 牌堆 / 退出 / 多敌 / 每日 / 余烬 / 精英保底 / 剧情钩子
+├─ src/flow/battle.js     战斗 / 结算 / 奖励 / 牌堆 / 退出 / 多敌 / 每日 / 余烬 / 精英保底 / 剧情钩子（116,689 B ≤116,736 B）
 ├─ src/audio/audio.js     音效、BGM 分层与阶段变体、5 场景音景
-├─ src/ui/                render / fx / i18n / input / v24～v27 / v30 / v30-story / v31-story / v32-ui / v33-ui / tokens.css / components.css / theme*.css（含 theme-v33.css）
-├─ assets/                背景、4 角色立绘、19 敌立绘（含三阶段）、53 张 768×768 WebP 卡图、icon-192/512.png
+├─ src/ui/                render / fx / fx-ember-missile / fx-skills（v3.5 特效）/ i18n / input / v24～v27 / v30 / v30-story / v31-story / v32-ui / v33-ui / tokens.css / components.css / theme*.css（含 theme-v33.css）/ battle-altar.css / battle-hud.css / battle-cards.css / battle-skill-fx.css
+├─ assets/                背景、4 角色立绘、19 敌立绘（含三阶段）、53 张 768×768 WebP 卡图、icon-192/512.png、特效图集
 ├─ assets/story/          幕间 3 张 + 第三幕 / 支线 / 结局 12 张插画
-├─ tests/                 白盒 288（17 套，含 qa-regression 10 / v331-fixes 5）+ e2e.js(345) + e2e-fast(7) + e2e-v331(16) + comprehensive(79) + v2(20) / v21(49) / a11y(16) / pwa(10) / touch(6)
-│                         + v22(32) / v23(40) / v24(37) / v25(32) / v26(43) / v27(44) / v30(102) / v31(68) / v31-ui(110) / ui-v32-audit(237)
-│                         + v31-pace(36) / v31-enemy(20) / v31-en(39) / v31-fixes(15) / v31-narrator(15) + serve-game / visual-v21 / preview-* / sim.js / BALANCE.md
+├─ tests/                 白盒 20 个 *.test.js 共 317 条（含 qa-regression 10 / v331-fixes 5 / v34-fixes 10 / v341-fixes 12 / v35-avatar-crop 3）
+│                         + e2e.js(346) + e2e-fast(7) + e2e-v341(21) + comprehensive(79) + v2(20) / v21(49) / a11y(17) / pwa(10) / touch(6)
+│                         + v22(32) / v23(40) / v24(37) / v25(32) / v26(43) / v27(44) / v30(105) / v31(68) / v31-ui(110) / ui-v32-audit(237)
+│                         + v31-pace(36) / v31-enemy(20) / v31-en(39) / v31-fixes(15) / v31-narrator(15)
+│                         + v3.5 特效专项：skillfx(13/30 shots) / skillfx-b2(14/19) / skillfx-b3(30/44) / skillfx-b4(83/83) / skillfx-visibility(34) / pilot(16/20)
+│                         + serve-game / visual-v21 / preview-* / sim.js / BALANCE.md
 ├─ tools/                 build-font-subset.mjs + font_subset.py（标题衬线子集构建）
-├─ scripts/release-check.ps1 · font-floor.js · gen-v30-assets.py
-├─ .github/workflows/ci.yml
-├─ BALANCE.md             72,000 局默认三策略基线（指纹 sha256:a5f2109e96933043；规则未改沿用）
-└─ RELEASE.md             发布与收尾清单（v3.3.1 BUG 修复 + v3.3.0 视觉升级 + v3.2.1 历史发布）
+├─ scripts/               release-check.ps1 · font-floor.js · gen-v30-assets.py · make-storyboard.py
+├─ BALANCE.md             72,000 局默认三策略基线（2026-12-27 重跑，指纹 sha256:3a1450cc03d131e1，顶部有 v3.5 现行说明）
+└─ RELEASE.md             发布与收尾清单（v3.5 全量发版结果置顶，以下为历史记录）
 ```
 
-加载顺序：`tokens.css → theme.css → theme-v21.css → … → theme-v27.css → theme-v30.css → components.css → theme-v33.css → v30-data.js → rules.js → ember.js → save.js → audio.js → render.js → fx.js → i18n.js → input.js → flow/meta.js → flow/battle.js → ui/v24.js → v25.js → v26.js → v27.js → v30-story.js → v31-story.js → v30.js → v32-ui.js → v33-ui.js → 内联主脚本`（全部经典引用；`file://` 直开时字体子集加载需浏览器允许本地文件访问，HTTP/PWA 不受影响）。
+加载顺序：`tokens.css → theme.css → theme-v21.css → … → theme-v30.css → components.css → theme-v33.css → battle-altar.css → battle-hud.css → battle-cards.css → battle-skill-fx.css → v30-data.js → rules.js → ember.js → save.js → audio.js → render.js → fx.js → fx-ember-missile.js → fx-skills.js → i18n.js → input.js → flow/meta.js → flow/battle.js → ui/v24.js → v25.js → v26.js → v27.js → v30-story.js → v31-story.js → v30.js → v32-ui.js → v33-ui.js → 内联主脚本`（全部经典引用；`file://` 直开时字体子集加载需浏览器允许本地文件访问，HTTP/PWA 不受影响）。
 
 ## 文档
 
-- 游戏总览与设定：`../文档/现行文档/01_游戏视频分析报告_卡牌战斗界面.md`（v5.10，§0.5 为 v3.2.0 收口 + v3.2.1 QA 补丁）
-- 开发规范与交接：`../文档/现行文档/02_Agent开发提示词_卡牌战斗界面.md`（v12.6，§0.4.1 为 v3.2.1 现行规范）
-- 测试报告 · 验收：`../文档/现行文档/03_全面测试报告_卡牌战斗.md`（v6.13，§12 为 v3.2.0 发布收口，§13 为 v3.2.1 QA 缺陷修复与 §13.6 版本末期收口）与 `../文档/现行文档/04_验收清单_卡牌战斗.md`（§3.8 为 v3.2.0 发布收口，§0.1 / §0.2 为 v3.2.1 补丁与收口验收）
+- 游戏总览与设定：`../文档/现行文档/01_游戏视频分析报告_卡牌战斗界面.md`（v5.15，§0.7 为 v3.5 现行事实增量，§0.6 为 v3.3–v3.4.1 规则与界面增量）
+- 开发规范与交接：`../文档/现行文档/02_Agent开发提示词_卡牌战斗界面.md`（v12.12，§0.6 为 v3.5 现行交接）
+- 测试报告 · 验收：`../文档/现行文档/03_全面测试报告_卡牌战斗.md`（v6.20，§15.7 为 v3.5 全量发版现行最新）与 `../文档/现行文档/04_验收清单_卡牌战斗.md`（§0.5 为 v3.5 全量发版验收，§0.4 为 v3.5 技能特效与文档验收，§0.2 / §3.8 为历史收口）
 - 现行 UI 规范与候选池：`../文档/现行文档/05_UI设计规范与样式基线_卡牌战斗.md`、`../文档/现行文档/06_后续版本候选池_卡牌战斗.md`（候选未承诺）
-- 方案与评测：`../文档/方案与评测/界面优化和修改方式.md`（现行界面唯一规范：v3.4.1 战斗界面 + 设置弹窗四标签规范、概念图 Prompt 与 SOP、版本演进简表）与 `../文档/方案与评测/概念图/`（8 张 2048×1152 概念图）
-- 历史归档：`../文档/历史归档/` 顶层共 7 个 `.md`——`01_历史归档_版本总册与索引.md`（总册索引，只用于追溯；§7 为篇目索引）与 `02_历史归档_v3.0版本更新方案.md`、`03_历史归档_UI优化方案_诊断与设计.md`、`04_历史归档_UI优化方案_验收与落地.md`、`05_历史归档_试玩评测_诊断与评分.md`、`06_历史归档_试玩评测_规划与建议.md`、`07_历史归档_v3.2.0_QA测试报告.md`（原 6 篇独立原文；`01_附录/` 子目录已移除）
+- 方案与评测（现行 5 份）：`../文档/方案与评测/界面优化和修改方式.md`（现行界面唯一规范）、`../文档/方案与评测/技能特效修改文档_v3.5.md`（v3.5 特效总纲，样板/A/B/C 全部拍板）、`../文档/方案与评测/技能特效制作踩坑与BUG复盘_v3.5.md`、`../文档/方案与评测/人工测试与缺陷闭环.md`（人工测试与 BUG-01～31 唯一主文档），另有 `概念图/`（8 张 2048×1152 概念图）与 `人工测试截图/` 素材子目录
+- 历史归档：`../文档/历史归档/` 顶层共 13 个 `.md`——`01_历史归档_版本总册与索引.md`（总册索引，只用于追溯；§7 为篇目索引）与 `02`–`07`（v3.0 方案、UI 优化方案、试玩评测、v3.2.0 QA 报告）、`08`（旧贴纸版特效过程）、`09`–`11`（界面/战斗/余烬飞弹合并前原文）、`12`–`13`（人工测试用例/BUG 合并前原文）
 - 仓库根说明：`../README.md` · 许可：`../LICENSE`（MIT）与 `../LICENSE-ASSETS.md`（美术 / 截图 CC BY-NC-SA 4.0）
 - 发布清单：`RELEASE.md` · 数值平衡：`BALANCE.md` · 单机去联网清理：不加入联网功能（`src/api.js` 与 `server/` 已移除）
+- CI：仓库根 `../.github/workflows/ci.yml`（本地 `game/.github/` 为未入库旧副本，不生效）
 
 ## 许可与开源说明
 
 - 本项目开源到 GitHub，**不盈利、不上架任何游戏平台、不加联网追踪**；纯单机设计，不加入云端战绩、排行榜、云存档或联网接口，仅保留本地部署的 PWA 首次加载 / 更新。
-- 代码采用 **MIT**；`assets/` 美术与 `../预览图/v3.4预览图/` 现行截图、`../发布物/历史预览图_v3.2-v3.3.zip` 内历史截图采用 **CC BY-NC-SA 4.0**（非商业、署名、相同方式共享）。v3.0 新增 37 张由 Seedream 5.0 Flash 生成并人工整理；更早素材来源未逐项记录，非商业学习使用，如有异议可通过 Issue 联系替换；音频为 WebAudio 实时合成，无第三方音频文件。
+- 代码采用 **MIT**；`assets/` 美术与 `../预览图/` 现行截图、`../发布物/历史预览图_*.zip` 内历史截图采用 **CC BY-NC-SA 4.0**（非商业、署名、相同方式共享）。v3.0 新增 37 张由 Seedream 5.0 Flash 生成并人工整理；更早素材来源未逐项记录，非商业学习使用，如有异议可通过 Issue 联系替换；音频为 WebAudio 实时合成，无第三方音频文件。
 
 ## 版本范围与已知边界
 
-- v3.2.0 已包含三幕终章主体、v3.1 续修、单机去联网清理与 v3.2 界面精修；不包含第四幕、进阶 6–10（`ASCENSION_MAX=5`）或任何后续版本规划。
-- Windows 单机版：`../烬誓之旅/烬誓之旅.exe` 基于 C# WinForms + WebView2 原生窗口壳，源码 `../desktop/`；数据写入 `烬誓之旅/save-data`，首次运行需已装 Microsoft Edge WebView2 Runtime；F11 全屏；以 `file://` 加载打包前端副本，不注册 Service Worker、不连接网络。
-- **不做（用户确认）**：需要真实设备 / 第二台设备（Android Chrome + iOS Safari 全流程录屏、真实手机安全区 / 地址栏收放、低端真机与核显帧率）与需要真人 / 外部资源（5–10 人可用性小测、真实试玩问卷、英语母语审校）**不做，不加入此功能**。Windows Narrator 全量走查已完成；GitHub Actions 远端 CI 可用；Tomcat + MySQL 联调随联网功能**不加入**。
+- **v3.5 现行范围**：主体为 v3.2.0 三幕终章（含 v3.1 续修、单机去联网清理与 v3.2 界面精修），叠加 v3.3.0 视觉升级、v3.4.x 界面/平衡修复与 BUG-20～31 修复，以及 v3.5 技能特效 53/53 全覆盖（4 样板 + 批次 A/B/C + 余烬飞弹标杆）；不包含第四幕、进阶 6–10（`ASCENSION_MAX=5`）或任何后续版本规划。
+- Windows 单机版：`../烬誓之旅/烬誓之旅.exe` 基于 C# WinForms + WebView2 原生窗口壳，源码 `../desktop/`；2026-12-27 按 v3.5 源码重建为 68,608 B 并两阶段冒烟 PASS；数据写入 `烬誓之旅/save-data`，首次运行需已装 Microsoft Edge WebView2 Runtime；F11 全屏；以 `file://` 加载打包前端副本，不注册 Service Worker、不连接网络。
+- **不做（用户确认）**：需要真实设备 / 第二台设备（Android Chrome + iOS Safari 全流程录屏、真实手机安全区 / 地址栏收放、低端真机与核显帧率）与需要真人 / 外部资源（5–10 人可用性小测、真实试玩问卷、英语母语审校）**不做，不加入此功能**。Windows Narrator 全量走查已完成；GitHub Actions 远端 CI 可用（已接入 v3.5 技能特效 5 条专项，最新 run `51994028678` 全绿）；Tomcat + MySQL 联调随联网功能**不加入**。
 - 已知非阻断：debug `addGold` 在全新地图 `S=null` 的既有 `renderRunHud` 空引用（正常游玩不触发）；Narrator 走查已知限制（战斗内 Tab 沿用目标 / 预设切换、无键盘确认出牌、部分按钮缺上下文名等，详见 03 §0.10）；繁中词条包为可选规格未启用；试炼 2 个占位不可进入；游戏内缩放 0.85 / 1 / 1.15；历史散落 z-index 未全部迁令牌。
 - 英文双轨：v3.0+ 数据带 `*En` 字段直出完整英文句 key；旧界面由 `src/ui/i18n.js` 兜底；新增界面文本必须同步补英文并跑 `npm run test:e2e:v31en` 与 `npm run test:preview:v31en`。
 - 清空进度：浏览器控制台执行 `localStorage.clear()` 后刷新（桌面版可删除 `烬誓之旅/save-data` 后重启，删除前请确认）。
