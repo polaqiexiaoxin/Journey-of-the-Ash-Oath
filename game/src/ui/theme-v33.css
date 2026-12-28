@@ -124,7 +124,7 @@ body.v24-battle:not(.portrait) #game #enemyPanel .avatar img[src*="hound.png"]{
 }
 /* v3.5 BUG-31：玩家头像是按角色立绘取景——骑士/法师/使徒是全身立绘，旧裁剪只露剑尖与上半身，这里按角色聚焦头部（灰烬行者沿用旧取景） */
 body.v24-battle:not(.portrait) #game #playerPanel .avatar img[src*="knight.png"]{
-  width:232% !important; transform:translate(-50%, -36.7%) !important;
+  width:232% !important; transform:translate(-50%, -17%) !important;
 }
 body.v24-battle:not(.portrait) #game #playerPanel .avatar img[src*="pyromancer.png"]{
   width:250% !important; transform:translate(-50%, -22%) !important;
@@ -139,7 +139,7 @@ body.portrait #game #playerPanel .avatar img{
   max-width:none !important; max-height:none !important; object-fit:initial !important; object-position:initial !important;
   display:block !important; transform:translate(-50%, -15.5%) !important;
 }
-body.portrait #game #playerPanel .avatar img[src*="knight.png"]{ transform:translate(-50%, -36.7%) !important; }
+body.portrait #game #playerPanel .avatar img[src*="knight.png"]{ transform:translate(-50%, -17%) !important; }
 body.portrait #game #playerPanel .avatar img[src*="pyromancer.png"]{ width:250% !important; transform:translate(-50%, -22%) !important; }
 body.portrait #game #playerPanel .avatar img[src*="bonewalker.png"]{ width:250% !important; transform:translate(-50%, -19%) !important; }
 
@@ -2480,3 +2480,32 @@ body.lang-en .history-item .hist-ending{white-space:nowrap;flex:none}
   body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-title b{font-size:13px !important}
   body.lang-en #trialHallBody .v25-trial-grid-main .v25-trial-diff{font-size:9.5px !important}
 }
+
+/* ==========================================================================
+   人工测试 BUG-32 / BUG-33（v3.5 修复）
+   ========================================================================== */
+/* BUG-32：字号 120% 时画面页内容在 1600×900 / 1366×768 内微调纵向间距，避免出现滚动条与裁切 */
+body[data-font-scale="120"] #settings .settings-box .set-rows{
+  padding-top:.7vh;
+  padding-bottom:.45vh;
+}
+body[data-font-scale="120"] #settings .v31-set-pane{gap:.6vh}
+body[data-font-scale="120"] #settings .v31-set-pane .v26-row,
+body[data-font-scale="120"] #settings .v31-set-pane .set-row{
+  padding-top:.58vh;
+  padding-bottom:.58vh;
+}
+
+/* BUG-33：界面缩放 1.15 时抵消 body zoom 对固定 100vh/100vw 的放大，标题页底部按钮保持完整可点 */
+body[data-scale="1.15"] #titleScreen.title-screen{
+  width:calc(100vw / 1.15);
+  height:calc(100vh / 1.15);
+}
+body[data-scale="1.15"] #titleScreen .title-shell{
+  height:100%;
+  max-height:100%;
+  padding-top:.7vh;
+  padding-bottom:.5vh;
+}
+body[data-scale="1.15"] #titleScreen .title-start-wrap{padding-top:.2vh}
+body[data-scale="1.15"] #titleScreen .title-aux{padding-top:.4vh}

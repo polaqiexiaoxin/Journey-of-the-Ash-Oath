@@ -1560,6 +1560,7 @@
           `<span class="title-unlock-tip">每赢 1 局解锁下一级进阶</span>` + dailyLine;
       }
       if (charBox) {
+        const glyphIcons = { knight: 'i-swords', pyromancer: 'i-flame', bonewalker: 'i-skull', ash_wanderer: 'i-shield' };
         const tagDefs = {
           knight: [['i-heart', '生命 ' + (CH.knight ? CH.knight.maxHp : 88), 'hp'], ['i-swords', '均衡', 'style'], ['i-shield', '开局护甲 +1', 'misc'], ['i-heart', '胜利回复 +1', 'misc']],
           pyromancer: [['i-heart', '生命 ' + (CH.pyromancer ? CH.pyromancer.maxHp : 84), 'hp'], ['i-flame', '灼烧流', 'style'], ['i-bolt', '灼烧 +1', 'misc'], ['i-flame', '开场灼烧 2', 'misc']],
@@ -1574,17 +1575,22 @@
           b.type = 'button';
           b.className = 'char-opt char-' + id + (id === (dailyMode ? dailyCharId : chId) ? ' on' : '') + (dailyMode && id !== dailyCharId ? ' locked' : '') + (v30Locked ? ' locked char-locked' : '');
           b.dataset.char = id;
+          b.setAttribute('aria-pressed', String(id === (dailyMode ? dailyCharId : chId)));
           b.disabled = !!dailyMode && id !== dailyCharId;
           b.title = v30Locked ? '击败第一幕首领后解锁' : c.desc;
           const nameParts = String(c.name || c.short).split('·');
           const epithet = nameParts.length > 1 ? nameParts.slice(1).join('·') : '';
+          const titlePortrait = id === 'knight' ? 'assets/knight_title.webp' : c.portrait;
           const tags = v30Locked
             ? '<span class="ctag ctag-misc"><svg class="ico-svg ctag-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg>击败第一幕首领解锁</span>'
             : (tagDefs[id] || tagDefs.knight).map(([ico, text, kind]) =>
               `<span class="ctag ctag-${kind}"><svg class="ico-svg ctag-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#${ico}"/></svg>${text}</span>`).join('');
+          const glyph = v30Locked
+            ? '<span class="asc-padlock" aria-hidden="true"></span>'
+            : `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#${glyphIcons[id] || 'i-flame'}"/></svg>`;
           b.innerHTML =
-            `<span class="char-art" aria-hidden="true"><img src="${c.portrait || ''}" alt="" loading="lazy"><span class="char-art-fade"></span>` +
-              `<span class="char-glyph">${v30Locked ? '🔒' : c.glyph}</span><span class="char-mark"><svg class="ico-svg" viewBox="0 0 24 24"><use href="#i-check"/></svg>已选中</span></span>` +
+            `<span class="char-art" aria-hidden="true"><img src="${titlePortrait || ''}" alt="" loading="lazy"><span class="char-art-fade"></span>` +
+              `<span class="char-glyph"><span class="char-glyph-inner">${glyph}</span></span><span class="char-mark"><svg class="ico-svg" viewBox="0 0 24 24"><use href="#i-check"/></svg>已选中</span></span>` +
             `<span class="char-copy"><b class="char-name">${c.short}</b>` +
               (epithet ? `<span class="char-epithet">${epithet}</span>` : '') +
               `<span class="char-tags">${tags}</span></span>`;
@@ -1650,12 +1656,14 @@
         b.type = 'button';
         b.className = 'asc-opt' + (on ? ' on' : '') + (locked ? ' locked' : '') + (a === 0 ? ' asc-base' : '');
         b.dataset.asc = String(a);
+        b.setAttribute('aria-pressed', String(on));
         b.disabled = locked || !!dailyMode;
         const title = a === 0 ? '标准' : `进阶 ${a}`;
         const chips = ascChips(a);
         const badge = locked ? '<span class="asc-badge">未解锁</span>' : (on ? '<span class="asc-badge asc-badge-on">已选中</span>' : '<span class="asc-badge asc-badge-avail">可挑战</span>');
         const lock = locked ? `<em><svg class="ico-svg asc-lock-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chain"/></svg><span class="asc-lock-txt">需 ${a} 胜解锁</span><span class="asc-lock-sub">（当前 ${wins} 胜）</span></em>` : '';
-        b.innerHTML = `<span class="asc-head"><b>${title}</b>${badge}</span>${chips}${lock}`;
+        const kindIcon = a === 0 ? 'i-flame' : 'i-skull';
+        b.innerHTML = `<span class="asc-head"><svg class="ico-svg asc-kind-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#${kindIcon}"/></svg>${locked ? '<span class="asc-padlock" aria-hidden="true"></span>' : ''}<b>${title}</b>${badge}</span>${chips}${lock}`;
         opts.appendChild(b);
       }
     },

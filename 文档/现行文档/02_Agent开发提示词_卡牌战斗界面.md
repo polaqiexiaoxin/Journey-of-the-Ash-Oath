@@ -1,7 +1,7 @@
 # 02 开发规范与 Agent 交接单 · 烬誓之旅 v3.5
 
-> 文档版本：v12.12（2026-12-27 同步 **v3.5 现行交接**：`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170 / `index.html` 131,300 B / `fx-skills.js` 515,142 B ≤ 532,480 B（520 KB）/ `versionTag='v3.5-remaster-bC'`；v3.5 技能特效重制 4 样板 + 批次 A 22 张 + 批次 B 14 张已拍板、**批次 C 12 张已拍板通过（2026-12-27）**、**53/53 张全覆盖**、「放出去没特效」根因已修并有 `visibility` 防回归；2026-12-27 已完成 v3.5 全量发版与桌面副本同步（exe 68,608 B、PWA v3.5 zip、桌面副本 172/172）；现行交接与命令见 **§0.6（最高优先）** 与 §9.2 后补命令块，§0.5 及更早为历史时点快照）。
-> **适用游戏版本：v3.5（`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 170）；2026-12-27 已完成 v3.5 全量发版：exe 已按 v3.5 重建（68,608 B，两阶段冒烟 PASS），`发布物/烬誓之旅_PWA网页版_v3.5.zip` 已重打（39,741,968 B / 256 entries），`烬誓之旅/game` 已同步 `cb-shell-v3.5`（172/172 SHA-256 一致）。** 现行口径优先级：**§0.6（v3.5 交接，最高优先）→ §0.5（v3.3–v3.4.1 界面与规则交接）→ §0.4.1（v3.2.1 补丁）→ §0.4（v3.2.0 收口）→ §0.3 → §0.2 → §0.1**；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（§0）与 `../方案与评测/界面优化和修改方式.md`，技能特效总纲见 `../方案与评测/技能特效修改文档_v3.5.md`。
+> 文档版本：v12.13（2026-12-28 同步 **开始界面 v3.5 第三档现行增量**：`title-altar.css/js` + `knight_title.webp`、PRECACHE **173**、`index.html` 131,868 B / `render.js` 126,916 B、`e2e-title-altar` 41/41；并保留 v12.12 的 v3.5 技能特效与全量发版口径：`package.json` 3.5 / `cb-shell-v3.5` / `fx-skills.js` 515,142 B ≤ 532,480 B（520 KB）/ `versionTag='v3.5-remaster-bC'`，53/53 张全覆盖，2026-12-27 已完成 v3.5 全量发版与桌面副本同步（exe 68,608 B、PWA v3.5 zip、桌面副本 172/172）；现行交接与命令见 **§0.6（最高优先）** 与 §9.2 后补命令块，§0.5 及更早为历史时点快照）。
+> **适用游戏版本：v3.5（`package.json` 3.5 / `cb-shell-v3.5` / PRECACHE 173，2026-12-27 全量发版快照 170，随后开始界面新增 3 项）；2026-12-27 已完成 v3.5 全量发版：exe 已按 v3.5 重建（68,608 B，两阶段冒烟 PASS），`发布物/烬誓之旅_PWA网页版_v3.5.zip` 已重打（39,741,968 B / 256 entries），`烬誓之旅/game` 已同步 `cb-shell-v3.5`（172/172 SHA-256 一致）；开始界面第三档为 2026-12-28 迭代期增量，尚未重新打包 / 重建 exe。** 现行口径优先级：**§0.6（v3.5 交接，最高优先）→ §0.5（v3.3–v3.4.1 界面与规则交接）→ §0.4.1（v3.2.1 补丁）→ §0.4（v3.2.0 收口）→ §0.3 → §0.2 → §0.1**；现行 UI 规范见 `05_UI设计规范与样式基线_卡牌战斗.md`（§0）与 `../方案与评测/界面优化和修改方式.md`，技能特效总纲见 `../方案与评测/技能特效修改文档_v3.5.md`。
 > 上游事实与现行资料：`01_游戏视频分析报告_卡牌战斗界面.md`（v5.15，§0.7 为 v3.5 现行事实）· `03_全面测试报告_卡牌战斗.md`（v6.19，§15.7 为 v3.5 全量发版结果）· `04_验收清单_卡牌战斗.md`（§0.5 为现行最新）· `../方案与评测/人工测试与缺陷闭环.md`（v3.5 人工测试清单 + BUG-01～31 台账与完整病历，已合并原两份）· 数值：`game/BALANCE.md`（72,000 局已于 2026-12-27 重跑，指纹 `sha256:3a1450cc03d131e1`）· 运行 / 发版：`game/README.md` / `game/RELEASE.md`。
 
 ## 0.6 v3.5 技能特效与文档收口交接（2026-12-26，最高优先；覆盖 §0.5 的版本/体量/命令口径，§0.5 规则与界面事实继续有效）
@@ -10,13 +10,14 @@
 
 | 项目 | 当前值 / 实测字节 | 预算 / 约束 | 说明 |
 |---|---|---|---|
-| 版本与缓存 | `package.json` **3.5**、`sw.js` **`cb-shell-v3.5`**（PRECACHE **170**） | `V30.VERSION` / `V30_DATA.VERSION` / `V33UI.VERSION` = `'3.5'`，`V32.version='3.5-ui'` | `V30.NOTICE_VERSION='3.2.0'` 公告判重不变；版本号固定 3.5 不升小版本 |
-| `index.html` | **131,300** | ≤ 276,480 | CSS L809–812 顺序：`battle-altar.css` → `battle-hud.css` → `battle-cards.css` → `battle-skill-fx.css`；JS 先 `fx-ember-missile.js` 后 `fx-skills.js` |
+| 版本与缓存 | `package.json` **3.5**、`sw.js` **`cb-shell-v3.5`**（PRECACHE **173**：2026-12-27 全量发版时 170，随后开始界面新增 `title-altar.css` / `title-altar.js` / `assets/knight_title.webp` 3 项） | `V30.VERSION` / `V30_DATA.VERSION` / `V33UI.VERSION` = `'3.5'`，`V32.version='3.5-ui'` | `V30.NOTICE_VERSION='3.2.0'` 公告判重不变；版本号固定 3.5 不升小版本 |
+| `index.html` | **131,868** | ≤ 276,480 | CSS L809–813 顺序：`battle-altar.css` → `battle-hud.css` → `battle-cards.css` → `battle-skill-fx.css` → `title-altar.css`；JS 先 `fx-ember-missile.js` 后 `fx-skills.js`，`title-altar.js` 在 `v33-ui.js` 之后 |
 | `src/flow/battle.js` | **116,689** | ≤ **116,736**（114 KB 专属紧预算，`v30-rules.test.js` 硬断言；另有通用单脚本 ≤230,400 B 红线） | 余量仅 47 B，**改它必须等量替换且绝不往 battle.js 塞特效实现代码** |
 | `src/ui/fx.js` | **39,729** | ≤ **51,200**（50 KB） | `fireballSegmentAllowed()` 已去掉 `isCardBurstOverBudget` 拦截，仅保留 `!isResolveSkipped`（超预算不吞余烬飞弹、主动点跳过仍收束） |
 | `src/core/rules.js` | **157,823** | ≤ 159,744（156 KB） | 规则与数值自 v3.4.0 定版后未因 v3.5 改动 |
-| `src/ui/render.js` | **126,067** | ≤ 184,320（180 KB） | 战斗渲染主体 |
-| 战斗样式 | `theme-v33.css` 168,847 · `battle-altar.css` 15,253 · `battle-hud.css` 17,960 · `battle-cards.css` 11,464 · `battle-skill-fx.css` 1,177 | 改动前先看测试断言 | 设置弹窗四标签样式在 `theme-v33.css` |
+| `src/ui/render.js` | **126,916** | ≤ 184,320（180 KB） | 战斗渲染主体；开始界面第三档输出职业图标 / 骑士标题立绘 / `aria-pressed` / 难度图标与锁形 |
+| 战斗样式 | `theme-v33.css` 170,056 · `battle-altar.css` 15,253 · `battle-hud.css` 17,960 · `battle-cards.css` 11,464 · `battle-skill-fx.css` 1,177 | 改动前先看测试断言 | 设置弹窗四标签样式在 `theme-v33.css` |
+| 开始界面样式 / 脚本 | `title-altar.css` **29,352** · `title-altar.js` **4,125** · `assets/knight_title.webp` 171,266 | 开始界面现行基线见 `05_UI设计规范与样式基线_卡牌战斗.md` §0.7 | 2048×1152 基准；48 粒 Canvas 余烬；只改表现层，不改规则 / 数值 / 存档 / 原 DOM 契约 |
 | `v33-ui.js` | **36,106** | 改动前跑定向测试 | 纯 UI 辅助（HUD、尖拱卡框 SVG、VS 标题等） |
 | `src/ui/fx-ember-missile.js` | **25,619** | **标杆本体零改动** | 余烬飞弹（`yujin`）专用；25 帧爆炸图集与岩芯弹体图集已被多族复用 |
 | `src/ui/fx-skills.js` | **515,142** | ≤ **532,480 B（520 KB）**（批次 C 上调至 520 KB，四处专项测试断言 `520*1024` 同步；余约 16.9 KB） | **其余 52 张牌已全部专属接管**（4 样板 + 批次 A 22 + 批次 B 14 + 批次 C 12，`versionTag='v3.5-remaster-bC'`）；内部调用 `emberMissileMantlePaths()` 与 `url(#emberMissileHeat/Glint)`，必须在 `fx-ember-missile.js` 之后加载 |
@@ -37,6 +38,7 @@ npm test                            # 317/317 白盒全量（快，必跑）
 npm run test:e2e:fast                # 7/7 快速冒烟
 node tests/e2e-battle-altar.js --extra # 66/66 战斗界面布局/交互/遮挡专项（注意：默认 --shots 目标为 ../预览图/v3.4.1预览图，界面未改时日常验证可用临时目录或跳过重拍）
 npm run test:e2e:v341                # 21/21 v3.4.1 修复 + 余烬飞弹本体像素探针与邻帧不泄漏
+node tests/e2e-title-altar.js        # 41/41 开始界面第三档浏览器检查（默认重拍 01–09 共 13 张到 ../预览图/v3.5预览图/开始界面/）
 
 # v3.5 技能特效现行契约（b3/b4 均已重写为新契约并全绿）
 npm run test:e2e:skillfx             # 13/13 斩击 + 样板契约（加 --shots 为 30/30 并输出分镜/预览到 v3.5预览图）
@@ -56,7 +58,7 @@ npm run test:e2e:v331                # BUG-15/16/17 专项
 
 | 主题 | 现行文件（唯一入口） | 已移入 `文档/历史归档/` 的旧文件 |
 |---|---|---|
-| 战斗界面 + 设置四标签 + 概念图 SOP | `../方案与评测/界面优化和修改方式.md` | `09_...界面v3.3-v3.4...`、`10_历史归档_战斗界面修改记录_v3.4.1.md` |
+| 战斗界面 + 设置四标签 + 开始界面第三档 + 概念图 SOP | `../方案与评测/界面优化和修改方式.md`（开始界面过程见 `../方案与评测/开始界面第三档_标题与按钮调整记录_v3.5.md`） | `09_...界面v3.3-v3.4...`、`10_历史归档_战斗界面修改记录_v3.4.1.md` |
 | v3.5 技能特效总纲 + 余烬飞弹标杆规格 | `../方案与评测/技能特效修改文档_v3.5.md`（标杆在文末专章） | `08_...旧贴纸版...`、`11_历史归档_余烬飞弹特效修改记录_v3.4.1.md` |
 | 特效踩坑复盘 | `../方案与评测/技能特效制作踩坑与BUG复盘_v3.5.md` | — |
 | 人工测试用例 + BUG 台账 + 完整病历 | `../方案与评测/人工测试与缺陷闭环.md`（BUG 代码/自动回归已过，人工复测勾选待做） | `12_历史归档_人工测试用例v3.4.0原文.md`、`13_历史归档_人工测试BUG记录v3.2-v3.4原文.md` |
@@ -493,7 +495,7 @@ game/
 - **横屏（16:10）**：顶部玩家 / 敌人面板（头像·名称·分段血条·状态·护甲）→ 场景区（背景 + 立绘 + 魔法阵 + 意图徽章 / 多敌槽位）→ Run HUD（金币·遗物·首领遗物·药水 3 格·牌组·进阶 / 每日徽标；v3 增余烬护盾条 / 灼痕 chip）→ 分隔条 → 手牌区（能量、抽牌堆、单排扇形手牌、结束回合、弃牌堆）。顶栏静音 / 齿轮 / A 组 / `#exitBtn`（`left: calc(50% + 17.2vh)`，不得压住 A 组）。
 - **竖屏（9:16）**：面板上下堆叠 → 场景 → 分隔条 → 控制行 → 手牌双排 5+5；弹层宽度自适应；顶栏 `#exitBtn` 移至左下预设按钮下方。**响应式**：1600×1000 / 1366×768 / 1000×640 / 500×900 无滚动条、无溢出 / 重叠；英文无 CJK。
 - **视觉风格**：暗黑哥特·鎏金绘本风；主色暗金 `#C9A45C` / 余烬橙 `#FF7A2F` / 魂火青 `#4FE0C0`；设计令牌在 `tokens.css`（含 gothic / frost / emberdusk 三主题）与 `components.css` 精修层，新样式必须引用 token；完整现行规范见 `05_UI设计规范与样式基线_卡牌战斗.md`；组件四态（hover / active / focus-visible ≥2px 金边 / disabled）；正文对比度 ≥4.5:1；触屏热区 ≥44px；禁止粒子 / 花纹遮挡血条数字与卡牌文本。
-- **标题**：深靛蓝渐变 + 烟雾 + 粒子 + 左右立绘轮廓光；大标题 + 副标题 + 征程 / 进阶进度；左栏 **4 张角色卡**（`#charOpts`：骑士 / 法师 / 使徒 / 灰烬行者，未解锁锁定卡显示条件；`.char-opt` 恒为 4 正式槽）；右栏 6 档难度 3×2 + `#v31AscDesc` 当前难度摘要 + 「开始征程」；**v3.1 #16 两层结构**：首屏只保留角色 / 难度 / 存档槽 / 启程配置 / 开始按钮与底部 3 控件（每日挑战 / 设置 / 更多，首屏可见文本 ≤55），三幕进度板、词缀条、引导 / 成就 / 图鉴 / 历史 / 统计 / 试炼 / 收藏馆 / 种子 / 序章 / 余烬 / 公告等 11 入口收进「更多」抽屉 `#titleMorePanel`；有存档显示 `#titleResume`。
+- **标题**：**现行 v3.5 第三档基线见 `05_UI设计规范与样式基线_卡牌战斗.md` §0.7 / `界面优化和修改方式.md` 第三章**——`#titleScreen.title-altar` 暗黑祭坛底图（`bg_altar_ruins.webp`）+ 石柱 `.title-pillar-left/right` + 冷蓝光束 `.title-altar-beam` + 地面熔火光 `.title-altar-floor-glow` + 余烬 Canvas `#titleEmberCanvas`；标题暖金渐变柔光 + 独立金线菱形 `.title-ornament`；左栏 **4 张竖版角色卡**（`#charOpts`，`.char-opt` 恒为 4 正式槽，菱形职业徽章 `.char-glyph`，骑士用 `assets/knight_title.webp`，选中 1.045× 金边柔光、未选压暗，未解锁锁定卡显示条件）；右栏 6 档难度 3×2（标准 `i-flame` / 进阶 `i-skull`，锁定 `.locked` 保留锁形与胜场提示，选中 `.on` 暖橙底光 + 底部 2px 熔火光边）+ `#v31AscDesc` 当前难度摘要；`.title-save-panel`（`#titleSlotPips` 槽位 + 青绿 `#titleResume`）、启程配置 `.title-pick`、鎏金 `#titleStart`（4s 扫光 `.ts-sheen`，hover 上浮 2px，动效降级隐藏）；**保留 v3.1 #16 两层结构**：首屏只保留角色 / 难度 / 存档槽 / 启程配置 / 开始按钮与底部 3 控件（每日挑战 / 设置 / 更多，`.title-aux-bar`），三幕进度板、词缀条、引导 / 成就 / 图鉴 / 历史 / 统计 / 试炼 / 收藏馆 / 种子 / 序章 / 余烬 / 公告等 11 入口收进「更多」抽屉 `#titleMorePanel`；有存档显示 `#titleResume`。
 - **地图**：`#mapView` SVG 三态连线（locked / avail / done）+ 节点徽章；已走路径金烬 + 当前节点呼吸；第三幕支线节点 / 图例；底部 `#mapExit` 返回主界面。
 - **弹层层级**：标题 1040 < 主菜单弹层 1050 < 设置 1060 < 退出确认 1070 < 过场演出 1080；v3 公告 / 剧情浮层不进此层级表压过退出确认；`#exitView` 需以更高优先级选择器压过标题弹层规则。保留既有 DOM id / class / data 属性与 `window.__battle` 契约，结构改动先同步测试。
 
@@ -512,7 +514,7 @@ game/
 
 ### 6.3 关键界面清单
 
-- **标题**：`#titleScreen`、`#charOpts`（4 正式 `.char-opt`）、`#ascOpts`（6 档 `.asc-opt`）+ `#v31AscDesc`、`#titleStart`、`#titleResume` + `#titleResumeMeta`、底部辅助栏（`#titleDaily` / `#titleSettings` / `#titleMoreBtn`）；**第二层抽屉** `#titleMorePanel`（`#titleMoreExtra`：`#titleStats` / `#dailyAffixBar` / `#v30TitleProgress`；`#titleMoreGrid`：`#titleTutorial / #titleAch / #titleCodex / #titleGallery / #titleTrials / #titleHistory / #statsBtn / #titleSeed / #v30EmberBtn / #v27TitlePrologue / #titleNotice`）；v3 `#v30Notice` 3.0.0 公告弹层、灰烬行者锁定卡条件；v2.7 `#v27TitlePrologue`、`#titleNotice` 仍可回看序章 / 2.7 更新说明。
+- **标题**：`#titleScreen.title-altar`、`.title-pillar-left/right`、`.title-altar-beam`、`.title-altar-floor-glow`、`#titleEmberCanvas`、`.title-ornament`、`.title-save-panel`（`#titleSlotPips`）、`#charOpts`（4 正式 `.char-opt` + `.char-glyph` 职业徽章）、`#ascOpts`（6 档 `.asc-opt` + `.asc-kind-ico` / `.asc-padlock`）+ `#v31AscDesc`、`.title-pick`、`#titleStart`（`.ts-sheen`）、`#titleResume` + `#titleResumeMeta`、底部辅助栏 `.title-aux-bar`（`#titleDaily` / `#titleSettings` / `#titleMoreBtn`）；**第二层抽屉** `#titleMorePanel`（`#titleMoreExtra`：`#titleStats` / `#dailyAffixBar` / `#v30TitleProgress`；`#titleMoreGrid`：`#titleTutorial / #titleAch / #titleCodex / #titleGallery / #titleTrials / #titleHistory / #statsBtn / #titleSeed / #v30EmberBtn / #v27TitlePrologue / #titleNotice`）；v3 `#v30Notice` 3.0.0 公告弹层、灰烬行者锁定卡条件；v2.7 `#v27TitlePrologue`、`#titleNotice` 仍可回看序章 / 2.7 更新说明。
 - **战斗内**：多敌槽位 / 密集面板 / 意图徽章 / 关键词 chip / 多意图条 / 目标箭头 / 守护连线；`#playerActor img` 随角色同步；v3 新增余烬护盾条、灼痕 chip、引爆提示、无昼之王阶段条与三阶段立绘（`noctking_p1/p2/p3`）。
 - **弹层**：`#deckView`、`#pickView`、`#pileView`（只读）、`#savePrompt`、`#exitView`、`#tutorial`、`#settings`（v3.1 #16：`#v31SetTabs` 四页签「画面 / 音频 / 辅助 / 高级」+ `#v31SetPanes` 4 面板；折叠组仅 `#v31FxFold` / `#v31KeyFold`，§0.3 已移除 `#v31CloudFold`；页脚 `#v31SetReset` 恢复默认；保留 v2.6 主题 / 预设 / 字号 / 键位 / 音景与 v3 剧情行；高级页顶部有单机说明）、`#achView`、`#codexView` 8 页签（卡 53 / 遗物 16 / 药水 7 / 敌 19 / 关键词 5 / 角色 4 / 收藏 18 / 剧情与结局 19 条）、`#historyView`、`#statsView`、`#seedView`、`#galleryView`、`#trialHall`、`#v27NoticeView`、`#v27PrologueView`、`#v27CharView`、`#v27StressView` / `#v27Toast`、`#v30StoryView`（旁白 / 支线 / 结局 / 终局选择）；**无 `#cloudBoardView` / 任何云端弹层**。
 - **结算**：胜负文案 + 统计 + 最佳 + 成就 + 分享码 + 结局语气（v3）+ 回顾 / 返回；`showResult` 清对应槽。

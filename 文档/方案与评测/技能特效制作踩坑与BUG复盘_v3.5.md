@@ -582,7 +582,7 @@
 ### 9.9 工具链与预览资产保护
 
 - **PowerShell 内联替换 JS/Python 的双层引号地狱**：在 PowerShell 命令行里用 `.Replace` 往 Python 脚本里塞含 JS 单双引号与反斜杠 `\s` 的字符串，连续两次因 `''` 闭合/双反斜杠转义报 `SyntaxError`。最省心的终极办法：**用 `Write` 工具把补丁 Python 脚本直接写成磁盘上的 `.py` 文件**（脚本里用 Python 原始三引号字符串块包 JS 代码），再用 `python` 执行该 `.py` 文件。全程不经 PowerShell 字符串解析，零转义事故。写 JS 文件前一律先 `assert s.count(old) == 1` 再写盘并 `node --check`。
-- **`e2e-skill-fx-pilot.js` 不带 `--shots` 也会重写正式样板预览图**：它底部 4 张样板实拍循环原本没有包 `if (WANT_SHOTS)`，导致日常跑 `pilot` 回归时直接把 `预览图/v3.5预览图/分镜/样板*` 和 `样板原图/` 重拍覆盖。已修复为 `if (WANT_SHOTS) for (...)`：常规回归只跑 16 项功能断言（16/16 PASS），**只有显式加 `--shots` 才输出正式预览图**。
+- **`e2e-skill-fx-pilot.js` 不带 `--shots` 也会重写正式样板预览图**：它底部 4 张样板实拍循环原本没有包 `if (WANT_SHOTS)`，导致日常跑 `pilot` 回归时直接把 `预览图/v3.5预览图/分镜/样板*` 和 `样板原图/` 重拍覆盖。已修复为 `if (WANT_SHOTS) for (...)`：常规回归只跑 16 项功能断言（16/16 PASS），**只有显式加 `--shots` 才输出正式预览图**。（`样板原图/` 16 张已于 2026-12-28 清理；运行 `--shots` 会重新生成该目录。）
 - **同步 `package.json` scripts**：新增测试文件若需长期使用，在 `game/package.json` `scripts` 中登记（本轮新增 `"test:e2e:skillfx-visibility": "node tests/e2e-skill-fx-visibility.js"`），但**不改 `"version": "3.5"`**；`sw.js` PRECACHE 只收录 `src/`/`assets/` 静态资源，`tests/` 下新增文件不影响 PRECACHE 数量。
 
 ## 十、批次 C 新增一页纸检查项（在原「八、检查清单」基础上增补）

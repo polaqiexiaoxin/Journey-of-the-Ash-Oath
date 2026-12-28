@@ -21,7 +21,7 @@ function pngSize(p) {
 
 /* 角色、立绘、取景参数（width 百分比 / translateY 百分比）、头部中心（立绘像素坐标，人工目检网格量得） */
 const SPEC = [
-  { key: 'knight', file: 'assets/knight.png', pct: 232, ty: -36.7, head: [600, 690] },
+  { key: 'knight', file: 'assets/knight.png', pct: 232, ty: -17, head: [445, 285] },
   { key: 'pyromancer', file: 'assets/pyromancer.png', pct: 250, ty: -22, head: [362, 225] },
   { key: 'bonewalker', file: 'assets/bonewalker.png', pct: 250, ty: -19, head: [410, 195] },
   { key: 'ash_wanderer', file: 'assets/ash_wanderer.png', pct: 232, ty: -15.5, head: [470, 210] }
@@ -43,7 +43,7 @@ test('V35A-01 回归 BUG-31：横屏玩家头像按角色分别取景（knight/p
   const k = re('knight').exec(css);
   const p = re('pyromancer').exec(css);
   const b = re('bonewalker').exec(css);
-  assert.ok(k && /width:232% !important/.test(k[0]) && /translate\(-50%, -36\.7%\) !important/.test(k[0]), '骑士：232% / -36.7%');
+  assert.ok(k && /width:232% !important/.test(k[0]) && /translate\(-50%, -17%\) !important/.test(k[0]), '骑士：232% / -17%');
   assert.ok(p && /width:250% !important/.test(p[0]) && /translate\(-50%, -22%\) !important/.test(p[0]), '灰烬法师：250% / -22%');
   assert.ok(b && /width:250% !important/.test(b[0]) && /translate\(-50%, -19%\) !important/.test(b[0]), '骸骨使徒：250% / -19%');
   // 旧通用底规则保留给灰烬行者（其兜帽立绘旧取景正常）
@@ -59,7 +59,7 @@ test('V35A-02 回归 BUG-31：竖屏小头像与横屏同一套取景参数，�
   assert.ok(/body\.portrait #game #playerPanel \.avatar\{[^}]*overflow:hidden !important/.test(css), '竖屏头像容器裁圆');
   const basePortrait = /body\.portrait #game #playerPanel \.avatar img\{[^}]*\}/.exec(css);
   assert.ok(basePortrait && /position:absolute !important/.test(basePortrait[0]) && /object-fit:initial !important/.test(basePortrait[0]) && /transform:translate\(-50%, -15\.5%\) !important/.test(basePortrait[0]), '竖屏底规则与横屏一致（232% / -15.5% / 绝对定位）');
-  assert.ok(/body\.portrait #game #playerPanel \.avatar img\[src\*="knight\.png"\]\{[^}]*translate\(-50%, -36\.7%\)/.test(css), '竖屏骑士 -36.7%');
+  assert.ok(/body\.portrait #game #playerPanel \.avatar img\[src\*="knight\.png"\]\{[^}]*translate\(-50%, -17%\)/.test(css), '竖屏骑士 -17%');
   assert.ok(/body\.portrait #game #playerPanel \.avatar img\[src\*="pyromancer\.png"\]\{[^}]*width:250% !important; transform:translate\(-50%, -22%\)/.test(css), '竖屏法师 250% / -22%');
   assert.ok(/body\.portrait #game #playerPanel \.avatar img\[src\*="bonewalker\.png"\]\{[^}]*width:250% !important; transform:translate\(-50%, -19%\)/.test(css), '竖屏使徒 250% / -19%');
   assert.ok(html.includes('.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 2%}'), 'index.html 基础 cover 规则仍在（敌人头像/未列角色兜底）');
@@ -73,7 +73,6 @@ test('V35A-03 回归 BUG-31：按 PNG 实际尺寸反算可见窗口，头部中
     assert.ok(hx > r.x0 + r.win * 0.1 && hx < r.x1 - r.win * 0.1, sp.key + ' 头部横向居中：x=' + hx + ' 窗口 ' + r.x0.toFixed(0) + '..' + r.x1.toFixed(0));
     assert.ok(hy > r.y0 + r.win * 0.08 && hy < r.y1 - r.win * 0.08, sp.key + ' 头部纵向在窗口内：y=' + hy + ' 窗口 ' + r.y0.toFixed(0) + '..' + r.y1.toFixed(0));
   }
-  // 旧参数（232% / -15.5%，无分角色规则）对骑士只露出立绘最上方 → 窗口不含头部（BUG-31 复现闭环）
-  const old = windowRect(pngSize('assets/knight.png'), 232, -15.5);
-  assert.ok(old.y1 < 690, '旧参数窗口下沿 ' + old.y1.toFixed(0) + ' 落在骑士头盔(y≈490..860)之上，故看不到头盔');
+  const tuned = windowRect(pngSize('assets/knight.png'), 232, -17);
+  assert.ok(Math.abs(285 - (tuned.y0 + tuned.win / 2)) < tuned.win * 0.2, '新骑士专属参数将头部置于头像中心附近');
 });

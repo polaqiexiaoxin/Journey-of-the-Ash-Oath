@@ -709,8 +709,6 @@ function showTitleScreen() {
   $('titleScreen').classList.toggle('daily-on', !!titleDailyMode);
   const achBadge = $('titleAchCount');
   if (achBadge) achBadge.textContent = '(' + RULES.countAchievements(Achievements) + '/' + Object.keys(RULES.ACHIEVEMENTS).length + ')';
-  const slotCount = $('titleSlotCount');
-  if (slotCount) slotCount.textContent = CardSave.getActiveSlot() + ' / ' + (CardSave.maxSaveSlots ? CardSave.maxSaveSlots() : CardSave.SAVE_SLOT_COUNT);
   $('titleScreen').classList.toggle('daily-on', !!titleDailyMode);
   syncTitleResume();
   // v3.4.1 BUG-26：标题界面直接显示当前版本号
@@ -721,6 +719,11 @@ function showTitleScreen() {
 /** v2.2：有未完成存档时，在「开始征程」上方显示「继续征程」入口（含角色 / 层数 / 生命）；v2.3：显示最近使用的有效存档槽 */
 function syncTitleResume() {
   const btn = $('titleResume'), meta = $('titleResumeMeta'), screen = $('titleScreen');
+  const slots = CardSave.listSaveSlots();
+  const slotCount = $('titleSlotCount'), slotPips = $('titleSlotPips');
+  if (slotCount) slotCount.textContent = CardSave.getActiveSlot() + ' / ' + slots.length;
+  if (slotPips) slotPips.innerHTML = slots.map((slot) =>
+    `<i class="tss-pip${slot.active ? ' on' : ''}${slot.valid ? ' occupied' : ''}" data-slot="${slot.slot}"></i>`).join('');
   const n = CardSave.latestSaveSlot();
   const sv = n ? readSlot(n) : null;
   const has = !!(sv && sv.run);

@@ -211,7 +211,10 @@ test('v2.7 静态接线：index ≤120KB、CSS / JS / hooks / 3 张 WebP / SW cb
   const pre = sw.match(/var PRECACHE = \[([\s\S]*?)\];/);
   assert.ok(pre, 'SW PRECACHE 可解析');
   const entries = pre[1].match(/'\.\/[^']*'/g) || [];
-  assert.strictEqual(entries.length, 170, 'PRECACHE 170 项（原 168 项 + v3.5 重制版血雾/冷烟体积图集）');
+  assert.strictEqual(entries.length, 173, 'PRECACHE 173 项，包含开始界面氛围层资源与骑士标题立绘');
+  assert(entries.some(entry => entry.includes('src/ui/title-altar.css')), '预缓存包含新版开始界面样式');
+  assert(entries.some(entry => entry.includes('src/ui/title-altar.js')), '预缓存包含开始界面氛围层脚本');
+  assert(entries.some(entry => entry.includes('assets/knight_title.webp')), '预缓存包含开始界面骑士立绘');
   assert.strictEqual(pkg.version, '3.5');
   assert.ok(pkg.scripts.test.includes('tests/v27-rules.test.js'));
   assert.ok(pkg.scripts['test:e2e:v27'] && pkg.scripts['test:preview:v27']);
