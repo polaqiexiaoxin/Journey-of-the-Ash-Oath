@@ -657,8 +657,19 @@ entry(19, async () => {
       await until(() => new Set(requests.values()).size >= delayed && js((href, count) => location.href === href &&
         typeof __battle !== 'undefined' && Object.values(emberMissileAtlases).filter(a => !a.ready).length === count, url, delayed).catch(() => false),
       20000, missileColdLoadTimeout);
-      const before = await js(level => {
+      const before = await js(async level => {
         QA.setup(['hound'], ['yujin', 'yujin'], level);
+        // Let the battle layout and eager image decoding settle while the selected
+        // atlas requests are still paused. Measure the cast against a live frame clock.
+        let previous = performance.now();
+        let stableFrames = 0;
+        const deadline = previous + 3000;
+        while (stableFrames < 6) {
+          const now = await new Promise(requestAnimationFrame);
+          stableFrames = now - previous < 45 ? stableFrames + 1 : 0;
+          if (now > deadline) throw new Error('冷加载出牌前的浏览器帧率未稳定');
+          previous = now;
+        }
         QA.observeFx();
         const ready = Object.values(emberMissileAtlases).filter(a => a.ready).length;
         window.qaCast = __battle.playCard(0);
