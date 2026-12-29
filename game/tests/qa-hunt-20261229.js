@@ -197,7 +197,9 @@ function browserHelpers() {
     const selector = '.ember-missile-stage:not(.ember-missile-impact-glow)';
     const track = el => {
       if (seen.has(el)) return seen.get(el);
-      const row = { stage: el.dataset.stage, mode: el.dataset.mode, at: performance.now(), frames: [], rect: el.isConnected ? viewportRect(el) : null, opacity: [] };
+      const firstFrame = el.dataset.frame;
+      const row = { stage: el.dataset.stage, mode: el.dataset.mode, at: performance.now(),
+        frames: firstFrame == null ? [] : [Number(firstFrame)], rect: el.isConnected ? viewportRect(el) : null, opacity: [] };
       seen.set(el, row);
       log.push(row);
       return row;
@@ -672,25 +674,42 @@ entry(19, async () => {
       eventHook = null;
       await cdp('Fetch.disable');
       const casts = await js(async () => {
+        const observeUntilClean = async () => {
+          const deadline = performance.now() + 3800;
+          while (performance.now() < deadline && QA.get('.fireball-flight-layer, .fireball-impact, .ember-missile-stage')) {
+            await QA.sleep(40);
+          }
+        };
         const summarize = () => ({ hp: QA.foe().hp, stages: QA.fx.map(x => ({
           stage: x.stage, mode: x.mode, frames: new Set(x.frames).size, visible: x.rect?.width > 0, cleaned: !!x.end
         })) });
         await Promise.all(Object.values(emberMissileAtlases).map(a => a.decoded));
         const ready = Object.values(emberMissileAtlases).filter(a => a.ready).length;
         await window.qaCast;
-        await QA.sleep(2800);
+        await observeUntilClean();
         const cold = summarize();
         QA.observeFx();
         await __battle.playCard(0);
-        await QA.sleep(2800);
+        await observeUntilClean();
         return { ready, cold, second: summarize() };
       });
       runs.push({ name, before, delayed, missing: !!missing, ...casts });
     }
-    const uses = (cast, mode) => cast.stages.map(x => x.stage).join() === 'charge,projectile,impact,residual' &&
-      cast.stages.every(x => x.mode === mode && x.visible && x.frames > 1 && x.cleaned);
-    return check(runs.every(d => d.before === 4 - d.delayed && d.ready === (d.missing ? 3 : 4) &&
-      uses(d.cold, 'fallback') && uses(d.second, d.missing ? 'fallback' : 'atlas') && d.cold.hp === 55 && d.second.hp === 50), runs);
+    const violations = [];
+    const expectStages = (name, cast, mode) => {
+      if (cast.stages.map(x => x.stage).join() !== 'charge,projectile,impact,residual') violations.push(name + '阶段顺序');
+      if (cast.stages.some(x => x.mode !== mode)) violations.push(name + '播放模式');
+      if (cast.stages.some(x => !x.visible)) violations.push(name + '可见性');
+      if (cast.stages.some(x => x.frames < 2)) violations.push(name + '帧数');
+      if (cast.stages.some(x => !x.cleaned)) violations.push(name + '清理');
+    };
+    for (const run of runs) {
+      if (run.before !== 4 - run.delayed || run.ready !== (run.missing ? 3 : 4)) violations.push(run.name + '加载状态');
+      if (run.cold.hp !== 55 || run.second.hp !== 50) violations.push(run.name + '伤害');
+      expectStages(run.name + '首发', run.cold, 'fallback');
+      expectStages(run.name + '再发', run.second, run.missing ? 'fallback' : 'atlas');
+    }
+    return { ...check(!violations.length, runs), diagnostic: violations.join('、') };
   } finally {
     eventHook = null;
     await cdp('Fetch.disable');
@@ -1684,7 +1703,8 @@ async function main() {
       const line = name + ' ' + result.status + ' — ' + result.evidence;
       console.log(line);
       if (process.env.GITHUB_ACTIONS === 'true' && result.status !== '通过') {
-        const stage = result.evidence.startsWith(missileColdLoadTimeout) ? '（等待图集请求）' : '';
+        const diagnostic = result.diagnostic || (result.evidence.startsWith(missileColdLoadTimeout) ? '等待图集请求' : '');
+        const stage = diagnostic ? '（' + diagnostic + '）' : '';
         console.log('::error title=浏览器回归未通过::' + name + ' ' + result.status + stage);
       }
       fs.appendFileSync(path.join(out, 'results.log'), line + '\n');
