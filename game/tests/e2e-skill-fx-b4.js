@@ -421,8 +421,8 @@ const SHOT_CLEAN_LOCAL = `
     fxBytes <= 900 * 1024 && fxSrc.indexOf('\r\n') < 0 && fxSrc.indexOf('Math.random') < 0 && battleBytes <= 114 * 1024,
     { fxBytes, battleBytes });
   ok('静态：批次 C 代码段自包含（无 h3( 外部未定义哈希引用）', cSegStart > 0 && cSegEnd > cSegStart && cSeg.indexOf('h3(') < 0, { cSegStart, cSegEnd, hasH3: cSeg.indexOf('h3(') >= 0 });
-  ok('版本号保持 v3.5：package.json=3.5、sw.js=cb-shell-v3.5',
-    pkgVer === '3.5' && swTxt.indexOf("'cb-shell-v3.5'") >= 0, { pkgVer });
+  ok('版本号保持 v3.5：package.json=3.5、sw.js v3.5 缓存',
+    pkgVer === '3.5' && /CACHE_NAME = 'cb-shell-v3\.5(?:-b\d+)?'/.test(swTxt), { pkgVer });
 
   const cdp = await launch(browser);
   const workRoot = path.join(os.tmpdir(), 'e2e-skillfx-b4');

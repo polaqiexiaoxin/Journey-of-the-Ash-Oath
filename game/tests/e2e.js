@@ -1533,6 +1533,8 @@ const HARNESS = `
         map12346.nodes.filter(function (n) { return n.kind === 'boss' || n.kind === 'elite'; }).map(function (n) { return n.id + ':' + n.enemyId; }).join(','));
 
       /* ---------- T20d R4：成就 / 图鉴 / 历史对局 / 自定义种子与分享码（v1.6） ---------- */
+      // 前序开局会留下存档。为分享码和数字种子各准备空槽。
+      for (var seedSlot = 1; seedSlot <= CardSave.maxSaveSlots(); seedSlot++) CardSave.clearSave(seedSlot);
       b.resetMetaProgress();
       b.showTitle();
       await sleep(30);

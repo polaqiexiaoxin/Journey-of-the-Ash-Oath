@@ -139,8 +139,8 @@ async function resetPage(cdp, w, h) {
       { fxBytes, battleBytes, dupClass: dupClass.length, badRandom });
     const pkgVer = JSON.parse(fs2.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
     const swTxt = fs2.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    ok('版本固定 v3.5：package.json 3.5、sw.js cb-shell-v3.5、图集 PRECACHE 不变',
-      pkgVer === '3.5' && swTxt.indexOf("'cb-shell-v3.5'") >= 0, { pkgVer });
+    ok('版本固定 v3.5：package.json 3.5、sw.js v3.5 缓存、图集 PRECACHE 不变',
+      pkgVer === '3.5' && /CACHE_NAME = 'cb-shell-v3\.5(?:-b\d+)?'/.test(swTxt), { pkgVer });
 
     const mapRes = await evalJS(cdp, `(function(){
       var S = window.SkillFX, ids = ${JSON.stringify(DRAIN_IDS)};

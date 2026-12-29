@@ -162,8 +162,8 @@ const SHOT_CLEAN = `
     const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
     const swTxt = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const vTag = await evalJS(cdp, 'window.SkillFX && window.SkillFX.versionTag');
-    ok('版本固定 v3.5：package.json 3.5、sw.js cb-shell-v3.5、versionTag=v3.5-remaster-bC',
-      pkgVer === '3.5' && swTxt.indexOf("'cb-shell-v3.5'") >= 0 && vTag === 'v3.5-remaster-bC', { pkgVer, vTag });
+    ok('版本固定 v3.5：package.json 3.5、sw.js v3.5 缓存、versionTag=v3.5-remaster-bC',
+      pkgVer === '3.5' && /CACHE_NAME = 'cb-shell-v3\.5(?:-b\d+)?'/.test(swTxt) && vTag === 'v3.5-remaster-bC', { pkgVer, vTag });
 
     const mapRes = await evalJS(cdp, `(function(){
       var S = window.SkillFX, AOE = ${JSON.stringify(B_AOE)}, WARD = ${JSON.stringify(B_WARD)};

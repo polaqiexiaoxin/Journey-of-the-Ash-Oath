@@ -222,17 +222,41 @@ async function measure(cdp, state, errors) {
   return { m, bad, state };
 }
 
+async function measureTitle(cdp, label, touch) {
+  const result = await measure(cdp, label, cdp.errors);
+  const controls = await evalJS(cdp, `(function(){
+    var title = document.getElementById('titleScreen');
+    var targets = Array.from(title.querySelectorAll('#charOpts button, #ascOpts button, #titleSlots, #titleStart, .title-aux-bar button'));
+    var scrollTop = title.scrollTop;
+    var metrics = targets.filter(function(el){ return el.getClientRects().length; }).map(function(el){
+      el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+      var r = el.getBoundingClientRect();
+      var x = r.left + r.width / 2;
+      var y = r.top + r.height / 2;
+      return { id: el.id || el.textContent.trim().slice(0, 20), w: r.width, h: r.height,
+        fits: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+        hit: el.contains(document.elementFromPoint(x, y)) };
+    });
+    title.scrollTop = scrollTop;
+    return metrics;
+  })()`);
+  const unreachable = controls.filter(el => !el.fits || !el.hit || (touch && (el.w < 43.5 || el.h < 43.5)));
+  if (!controls.length || unreachable.length) result.bad.push('unreachable=' + JSON.stringify(unreachable));
+  result.m.count = controls.length;
+  return result;
+}
+
 async function main() {
   const browser = findBrowser(); if (!browser) { console.error('未找到 Chrome / Edge'); process.exit(2); }
   const cdp = await launch(browser);
   const rows = [];
   let fails = 0;
   const SHOT_DIR = process.env.TOUCH_SHOT_DIR || '';
-  async function snap(name) {
+  async function snap(name, size = '500x900') {
     if (!SHOT_DIR) return;
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     const r = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, cdp.sid);
-    fs.writeFileSync(path.join(SHOT_DIR, 'touch-500x900-' + name + '.png'), Buffer.from(r.data, 'base64'));
+    fs.writeFileSync(path.join(SHOT_DIR, 'touch-' + size + '-' + name + '.png'), Buffer.from(r.data, 'base64'));
   }
   const record = (r) => {
     rows.push(r);
@@ -244,21 +268,33 @@ async function main() {
     }
   };
   try {
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 500, height: 900, deviceScaleFactor: 1, mobile: true }, cdp.sid);
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, cdp.sid);
-    await reloadClean(cdp);
+    for (const [width, height, mobile] of [[1280, 720, false], [360, 640, true], [500, 900, true]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, cdp.sid);
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: 5 }, cdp.sid);
+      await reloadClean(cdp);
+      await evalJS(cdp, "window.__battle.setLang('zh'); window.__battle.setAnim('full');");
+      await sleep(400);
+      const size = `${width}x${height}`;
+      const title = await measureTitle(cdp, `title-zh-${size}`, mobile);
+      if (!mobile) title.bad = title.bad.filter(issue => !issue.startsWith('small='));
+      record(title);
+      await snap('title', size);
+      if (mobile) {
+        await evalJS(cdp, "document.getElementById('titleSettings').scrollIntoView({block:'center', behavior:'instant'})");
+        await snap('title-controls', size);
+      }
+    }
     const ptr = await evalJS(cdp, "({coarse:matchMedia('(pointer:coarse)').matches,fine:matchMedia('(pointer:fine)').matches,portrait:document.body.classList.contains('portrait'),inner:[innerWidth,innerHeight]})");
     if (!ptr.coarse) { console.error('触屏仿真未启用 pointer:coarse：' + JSON.stringify(ptr)); process.exit(1); }
     console.log('TOUCH ENV ' + JSON.stringify(ptr));
-    await evalJS(cdp, "window.__battle.setLang('zh'); window.__battle.setAnim('full');");
-    await sleep(400);
-    // 1) 标题
-    let r = await measure(cdp, 'title-zh', cdp.errors); record(r); await snap('title');
-
     // 2) 设置
-    await evalJS(cdp, "document.getElementById('titleSettings').click();"); await sleep(320);
+    const point = await evalJS(cdp, "(() => { const r = document.getElementById('titleSettings').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] }, cdp.sid);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, cdp.sid);
     await waitSettingsSettled(cdp);
-    r = await measure(cdp, 'settings-zh', cdp.errors); record(r); await snap('settings');
+    let r = await measure(cdp, 'settings-zh', cdp.errors);
+    if (r.m.modal === 'title') r.bad.push('设置未打开');
+    record(r); await snap('settings');
     // 关闭设置 → 战斗
     await evalJS(cdp, "window.__battle.closeSettings();"); await sleep(220);
     await evalJS(cdp, "window.__battle.startRun(12345, 0);"); await sleep(1900);

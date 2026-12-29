@@ -21,6 +21,11 @@ jobs:
         run: node scripts/font-floor.js --check
       - name: 安装无头 Chrome 依赖（E2E 使用系统 Chrome）
         run: sudo apt-get update && sudo apt-get install -y google-chrome-stable
+      - name: BUG-34～38 浏览器回归
+        working-directory: game
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/qa-hunt-20261229.js --headless --only 4,14,19,27,35
       - name: 全面黑盒综合 E2E（79 条）
         working-directory: game
         env:
@@ -56,7 +61,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: npm run test:e2e:v21:pwa
-      - name: v2.1 触屏 44px 热区巡检（6 状态）
+      - name: 触屏 44px 热区与三尺寸标题页巡检（8 状态）
         working-directory: game
         env:
           CHROME_PATH: /usr/bin/google-chrome

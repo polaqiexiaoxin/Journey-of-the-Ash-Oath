@@ -1402,6 +1402,7 @@ entry(41, async () => {
 });
 
 entry(42, async () => {
+  const cacheName = fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/CACHE_NAME = '(cb-shell-v3\.5(?:-b\d+)?)'/)[1];
   await js(async () => {
     const workers = await navigator.serviceWorker.getRegistrations();
     for (const registration of workers) await registration.unregister();
@@ -1413,16 +1414,16 @@ entry(42, async () => {
   await navigate();
   await waitForWorker();
   const expected = Object.fromEntries(['index.html', 'src/ui/fx-ember-missile.js', 'src/flow/battle.js'].map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
-  const d = await js(async files => {
-    const cache = await caches.open('cb-shell-v3.5');
+  const d = await js(async (files, name) => {
+    const cache = await caches.open(name);
     const confirmed = [];
     for (const [file, data] of Object.entries(files)) {
       const response = await cache.match('./' + file);
       confirmed.push([file, (await response?.text()) === data]);
     }
     return { caches: await caches.keys(), active: navigator.serviceWorker.controller?.scriptURL, version: V30.VERSION, oldMarker: !!window.qaOldShell, confirmed };
-  }, expected);
-  return check(d.caches.join() === 'cb-shell-v3.5' && d.version === '3.5' && !d.oldMarker && d.confirmed.every(([, same]) => same),
+  }, expected, cacheName);
+  return check(d.caches.join() === cacheName && d.version === '3.5' && !d.oldMarker && d.confirmed.every(([, same]) => same),
     { fixture: '旧缓存名和带标记的旧壳资源', ...d });
 });
 

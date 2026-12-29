@@ -452,6 +452,7 @@ const C12 = [
       { key: 'yujin', sel: 'fireball', name: '余烬飞弹' }
     ];
     for (const bc of burstCases) {
+      const missile = bc.sel === 'fireball';
       const r = await evalJS(cdp, '(async function(bc){' +
         'var b = window.__battle, T = window.__fxTest, wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };' +
         'T.restoreRealClock();' +
@@ -461,6 +462,7 @@ const C12 = [
         'var es = b.getBattleEnemies(); es.forEach(function(e){ e.hp = 400; e.maxHp = 400; e.block = 0; });' +
         'var hand = [{uid:"p0",id:"heiyao"},{uid:"p1",id:"heiyao"},{uid:"p2",id:"heiyao"},{uid:"p3",id:bc.key},{uid:"p4",id:bc.key},{uid:"p5",id:"heiyao"}];' +
         'b.setState({ hand: hand, energy: 12 });' +
+        'if (bc.sel === "fireball") await Promise.all(Object.values(emberMissileAtlases).map(function(atlas){ return atlas.decoded; }));' +
         'await wait(80);' +
         'var playedFill = 0;' +
         'for (var k = 0; k < 3; k++) {' +
@@ -472,21 +474,38 @@ const C12 = [
         'window.__resetLifeLog();' +
         'var idx4 = b.getState().hand.findIndex(function(c){ return c.id === bc.key; });' +
         'var done4 = false, err4 = null;' +
+        'var missileFrames = new Map();' +
+        'var missileSelector = ".ember-missile-stage:not(.ember-missile-impact-glow)";' +
         'b.playCard(idx4).then(function(){ done4 = true; }, function(e){ done4 = true; err4 = String(e && e.stack || e); });' +
         'await wait(35);' +
         'var overDuring4 = !!(window.V24 && window.V24.isCardBurstOverBudget && window.V24.isCardBurstOverBudget());' +
-        'for (var t = 0; t < 160; t++) {' +
+        'for (var t = 0; t < 220; t++) {' +
         '  await wait(20);' +
-        '  if (t > 10 && document.querySelectorAll("[class*=\\"sx-\\"], .fireball-flight-layer, .fireball-fx").length === 0 && done4) break;' +
+        '  document.querySelectorAll(missileSelector + "[data-mode=atlas]").forEach(function(el){' +
+        '    var sprite = el.firstElementChild;' +
+        '    var bounds = sprite.getBoundingClientRect();' +
+        '    if (bounds.width <= 0 || bounds.height <= 0 || Number(getComputedStyle(el).opacity) <= .1) return;' +
+        '    if (!missileFrames.has(el.dataset.stage)) missileFrames.set(el.dataset.stage, new Set());' +
+        '    missileFrames.get(el.dataset.stage).add(el.dataset.frame);' +
+        '  });' +
+        '  if (t > 10 && document.querySelectorAll("[class*=\\"sx-\\"], .fireball-flight-layer, .fireball-impact").length === 0 && done4) break;' +
         '}' +
         'await wait(260);' +
         'var logsAll = window.__snapshotLife("");' +
-        'var matched = logsAll.filter(function(x){ return bc.sel === "slash" || bc.sel === "ward" || bc.sel === "fireball" ? (x.maxVis >= 12 && x.livedMs >= 220) : (x.cls.indexOf(bc.sel) >= 0); });' +
+        'var matched = logsAll.filter(function(x){ return bc.sel === "slash" || bc.sel === "ward" ? (x.maxVis >= 12 && x.livedMs >= 220) : (x.cls.indexOf(bc.sel) >= 0); });' +
         'var maxLifeVis = logsAll.reduce(function(m, x){ return Math.max(m, x.maxVis); }, 0);' +
-        'return { playedFill: playedFill, overBefore4: overBefore4, overDuring4: overDuring4, done4: done4, err4: err4, logCount: logsAll.length, matchedCount: matched.length, maxLifeVis: maxLifeVis, topClasses: logsAll.slice(0, 8).map(function(x){ return x.cls + ":" + x.livedMs; }) };' +
+        'var atlasStages = Array.from(missileFrames, function(entry){ return {stage: entry[0], frames: entry[1].size}; });' +
+        'var missileClean = !document.querySelector(".fireball-flight-layer, .fireball-impact, " + missileSelector);' +
+        'return { playedFill: playedFill, overBefore4: overBefore4, overDuring4: overDuring4, done4: done4, err4: err4, logCount: logsAll.length, matchedCount: matched.length, maxLifeVis: maxLifeVis, atlasStages: atlasStages, missileClean: missileClean, topClasses: logsAll.slice(0, 8).map(function(x){ return x.cls + ":" + x.livedMs; }) };' +
         '})(' + JSON.stringify(bc) + ')');
-      ok('超预算第 4 张【' + bc.name + '】不被预算吞特效（第4张期间 overBudget=' + r.overDuring4 + '，可见特效根 ' + r.matchedCount + ' 个，峰值可见图形 ' + r.maxLifeVis + '）',
-        r.playedFill === 3 && r.done4 && !r.err4 && (r.matchedCount >= 1 || r.maxLifeVis >= 25), r);
+      const missileVisible = r.atlasStages.map(s => s.stage).join(',') === 'charge,projectile,impact,residual' &&
+        r.atlasStages.every(s => s.frames >= 2) && r.missileClean;
+      const detail = missile
+        ? r.atlasStages.map(s => s.stage + '=' + s.frames).join('→') + '，结束清理=' + r.missileClean
+        : '可见特效根 ' + r.matchedCount + ' 个，峰值可见图形 ' + r.maxLifeVis;
+      ok('超预算第 4 张【' + bc.name + '】不被预算吞特效（overBudget=' + r.overDuring4 + '，' + detail + '）',
+        r.playedFill === 3 && !r.overBefore4 && r.overDuring4 && r.done4 && !r.err4 &&
+        (missile ? missileVisible : r.matchedCount >= 1 || r.maxLifeVis >= 25), r);
     }
 
     const skipScene = await evalJS(cdp, '(async function(){' +

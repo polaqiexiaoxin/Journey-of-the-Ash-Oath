@@ -1,6 +1,7 @@
 /**
  * 卡牌战斗 · v2.1 PWA 抽检（本地 http 静态服务 + 无头 Chrome CDP）
- * 检查：SW 注册/安装、v2.1 预缓存清单（含拆分后的 flow 与 theme-v21.css）、manifest.shortcuts、离线刷新可启动。
+ * 检查：SW 注册/安装、预缓存、manifest.shortcuts、离线启动。
+ * --previous-root <旧版 game 目录> 额外在同一来源验证从实际 v3.5 安装升级。
  */
 'use strict';
 const fs = require('fs');
@@ -9,6 +10,8 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
+const previousArg = process.argv.indexOf('--previous-root');
+const previousRoot = previousArg < 0 ? null : path.resolve(process.argv[previousArg + 1]);
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -21,15 +24,16 @@ function findBrowser() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function startServer() {
   return new Promise((resolve) => {
+    let root = previousRoot || ROOT;
     const srv = http.createServer((req, res) => {
       let rel = decodeURIComponent((req.url || '/').split('?')[0]);
       if (rel === '/') rel = '/index.html';
-      const fp = path.join(ROOT, rel);
-      if (!fp.startsWith(ROOT) || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) { res.writeHead(404); res.end('404'); return; }
+      const fp = path.join(root, rel);
+      if (!fp.startsWith(root + path.sep) || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) { res.writeHead(404); res.end('404'); return; }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(fp).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       fs.createReadStream(fp).pipe(res);
     });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, port: srv.address().port }));
+    srv.listen(0, '127.0.0.1', () => resolve({ srv, port: srv.address().port, deploy: () => { root = ROOT; } }));
   });
 }
 class CDP {
@@ -39,6 +43,7 @@ class CDP {
       let m; try { m = JSON.parse(String(ev.data)); } catch (e) { return; }
       if (m.id && this.pending.has(m.id)) { const p = this.pending.get(m.id); this.pending.delete(m.id); m.error ? p.reject(new Error(m.error.message || 'CDP error')) : p.resolve(m.result); }
       else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails || {}; this.errors.push(d.exception && (d.exception.description || d.exception.value) || d.text || 'exception'); }
+      if (this.onEvent) this.onEvent(m);
     });
   }
   send(method, params, sid) {
@@ -53,10 +58,86 @@ async function evalJs(cdp, sid, expr) {
   if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text || 'evaluate error');
   return r.result ? r.result.value : undefined;
 }
+async function waitForPage(cdp, sid, expression) {
+  for (let i = 0; i < 240; i++) {
+    if (await evalJs(cdp, sid, expression).catch(() => false)) return;
+    await sleep(100);
+  }
+  throw new Error('等待页面状态超时: ' + expression);
+}
+
+async function verifyUpgrade(cdp, sid, base, deploy, cacheName, ok) {
+  const resources = ['index.html', 'src/ui/title-altar.css', 'src/flow/battle.js', 'src/ui/fx-ember-missile.js'];
+  const responses = new Map();
+  cdp.onEvent = ({ method, params, sessionId }) => {
+    if (sessionId !== sid || method !== 'Network.responseReceived') return;
+    const file = new URL(params.response.url).pathname.slice(1);
+    if (resources.includes(file)) responses.set(file, params.requestId);
+  };
+  async function versions() {
+    const versions = {};
+    for (const file of resources) {
+      const id = responses.get(file);
+      const result = id && await cdp.send('Network.getResponseBody', { requestId: id }, sid);
+      const text = (result?.base64Encoded ? Buffer.from(result.body, 'base64').toString('utf8') : result?.body)?.replace(/\r\n/g, '\n');
+      const matches = root => text === fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
+      const previous = matches(previousRoot);
+      const current = matches(ROOT);
+      versions[file] = previous && current ? 'both' : previous ? 'previous' : current ? 'current' : 'unknown';
+    }
+    return versions;
+  }
+  async function open() {
+    const last = await evalJs(cdp, sid, 'performance.timeOrigin');
+    responses.clear();
+    await cdp.send('Page.navigate', { url: base }, sid);
+    await waitForPage(cdp, sid, `performance.timeOrigin !== ${last} && document.readyState === 'complete' && !!window.__battle`);
+    return versions();
+  }
+  const original = await open();
+  await waitForPage(cdp, sid, '!!navigator.serviceWorker.controller');
+  const oldKeys = await evalJs(cdp, sid, 'caches.keys()');
+  const before = await evalJs(cdp, sid, "__battle.startRunChar('knight', 42042, 0); CardSave.readSave()?.run.seed");
+  ok('真实旧版 SW 已接管并生成战斗存档', oldKeys.includes('cb-shell-v3.5') && before === 42042 &&
+    Object.values(original).every(v => v === 'previous' || v === 'both'), JSON.stringify({ oldKeys, before, original }));
+  // Leave the old game so the first online launch starts from an installed SW and its genuine cache.
+  await cdp.send('Page.navigate', { url: 'about:blank' }, sid);
+  await waitForPage(cdp, sid, "location.href === 'about:blank'");
+  deploy();
+  const first = await open();
+  const firstVersions = new Set(Object.values(first).filter(v => v !== 'both'));
+  ok('已安装旧版的首次联网打开使用同一套资源', !firstVersions.has('unknown') && firstVersions.size <= 1, JSON.stringify(first));
+  // The old tab keeps its controller until it closes. Wait for precache before leaving it.
+  await evalJs(cdp, sid, 'navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)');
+  await waitForPage(cdp, sid, 'navigator.serviceWorker.getRegistration().then(r => !!r?.waiting)');
+  await cdp.send('Page.navigate', { url: 'about:blank' }, sid);
+  await waitForPage(cdp, sid, "location.href === 'about:blank'");
+  await sleep(500);
+  const after = await open();
+  const keys = await evalJs(cdp, sid, 'caches.keys()');
+  ok('更新接管后首次打开加载同一套新资源', Object.values(after).every(v => v === 'current' || v === 'both') && keys.join() === cacheName,
+    JSON.stringify({ keys, after }));
+  await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }, sid);
+  try {
+    const offlineVersions = await open();
+    const offline = await evalJs(cdp, sid, `(async function(){
+      const prompt = document.getElementById('savePrompt').classList.contains('show');
+      document.getElementById('saveContinue').click();
+      await Promise.all(Object.values(emberMissileAtlases).map(a => a.decoded));
+      return {prompt, seed:Run?.seed, turn:S?.turn, atlas:Object.values(emberMissileAtlases).map(a => a.ready)};
+    })()`);
+    ok('从真实旧版升级后可离线续档且四段图集可用', offline.prompt && offline.seed === 42042 && offline.turn === 'player' && offline.atlas.length === 4 &&
+      offline.atlas.every(Boolean) && Object.values(offlineVersions).every(v => v === 'current' || v === 'both'), JSON.stringify({ offline, offlineVersions }));
+    await evalJs(cdp, sid, 'CardSave.clearSave(CardSave.getActiveSlot())');
+  } finally {
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, sid);
+  }
+}
+
 async function main() {
   const browser = findBrowser(); if (!browser) { console.error('未找到 Chrome / Edge'); process.exit(2); }
   const results = []; const ok = (name, pass, detail) => { results.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) }); };
-  const { srv, port } = await startServer();
+  const { srv, port, deploy } = await startServer();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'card-pwa-v21-'));
   const proc = spawn(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   let cdp = null;
@@ -74,12 +155,14 @@ async function main() {
     const { sessionId: sid } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     await cdp.send('Page.enable', {}, sid); await cdp.send('Runtime.enable', {}, sid); await cdp.send('Network.enable', {}, sid);
     const base = 'http://127.0.0.1:' + port + '/index.html';
+    const cacheName = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_NAME = '(cb-shell-v3\.5(?:-b\d+)?)'/)[1];
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__CB_NO_STORY__ = true;' }, sid);
+    if (previousRoot) await verifyUpgrade(cdp, sid, base, deploy, cacheName, ok);
     await cdp.send('Page.navigate', { url: base }, sid);
     await sleep(1800);
     const ready = await evalJs(cdp, sid, `(async function(){ try { var r=await Promise.race([navigator.serviceWorker.ready.then(function(){return true;}), new Promise(function(res){setTimeout(function(){res(false);},5000);})]); return r; } catch(e){ return false; } })()`);
     ok('http 下 Service Worker 注册并 ready', ready === true, ready);
     await sleep(1200);
-    const cacheName = 'cb-shell-v3.5';
     const cacheInfo = await evalJs(cdp, sid, `(async function(){ try { var names=await caches.keys(); var c=await caches.open(${JSON.stringify(cacheName)}); var reqs=await c.keys(); var urls=reqs.map(function(r){return new URL(r.url).pathname;}); return {names:names, count:urls.length, urls:urls.sort()}; } catch(e){ return {err:String(e)}; } })()`);
     const want = ['./index.html', './manifest.webmanifest', './src/core/v30-data.js', './src/core/rules.js', './src/core/save.js', './src/audio/audio.js', './src/ui/render.js', './src/ui/theme.css', './src/ui/theme-v21.css', './src/ui/theme-v22.css', './src/ui/theme-v23.css', './src/ui/theme-v24.css', './src/ui/theme-v25.css', './src/ui/theme-v26.css', './src/ui/theme-v27.css', './src/ui/theme-v30.css', './src/ui/v24.js', './src/ui/v25.js', './src/ui/v26.js', './src/ui/v27.js', './src/ui/v30.js', './src/ui/v30-story.js', './src/ui/fx.js', './src/ui/i18n.js', './src/ui/input.js', './src/flow/meta.js', './src/flow/battle.js', './assets/story/prologue_gate.webp', './assets/story/prologue_wanderer.webp', './assets/story/prologue_throne.webp', './assets/icon-192.png', './assets/icon-512.png'];
     want.push('./src/ui/battle-altar.css', './src/ui/battle-hud.css', './src/ui/battle-cards.css', './src/ui/battle-skill-fx.css', './src/ui/fx-ember-missile.js', './src/ui/fx-skills.js', './assets/fx/skill-fx-blood.webp', './assets/fx/skill-fx-arcane.webp');
@@ -148,7 +231,10 @@ async function main() {
   await sleep(200); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
   try { srv.close(); } catch (e) {}
   let pass = 0, fail = 0;
-  results.forEach((r) => { if (r.pass) { pass++; console.log('  \u2714 ' + r.name); } else { fail++; console.log('  \u2718 ' + r.name + ' [' + r.detail + ']'); } });
+  results.forEach((r) => {
+    if (r.pass) pass++; else fail++;
+    console.log('  ' + (r.pass ? '\u2714 ' : '\u2718 ') + r.name + (r.detail && (!r.pass || previousRoot) ? ' [' + r.detail + ']' : ''));
+  });
   console.log('\nPWA-V21: ' + pass + ' passed, ' + fail + ' failed, ' + results.length + ' total');
   process.exit(fail ? 1 : 0);
 }
