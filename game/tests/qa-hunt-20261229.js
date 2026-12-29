@@ -176,6 +176,10 @@ function browserHelpers() {
     Object.assign(unit, values);
     UI.renderAll();
   };
+  const saves = () => ({
+    active: localStorage.getItem(CardSave.ACTIVE_SLOT_KEY),
+    slots: CardSave.listSaveSlots().map(s => CardSave.readSlotRaw(s.slot))
+  });
   const intent = (index, values) => set(foe(index), { intent: { name: 'QA', ...values } });
   const snapshot = () => ({
     energy: S.energy, turn: S.turn, turnNo: S.turnNo, over: S.over, resolving,
@@ -192,7 +196,7 @@ function browserHelpers() {
     const selector = '.ember-missile-stage:not(.ember-missile-impact-glow)';
     const track = el => {
       if (seen.has(el)) return seen.get(el);
-      const row = { stage: el.dataset.stage, at: performance.now(), frames: [], rect: el.isConnected ? viewportRect(el) : null, opacity: [] };
+      const row = { stage: el.dataset.stage, mode: el.dataset.mode, at: performance.now(), frames: [], rect: el.isConnected ? viewportRect(el) : null, opacity: [] };
       seen.set(el, row);
       log.push(row);
       return row;
@@ -225,7 +229,7 @@ function browserHelpers() {
     const bottom = new DOMPoint(sprite.x.baseVal.value + sprite.width.baseVal.value, sprite.y.baseVal.value + sprite.height.baseVal.value).matrixTransform(screen);
     return { x: Math.min(top.x, bottom.x), y: Math.min(top.y, bottom.y), width: Math.abs(bottom.x - top.x), height: Math.abs(bottom.y - top.y) };
   };
-  window.QA = { get, all, show, rect, center, sleep, card, hand, setup, foe, target, set, intent, snapshot, observeFx, viewportRect };
+  window.QA = { get, all, show, rect, center, sleep, card, hand, setup, foe, target, set, intent, saves, snapshot, observeFx, viewportRect };
 }
 
 async function begin(ids = ['hound'], cards = ['zhanhun'], anim = 'off', energy = 20) {
@@ -319,24 +323,50 @@ entry(3, async () => {
 
 entry(4, async () => {
   await begin(['hound'], ['yujin'], 'full');
-  const d = await js(async () => {
-    const initial = S.turnNo;
-    const first = __battle.playCard(0);
-    const wasResolving = resolving;
-    QA.get('#endTurn').click();
-    const during = QA.snapshot();
-    await first;
-    const afterCard = QA.snapshot();
-    for (let i = 0; i < 80 && S.turn === 'enemy'; i++) await QA.sleep(50);
-    await QA.sleep(400);
-    return { initial, wasResolving, during: [during.turn, during.turnNo], afterCard: afterCard.foes[0].hp, end: [S.turn, S.turnNo] };
+  await js(() => {
+    QA.intent(0, { type: 'block', value: 0 });
+    window.qaCast = __battle.playCard(0);
+    for (let i = 0; i < 5; i++) QA.get('#endTurn').click();
   });
+  const during = await js(() => ({ turn: S.turn, count: S.turnNo, hp: QA.foe().hp, resolving,
+    pending: !!S.endTurnPending, label: QA.get('#endTurn').textContent, disabled: QA.get('#endTurn').disabled }));
+  await shot('TC-04-pending');
+  const afterCard = await js(async () => {
+    await window.qaCast;
+    return QA.snapshot();
+  });
+  await until(() => js(initial => S.turn === 'player' && S.turnNo > initial, during.count));
+  await delay(400);
+  const next = await read();
   await shot('TC-04-after-one-click');
-  if (d.end[1] === d.initial) {
-    await js(async () => { QA.get('#endTurn').click(); while (S.turn === 'enemy') await QA.sleep(50); });
-    d.afterSecondClick = await js(() => [S.turn, S.turnNo]);
-  }
-  return check(d.wasResolving && d.during.join() === 'player,' + d.initial && d.afterCard === 55 && d.end.join() === 'player,' + (d.initial + 1), d);
+  await begin(['hound'], ['yujin'], 'full');
+  const lethal = await js(async () => {
+    QA.set(QA.foe(), { hp: 1 });
+    const initial = S.turnNo;
+    const cast = __battle.playCard(0);
+    QA.get('#endTurn').click();
+    await cast;
+    return { over: S.over, turn: S.turn, initial, count: S.turnNo, pending: !!S.endTurnPending,
+      discarded: S.discardPile.map(card => card.id) };
+  });
+  await begin(['hound'], ['zhanhun'], 'full');
+  const stale = await js(async () => {
+    const oldCast = __battle.playCard(0);
+    QA.get('#endTurn').click();
+    QA.setup(['hound'], ['yujin'], 'full');
+    QA.intent(0, { type: 'block', value: 0 });
+    const newCast = __battle.playCard(0);
+    QA.get('#endTurn').click();
+    await oldCast;
+    const duringNew = { resolving, pending: !!S.endTurnPending, turn: S.turn };
+    await newCast;
+    return { ...duringNew, newTurn: S.turn, damage: S.stats.dmgDealt };
+  });
+  return check(during.resolving && during.pending && during.disabled && during.label === '等待出牌结算' && during.turn === 'player' && during.hp === 60 &&
+    afterCard.foes[0].hp === 55 && afterCard.discard.includes('qa-0') && next.turnNo === during.count + 1 && next.turn === 'player' &&
+    lethal.over && lethal.turn === 'over' && lethal.count === lethal.initial && !lethal.pending && lethal.discarded.includes('yujin') &&
+    stale.resolving && stale.pending && stale.turn === 'player' && stale.newTurn === 'enemy' && stale.damage === 5,
+  { during, afterCard: { hp: afterCard.foes[0].hp, discarded: afterCard.discard }, next: [next.turn, next.turnNo], lethal, stale });
 });
 
 entry(5, async () => {
@@ -450,21 +480,45 @@ entry(13, async () => {
 });
 
 entry(14, async () => {
-  await begin(['hound', 'guard', 'hound', 'guard', 'hound']);
-  const d = await js(async () => {
-    const initial = S.enemies.map(e => e.uid);
-    S.enemies.forEach((e, i) => QA.intent(i, i === 0 ? { type: 'summon', summonId: 'hound', maxMinions: 2, count: 1 } : { type: 'block', value: 0 }));
-    await endTurn();
-    const boxes = S.enemies.map(e => QA.rect(actorElForEnemy(e)));
-    const bounds = boxes.map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]);
-    const overlaps = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b, j) => ({
-      pair: [i, i + j + 1], area: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
-        Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
-    }))).filter(x => x.area > 4);
-    return { initial, final: S.enemies.map(e => e.uid), block: QA.foe().block, bounds, overlaps };
-  });
-  await shot('TC-14-full-formation');
-  return check(d.initial.join() === d.final.join() && d.final.length === 5 && d.block === 6 && d.overlaps.length === 0, d);
+  const formations = [];
+  try {
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      await viewport(width, height);
+      for (const count of [4, 5]) {
+        await begin(['hound', 'guard', 'hound', 'guard', 'hound'].slice(0, count));
+        const d = await js(async n => {
+          const initial = S.enemies.map(e => e.uid);
+          if (n === 5) {
+            S.enemies.forEach((_, i) => QA.intent(i, i === 0
+              ? { type: 'summon', summonId: 'hound', maxMinions: 2, count: 1 }
+              : { type: 'block', value: 0 }));
+            await endTurn();
+          }
+          const actors = S.enemies.map(actorElForEnemy);
+          const boxes = actors.map(QA.rect);
+          const overlaps = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b, j) => ({
+            pair: [i, i + j + 1], area: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+              Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+          }))).filter(x => x.area > 4);
+          const targets = actors.map(el => {
+            const point = QA.center(el.querySelector('img'));
+            return { point, uid: el.dataset.uid, dragHit: enemyActorAtPoint(point.x, point.y)?.uid };
+          });
+          return { initial, final: S.enemies.map(e => e.uid), block: QA.foe().block, overlaps, targets };
+        }, count);
+        for (const target of d.targets) {
+          await click(target.point);
+          target.clickHit = await js(() => S.targetUid);
+        }
+        await shot(`TC-14-${count}-enemies-${width}`);
+        formations.push({ width, height, count, ...d });
+      }
+    }
+  } finally {
+    await viewport(1560, 960);
+  }
+  return check(formations.every(d => d.initial.join() === d.final.join() && d.final.length === d.count &&
+    (d.count === 4 || d.block === 6) && d.overlaps.length === 0 && d.targets.every(t => t.clickHit === t.uid && t.dragHit === t.uid)), formations);
 });
 
 entry(15, async () => {
@@ -583,32 +637,55 @@ entry(18, async () => {
 entry(19, async () => {
   await cdp('Network.setBypassServiceWorker', { bypass: true });
   await cdp('Network.setCacheDisabled', { cacheDisabled: true });
-  const requests = [];
-  await cdp('Fetch.enable', { patterns: [{ urlPattern: '*ember-missile-*-512.webp' }] });
-  eventHook = msg => { if (msg.method === 'Fetch.requestPaused') requests.push(msg.params.requestId); };
+  const runs = [];
   try {
-    await cdp('Page.navigate', { url: origin + '/index.html?qa=cold' });
-    await until(() => requests.length >= 4 && js("typeof __battle !== 'undefined'").catch(() => false));
-    const before = await js(() => {
-      QA.setup(['hound'], ['yujin'], 'full');
-      QA.observeFx();
-      const ready = Object.values(emberMissileAtlases).map(a => a.ready);
-      window.qaCast = __battle.playCard(0);
-      return ready;
-    });
-    await delay(1000);
-    await shot('TC-19-cold-cast');
-    const during = await js(() => ({ stages: QA.fx.map(x => x.stage), hp: QA.foe().hp }));
-    for (let i = 0; i < requests.length; i++) await cdp('Fetch.continueRequest', { requestId: requests[i] });
-    eventHook = null;
-    await cdp('Fetch.disable');
-    const after = await js(async () => {
-      await Promise.all(Object.values(emberMissileAtlases).map(a => a.decoded));
-      await window.qaCast;
-      await QA.sleep(2900);
-      return { ready: Object.values(emberMissileAtlases).map(a => a.ready), stages: [...new Set(QA.fx.map(x => x.stage))], hp: QA.foe().hp };
-    });
-    return check(before.every(v => !v) && after.ready.every(Boolean) && after.stages.length === 4 && after.hp === 55, { before, during, after });
+    for (const { name, stage, anim, delayed, missing } of [
+      { name: 'all-slow', stage: '*', anim: 'full', delayed: 4 },
+      { name: 'one-slow-lite', stage: 'residual', anim: 'lite', delayed: 1 },
+      { name: 'one-missing', stage: 'impact', anim: 'full', delayed: 1, missing: true }
+    ]) {
+      const requests = [];
+      await cdp('Fetch.enable', { patterns: [{ urlPattern: '*ember-missile-' + stage + '-512.webp' }] });
+      eventHook = msg => { if (msg.method === 'Fetch.requestPaused') requests.push(msg.params.requestId); };
+      const url = origin + '/index.html?qa=' + name;
+      await cdp('Page.navigate', { url });
+      await until(() => requests.length >= delayed && js((href, count) => location.href === href &&
+        typeof __battle !== 'undefined' && Object.values(emberMissileAtlases).filter(a => !a.ready).length === count, url, delayed).catch(() => false));
+      const before = await js(level => {
+        QA.setup(['hound'], ['yujin', 'yujin'], level);
+        QA.observeFx();
+        const ready = Object.values(emberMissileAtlases).filter(a => a.ready).length;
+        window.qaCast = __battle.playCard(0);
+        return ready;
+      }, anim);
+      await until(() => js(() => !!QA.get('.ember-missile-charge[data-mode="fallback"]')));
+      await shot('TC-19-' + name);
+      for (const requestId of requests) {
+        if (missing) await cdp('Fetch.failRequest', { requestId, errorReason: 'Failed' });
+        else await cdp('Fetch.continueRequest', { requestId });
+      }
+      eventHook = null;
+      await cdp('Fetch.disable');
+      const casts = await js(async () => {
+        const summarize = () => ({ hp: QA.foe().hp, stages: QA.fx.map(x => ({
+          stage: x.stage, mode: x.mode, frames: new Set(x.frames).size, visible: x.rect?.width > 0, cleaned: !!x.end
+        })) });
+        await Promise.all(Object.values(emberMissileAtlases).map(a => a.decoded));
+        const ready = Object.values(emberMissileAtlases).filter(a => a.ready).length;
+        await window.qaCast;
+        await QA.sleep(2800);
+        const cold = summarize();
+        QA.observeFx();
+        await __battle.playCard(0);
+        await QA.sleep(2800);
+        return { ready, cold, second: summarize() };
+      });
+      runs.push({ name, before, delayed, missing: !!missing, ...casts });
+    }
+    const uses = (cast, mode) => cast.stages.map(x => x.stage).join() === 'charge,projectile,impact,residual' &&
+      cast.stages.every(x => x.mode === mode && x.visible && x.frames > 1 && x.cleaned);
+    return check(runs.every(d => d.before === 4 - d.delayed && d.ready === (d.missing ? 3 : 4) &&
+      uses(d.cold, 'fallback') && uses(d.second, d.missing ? 'fallback' : 'atlas') && d.cold.hp === 55 && d.second.hp === 50), runs);
   } finally {
     eventHook = null;
     await cdp('Fetch.disable');
@@ -791,20 +868,56 @@ entry(26, async () => {
 entry(27, async () => {
   await cleanTitle(true);
   await js(seedFourSlots);
-  const d = await js(() => {
+  const confirmation = await js(() => {
+    Run = null;
     __battle.showTitle();
-    const slot = CardSave.getActiveSlot();
-    const before = CardSave.readSlot(slot).run.seed;
+    window.qaBefore = QA.saves();
     QA.get('#titleStart').click();
-    const confirmation = QA.show('#savePrompt') || QA.show('#slotView') || QA.show('#exitView');
-    const enteredMap = QA.show('#mapView');
-    const afterStart = CardSave.readSlot(slot).run.seed;
-    if (enteredMap) QA.get('.map-node.avail')?.click();
-    const afterNode = CardSave.readSlot(slot).run.seed;
-    return { slot, before, afterStart, afterNode, newSeed: Run.seed, confirmation, enteredMap };
+    return { visible: QA.show('#overwriteView'), info: QA.get('#overwriteInfo').textContent, waiting: !Run,
+      unchanged: JSON.stringify(QA.saves()) === JSON.stringify(window.qaBefore) };
   });
-  await shot('TC-27-after-start');
-  return check(d.confirmation && d.before === d.afterNode, d);
+  await shot('TC-27-overwrite-confirmation');
+  const round = await js(() => {
+    const unchanged = () => JSON.stringify(QA.saves()) === JSON.stringify(window.qaBefore);
+    QA.get('#overwriteCancel').click();
+    const cancel = unchanged() && !QA.show('#overwriteView') && QA.show('#titleScreen');
+    openSeedDialog();
+    startCustomSeed('27127');
+    const seedPrompt = QA.show('#overwriteView') && unchanged() && !Run;
+    QA.get('#overwriteCancel').dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    const escape = unchanged() && !QA.show('#overwriteView') && QA.show('#seedView');
+    startCustomSeed('27127');
+    QA.get('#overwriteConfirm').click();
+    const confirmed = QA.show('#mapView') && !QA.show('#seedView') && !QA.show('#overwriteView') && CardSave.readSave()?.run.seed === 27127;
+    const beforeSecond = QA.saves();
+    clearSave(2);
+    localStorage.setItem(CardSave.slotKey(4), '{ damaged slot');
+    __battle.showTitle();
+    QA.get('#titleStart').click();
+    const free = QA.show('#mapView') && CardSave.getActiveSlot() === 2 && CardSave.readSlot(2)?.run.seed === Run?.seed &&
+      CardSave.readSlotRaw(4) === '{ damaged slot';
+    return { cancel, seedPrompt, escape, confirmed, free,
+      otherSlotsRetained: beforeSecond.slots.slice(0, 3).every((raw, i) => raw === window.qaBefore.slots[i]) };
+  });
+  const defeat = await js(() => {
+    QA.get('.map-node.avail')?.click();
+    endBattle('lose');
+    const freeBefore = !CardSave.readSlotRaw(2);
+    const visible = QA.show('#result');
+    localStorage.setItem(CardSave.slotKey(2), window.qaBefore.slots[1]);
+    const filled = JSON.stringify(QA.saves());
+    QA.get('#restart').click();
+    const asked = QA.show('#overwriteView') && QA.show('#result');
+    QA.get('#overwriteCancel').click();
+    const cancelled = !QA.show('#overwriteView') && QA.show('#result') && JSON.stringify(QA.saves()) === filled;
+    clearSave(2);
+    QA.get('#restart').click();
+    return { visible, freeBefore, asked, cancelled, restarted: QA.show('#mapView') && !QA.show('#overwriteView') && CardSave.getActiveSlot() === 2 &&
+      CardSave.readSlot(2)?.run.seed === Run?.seed };
+  });
+  return check(confirmation.visible && confirmation.waiting && confirmation.unchanged &&
+    /存档槽 4.*灰烬行者.*进阶 3.*第 1 层/.test(confirmation.info) &&
+    Object.values(round).every(Boolean) && Object.values(defeat).every(Boolean), { confirmation, round, defeat });
 });
 
 async function finishBoss(seed = 28028) {
@@ -1035,31 +1148,69 @@ entry(34, async () => {
 
 entry(35, async () => {
   await cleanTitle(true);
-  const d = await js(() => {
-    __battle.startRunChar('knight', 35035, 0);
-    const slot = CardSave.getActiveSlot();
-    const main = CardSave.readSlot(slot).run;
-    __battle.exitRunToTitle(true);
+  await js(seedFourSlots);
+  const setup = await js(() => {
+    CardSave.setActiveSlot(2);
+    Run = null;
+    __battle.showTitle();
+    const campaign = QA.saves();
     __battle.v25OpenTrialHall();
     QA.get('[data-trial-start]')?.click();
     QA.get('#v25TrialIntroStart')?.click();
     const trial = Run?.trial?.id || null;
     if (trial) __battle.exitRunToTitle(true);
     QA.get('#trialHallClose')?.click();
-    const afterTrial = CardSave.readSlot(slot)?.run;
+    const trialIsolated = JSON.stringify(QA.saves()) === JSON.stringify(campaign);
     __battle.showTitle();
     QA.get('#titleDaily').click();
     QA.get('#titleStart').click();
-    const daily = Run?.daily;
+    const date = Run?.daily;
+    const mapSaved = CardSave.readDailySave(date)?.run.mapPos == null;
     QA.get('.map-node.avail')?.click();
+    const node = Run?.mapPos;
+    const seed = Run?.seed;
     __battle.exitRunToTitle(true);
-    const afterDaily = CardSave.readSlot(slot)?.run;
-    return { slot, main: main.seed, trial, afterTrial: afterTrial?.seed, daily,
-      afterDaily: afterDaily?.seed, savedDaily: afterDaily?.daily };
+    const dailySaved = CardSave.readDailySave(date)?.run.mapPos === node;
+    const dailyIsolated = JSON.stringify(QA.saves()) === JSON.stringify(campaign);
+    return { campaign, trial, trialIsolated, date, node, seed, mapSaved, dailySaved, dailyIsolated };
+  });
+  await navigate();
+  await js(() => {
+    QA.get('#v30NoticeOk')?.click();
+    QA.get('#titleDaily').click();
   });
   await shot('TC-35-after-daily');
-  if (!d.trial || !d.daily) return skipped(d);
-  return check(d.main === d.afterTrial && d.main === d.afterDaily && !d.savedDaily, d);
+  const d = await js(({ campaign, date, node, seed }) => {
+    const unchanged = () => JSON.stringify(QA.saves()) === JSON.stringify(campaign);
+    const afterReload = unchanged();
+    const label = QA.get('.ts-label').textContent;
+    QA.get('#titleStart').click();
+    const resumed = Run?.daily === date && Run?.seed === seed && Run?.mapPos === node && S && !S.over && unchanged();
+    exitRunToTitle(false);
+    const discarded = !CardSave.readDailySave(date) && unchanged();
+    QA.get('#titleDaily').click();
+    QA.get('#titleStart').click();
+    QA.get('.map-node.avail')?.click();
+    const oldDate = '2020-01-01';
+    const legacy = RULES.makeRun(35353, 'pyromancer', 0);
+    legacy.daily = oldDate;
+    const legacyRaw = JSON.stringify(RULES.makeSave(legacy, { settings: CardSave.collectSettings() }));
+    // 另一日期的独立存档应在结算时保留。
+    localStorage.setItem(dailySaveKey('2020-01-02'), legacyRaw.replace(oldDate, '2020-01-02'));
+    endBattle('lose');
+    const settled = Daily.date === date && Daily.lastResult === 'lose' && !CardSave.readDailySave(date) &&
+      CardSave.readDailySave('2020-01-02')?.run.seed === legacy.seed && unchanged();
+    exitRunToTitle(false);
+    localStorage.setItem(CardSave.slotKey(4), legacyRaw);
+    openSlots();
+    QA.get('.slot-card[data-slot="4"] [data-act="use"]').click();
+    const migrated = Run?.seed === legacy.seed && CardSave.readDailySave(oldDate)?.run.seed === legacy.seed && CardSave.readSlotRaw(4) == null &&
+      QA.saves().slots.slice(0, 3).every((raw, i) => raw === campaign.slots[i]) && QA.saves().active === campaign.active;
+    return { afterReload, label, resumed, discarded, settled, migrated };
+  }, setup);
+  const { campaign, ...evidence } = setup;
+  return check(setup.trial && setup.trialIsolated && setup.date && setup.node && setup.mapSaved && setup.dailySaved && setup.dailyIsolated &&
+    d.label === '继续每日挑战' && d.afterReload && d.resumed && d.discarded && d.settled && d.migrated, { ...evidence, ...d });
 });
 
 function inspectLayout() {
