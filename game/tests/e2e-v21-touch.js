@@ -227,7 +227,8 @@ async function measureTitle(cdp, label, touch) {
   const controls = await evalJS(cdp, `(function(){
     var title = document.getElementById('titleScreen');
     var targets = Array.from(title.querySelectorAll('#charOpts button, #ascOpts button, #titleSlots, #titleStart, .title-aux-bar button'));
-    var scrollTop = title.scrollTop;
+    var shell = title.querySelector('.title-shell');
+    var scrollTop = shell.scrollTop;
     var metrics = targets.filter(function(el){ return el.getClientRects().length; }).map(function(el){
       el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
       var r = el.getBoundingClientRect();
@@ -237,7 +238,7 @@ async function measureTitle(cdp, label, touch) {
         fits: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
         hit: el.contains(document.elementFromPoint(x, y)) };
     });
-    title.scrollTop = scrollTop;
+    shell.scrollTop = scrollTop;
     return metrics;
   })()`);
   const unreachable = controls.filter(el => !el.fits || !el.hit || (touch && (el.w < 43.5 || el.h < 43.5)));

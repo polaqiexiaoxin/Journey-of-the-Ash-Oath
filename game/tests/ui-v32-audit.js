@@ -313,7 +313,15 @@ async function runViewport(browser, vp) {
     var t = A.auditText(document.body, false);
     var fonts = document.fonts ? Array.from(document.fonts).map(function (f) { return { fam: f.family.replace(/["']/g, ''), weight: f.weight, status: f.status }; }) : [];
     var logo = document.querySelector('.title-logo');
-    var aux = A.qa('.title-aux-bar button').filter(A.vis).map(function (b) { return { id: b.id, text: (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 12), rect: A.rect(b) }; });
+    var portrait = document.body.classList.contains('portrait');
+    var shell = document.querySelector('#titleScreen .title-shell');
+    var scrollTop = shell.scrollTop;
+    var aux = A.qa('.title-aux-bar button').map(function (b) {
+      if (portrait) b.scrollIntoView({ block: 'center', behavior: 'instant' });
+      var r = b.getBoundingClientRect();
+      return { id: b.id, rect: A.rect(b), hit: A.vis(b) && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+    });
+    shell.scrollTop = scrollTop;
     return {
       vw: innerWidth, vh: innerHeight,
       v32: !!(window.V32 && window.V32.version === '3.5-ui'),
@@ -322,15 +330,15 @@ async function runViewport(browser, vp) {
       logo: logo ? { font: getComputedStyle(logo).fontFamily, weight: getComputedStyle(logo).fontWeight, text: (logo.textContent || '').trim().slice(0, 20) } : null,
       titleBad: t.bad, titleSeen: t.seen,
       docOverflow: document.documentElement.scrollWidth - innerWidth,
-      aux: aux, portrait: document.body.classList.contains('portrait')
+      aux: aux, portrait: portrait
     };
   })()`);
   ok('视口/运行环境：' + boot.vw + '×' + boot.vh + '，V32 精修层已加载', Math.abs(boot.vw - vp.w) <= 2 && Math.abs(boot.vh - vp.h) <= 2 && boot.v32, 'inner=' + boot.vw + 'x' + boot.vh + ' v32=' + boot.v32 + ' portrait=' + boot.portrait);
   ok('字体：EmberOath Serif 700 已加载且标题衬线生效', boot.fontCheck && boot.fontLoaded && !!boot.logo && /EmberOath Serif/.test(boot.logo.font) && String(boot.logo.weight) === '700', 'check=' + boot.fontCheck + ' loaded=' + boot.fontLoaded + ' logo=' + (boot.logo ? boot.logo.weight + ' ' + boot.logo.font : 'none'));
   ok('标题页：可见文本全部 ≥12px（共 ' + boot.titleSeen + ' 处）', boot.titleBad.length === 0, boot.titleBad.slice(0, 6).join(' | '));
   ok('标题页：无页面级横向滚动', boot.docOverflow <= 1, 'overflow=' + boot.docOverflow);
-  const auxBad = boot.aux.filter((b) => b.rect.h < 43.5 || b.rect.w < 43.5);
-  ok('标题底栏可见按钮：命中区 ≥44×44（' + boot.aux.map((b) => b.id).join('/') + '）', boot.aux.length >= 3 && auxBad.length === 0, auxBad.map((b) => b.id + ':' + b.rect.w + '×' + b.rect.h).join(' | '));
+  const auxBad = boot.aux.filter((b) => !b.hit || b.rect.h < 43.5 || b.rect.w < 43.5);
+  ok('标题底栏可用且命中区 ≥44×44（' + boot.aux.map((b) => b.id).join('/') + '）', boot.aux.length === 3 && auxBad.length === 0, JSON.stringify(auxBad));
   if (isDesktop && vp.w === 1600) await shot('01_title-1600');
 
   /* ============ 2. 地图与节点提示 ============ */
@@ -952,8 +960,17 @@ function A_hit(c) { return !!c && c.shown && c.rect.w >= 43.5 && c.rect.h >= 43.
       await js("(function(){ if(window.V30&&V30.setSettings) V30.setSettings({textSpeed:'instant'}); if(__battle.closeTutorial) __battle.closeTutorial(true); var ok=document.getElementById('v30NoticeOk')||document.getElementById('v30NoticeClose'); if(ok) ok.click(); })()");
       await sleep(400);
       await js(HELPERS);
-      const t = await js(String.raw`(function(){var A=window.__A32; var box=document.querySelector('.title-box')||document.querySelector('.title-screen')||document.body; var br=A.rect(box), sr=A.rect(document.getElementById('titleStart')); return { vw:innerWidth, vh:innerHeight, portrait:document.body.classList.contains('portrait'), docOverflow:document.documentElement.scrollWidth-innerWidth, box:br, start:sr, startShown:A.vis(document.getElementById('titleStart')), bodyW:Math.round(document.body.getBoundingClientRect().width) };})()`);
-      ok('特殊视口启动：' + t.vw + '×' + t.vh + '，竖屏判定=' + t.portrait + '，标题无横向滚动且主按钮在视口内', Math.abs(t.vw - sp.w) <= 2 && t.portrait === sp.portrait && t.docOverflow <= 1 && t.startShown && t.start.l >= -1 && t.start.r <= sp.w + 1 && t.start.b <= sp.h + 1, JSON.stringify(t));
+      const t = await js(String.raw`(function(){
+        var A = window.__A32;
+        var portrait = document.body.classList.contains('portrait');
+        var start = document.getElementById('titleStart');
+        if (portrait) start.scrollIntoView({ block: 'center', behavior: 'instant' });
+        var r = start.getBoundingClientRect();
+        return { vw:innerWidth, vh:innerHeight, portrait:portrait,
+          docOverflow:document.documentElement.scrollWidth-innerWidth, start:A.rect(start),
+          hit:A.vis(start) && start.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+      })()`);
+      ok('特殊视口启动：' + t.vw + '×' + t.vh + '，竖屏判定=' + t.portrait + '，标题无横向滚动且主按钮可点击', Math.abs(t.vw - sp.w) <= 2 && t.portrait === sp.portrait && t.docOverflow <= 1 && t.hit && t.start.l >= -1 && t.start.r <= sp.w + 1 && t.start.t >= -1 && t.start.b <= sp.h + 1, JSON.stringify(t));
       await js("startRun(12345,0,{charId:'knight',showTutorial:false})");
       await sleep(500);
       for (let i = 0; i < 36; i++) {

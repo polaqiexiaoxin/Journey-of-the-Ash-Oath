@@ -211,12 +211,20 @@ const HARNESS = `
       async function testTitleAndSettings() {
       var titleEl = $('titleScreen');
       var t1 = auditIn(titleEl, false);
-      ok('标题首屏：可见文本精简（≤55 项）', t1.seen <= 55 && t1.seen >= 30, 'seen=' + t1.seen);
-      var auxBtns = qa('.title-aux-bar button').filter(visRect);
-      var auxIds = auxBtns.map(function (x) { return x.id; });
-      ok('标题首屏：底栏仅保留 每日 / 设置 / 更多 3 个控件', auxBtns.length === 3 && auxIds.indexOf('titleSettings') >= 0 && auxIds.indexOf('titleMoreBtn') >= 0, auxIds.join(','));
+      var titleAndRoles = visRect(titleEl.querySelector('.title-logo')) && qa('#charOpts button').filter(visRect).length === 4;
+      ok('标题首屏：标题与四角色可见，文本≤55 项', titleAndRoles && t1.seen <= 55 && (!DESKTOP || t1.seen >= 30), 'seen=' + t1.seen);
       var ascDesc = $('v31AscDesc');
       ok('标题首屏：难度说明可见且为当前所选难度摘要', !!ascDesc && visRect(ascDesc) && /标准/.test(ascDesc.textContent || ''), ascDesc ? ascDesc.textContent : 'missing');
+      var footer = titleEl.querySelector('.title-aux-bar');
+      if (!DESKTOP) footer.scrollIntoView({ block: 'center', behavior: 'instant' });
+      var auxBtns = Array.from(footer.querySelectorAll('button'));
+      var auxIds = auxBtns.map(function (button) { return button.id; });
+      var auxHit = auxBtns.every(function (button) {
+        var r = button.getBoundingClientRect();
+        return visRect(button) && button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      ok('标题底栏：每日 / 设置 / 更多可点击' + (DESKTOP ? '（首屏）' : '（滚动后）'),
+        auxHit && auxIds.join(',') === 'titleDaily,titleSettings,titleMoreBtn', auxIds.join(',') + ' hit=' + auxHit);
 
       var moreBtn = $('titleMoreBtn'), morePanel = $('titleMorePanel');
       ok('更多抽屉：默认隐藏且 aria-expanded=false', !!morePanel && morePanel.hidden === true && moreBtn.getAttribute('aria-expanded') === 'false');
