@@ -44,6 +44,8 @@
     & #stage .actor.dead::before {opacity:0 !important}
     & #stage.multi-enemy .actor.enemy { bottom:41.6% !important; }
     & #stage.multi-enemy .actor.two-row-top { bottom:54% !important; }
+    & #stage.dense-enemies .actor.two-row-front { bottom:36% !important; }
+    & #stage.dense-enemies .actor.two-row-top { bottom:60% !important; }
     & #stage.multi-enemy #multiIntentBar {
       left:28% !important; right:auto !important; top:7.8% !important; transform:none !important; width:27% !important; max-width:27% !important;
       gap:.4cqh !important; justify-content:center !important;
@@ -58,6 +60,7 @@
       background:linear-gradient(90deg,transparent,#140f18bd 18%,#150f19e8 49%,#140e17c7 80%,transparent) !important;
     }
     & #stage.multi-enemy #battleVsTitle.show { display:flex !important; top:36% !important; width:33% !important; left:45% !important; }
+    & #stage.dense-enemies #battleVsTitle.show { top:44% !important; width:29% !important; left:43% !important; }
     & #battleVsTitle .vs-row { gap:1.2cqw !important; flex-direction:row !important; align-items:center !important; }
     & #battleVsTitle .vs-row .vs-name {
       font-size:var(--vs-size) !important; letter-spacing:.035em !important; color:#ffe5a7 !important;

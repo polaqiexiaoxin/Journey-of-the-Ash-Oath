@@ -1,4 +1,4 @@
-/* 余烬飞弹：Blender 分段图集，仅绘制施法、飞行和命中。 */
+/* 余烬飞弹：蓄力、飞行、命中和余烬。 */
 const emberMissileTile = 512;
 const emberMissileAtlases = Object.fromEntries([
   ['charge', 12, 4],
@@ -18,20 +18,38 @@ const emberMissileAtlases = Object.fromEntries([
   return [stage, atlas];
 }));
 
-function emberMissileSprite(svg, stage) {
+function emberMissileMode() {
+  return Object.values(emberMissileAtlases).every(atlas => atlas.ready) ? 'atlas' : 'fallback';
+}
+
+// 图集尚未解码时也能在同一时钟上演完四段。
+const emberMissileFallback = {
+  charge: '<circle r="38" fill="#ff6a24" opacity=".24"/><circle r="29" fill="none" stroke="#ff9d45" stroke-width="2"/><path fill="#ff812a" d="M0-39Q9-15 22-12Q40 4 22 24Q0 43-23 23Q-39 2-17-19Q-17 2-9-5Z"/><path fill="#ffe5a0" d="M3-23Q8-7 16 2Q19 17 6 23Q-7 27-15 16Q-18 3-7-3Q-9 7-2 7Z"/>',
+  projectile: '<path fill="#f65b20" d="M-49-12Q-32-11-12-23Q16-40 37-22Q56-6 40 15Q21 40-13 23Q-32 16-49 21L-27 4Z"/><path fill="#ffab4f" d="M-32 1Q-16-9 0-20Q22-32 39-13Q51 4 33 19Q10 33-12 14Z"/><ellipse cx="20" rx="22" ry="18" fill="#fff1ba"/>',
+  impact: '<circle r="41" fill="#ef6528" opacity=".45"/><circle r="46" fill="none" stroke="#ffb45d" stroke-width="2"/><path fill="#ff982f" d="M1-47L11-20L37-35L27-10L49 4L24 12L33 36L10 26L-1 48L-13 25L-39 38L-29 13L-48 0L-26-10L-32-36L-11-23Z"/><circle r="21" fill="#fff2b9"/>',
+  residual: '<path fill="#e85e21" opacity=".8" d="M-44 45Q-33 22-22 27Q-24 13-14 7Q-10 20-5 18Q4 3 0-43Q17-27 16-9Q28-14 24 4Q42 19 36 42Z"/><path fill="#ffbd5f" d="M-22 42Q-14 37-11 26Q-8 37-2 30Q7 22 8 2Q17 11 17 24Q29 30 24 43Z"/><circle cx="-18" cy="-9" r="2" fill="#ff9d45"/><circle cx="29" cy="-20" r="2" fill="#ffb368"/>'
+};
+
+function emberMissileSprite(svg, stage, mode) {
   const atlas = emberMissileAtlases[stage];
   const group = document.createElementNS(svg.namespaceURI, 'g');
   group.setAttribute('class', `ember-missile-stage ember-missile-${stage}`);
   group.dataset.stage = stage;
+  group.dataset.mode = mode;
   group.style.pointerEvents = 'none';
   const sprite = document.createElementNS(svg.namespaceURI, 'svg');
   sprite.style.overflow = 'hidden';
+  group.appendChild(sprite);
+  if (mode === 'fallback') {
+    sprite.setAttribute('viewBox', '-50 -50 100 100');
+    sprite.innerHTML = emberMissileFallback[stage];
+    return group;
+  }
   const image = document.createElementNS(svg.namespaceURI, 'image');
   image.setAttribute('href', atlas.image.src);
   image.setAttribute('width', atlas.width);
   image.setAttribute('height', atlas.height);
   sprite.appendChild(image);
-  group.appendChild(sprite);
   return group;
 }
 
@@ -45,11 +63,12 @@ function emberMissileSize(group, size, anchorX = .5, anchorY = .5) {
 
 function emberMissileFrame(group, index) {
   if (group.dataset.frame === String(index)) return;
+  group.dataset.frame = index;
+  if (group.dataset.mode === 'fallback') return;
   const { columns } = emberMissileAtlases[group.dataset.stage];
   const x = index % columns * emberMissileTile;
   const y = Math.floor(index / columns) * emberMissileTile;
   group.firstElementChild.setAttribute('viewBox', `${x} ${y} ${emberMissileTile} ${emberMissileTile}`);
-  group.dataset.frame = index;
 }
 
 function emberMissileOpacity() {
@@ -108,7 +127,7 @@ function emberMissileMantlePaths(age) {
   ];
 }
 
-function fireballFX(fromEl, toEl, isCurrentBattle, playAnimation) {
+function fireballFX(fromEl, toEl, isCurrentBattle, playAnimation, mode = emberMissileMode()) {
   if (!fireballSegmentAllowed()) return Promise.resolve();
   const svg = $('projectileFxSvg');
   const end = fireballPoint(toEl, svg, .5, .5);
@@ -134,10 +153,11 @@ function fireballFX(fromEl, toEl, isCurrentBattle, playAnimation) {
   const visual = document.createElementNS(svg.namespaceURI, 'g');
   visual.setAttribute('class', 'fireball-flight-layer');
   visual.style.opacity = emberMissileOpacity();
-  const charge = emberMissileSprite(svg, 'charge');
-  const projectile = emberMissileSprite(svg, 'projectile');
+  const atlas = mode === 'atlas';
+  const charge = emberMissileSprite(svg, 'charge', mode);
+  const projectile = emberMissileSprite(svg, 'projectile', mode);
   // 蓄力最饱满的画面高 242 px，以实际火焰中心为锚点。
-  emberMissileSize(charge, casterHeight * .34 * emberMissileTile / 242, 259 / emberMissileTile, 249 / emberMissileTile);
+  if (atlas) emberMissileSize(charge, casterHeight * .34 * emberMissileTile / 242, 259 / emberMissileTile, 249 / emberMissileTile);
   charge.setAttribute('transform', `translate(${start.x} ${start.y})`);
   emberMissileFrame(charge, 0);
   svg.appendChild(visual);
@@ -148,20 +168,22 @@ function fireballFX(fromEl, toEl, isCurrentBattle, playAnimation) {
     if (playEffect?.target?.isConnected) playEffect.target.remove();
     const age = elapsed - playMs;
     if (age < chargeMs) {
-      if (!charge.isConnected && emberMissileAtlases.charge.ready) visual.appendChild(charge);
+      if (!charge.isConnected) visual.appendChild(charge);
+      if (!atlas) emberMissileSize(charge, casterHeight * (.22 + .22 * age / chargeMs));
       const step = Math.floor(age * 12 / chargeMs);
       emberMissileFrame(charge, step < 6 ? step : 6 + (step - 6) % 6);
       return;
     }
     charge.remove();
-    if (!projectile.isConnected && emberMissileAtlases.projectile.ready) visual.appendChild(projectile);
+    if (!projectile.isConnected) visual.appendChild(projectile);
     const flightAge = age - chargeMs;
     const head = pathAt(emberLaunchProgress(flightAge / flightMs));
     const angle = Math.atan2(head.uy, head.ux) * 180 / Math.PI;
     projectile.setAttribute('transform', `translate(${head.x} ${head.y}) rotate(${angle})`);
     const frame = Math.floor(flightAge * 16 / flightMs) % 16;
     if (projectile.dataset.frame !== String(frame)) {
-      emberMissileSize(projectile, targetHeight * .38 * emberMissileTile / emberMissileProjectileHeights[frame], .623, .5);
+      if (atlas) emberMissileSize(projectile, targetHeight * .38 * emberMissileTile / emberMissileProjectileHeights[frame], .623, .5);
+      else emberMissileSize(projectile, targetHeight * .63, .70, .5);
       emberMissileFrame(projectile, frame);
     }
   };
@@ -219,7 +241,7 @@ function emberMissileImpactCanvas(svg, center, height) {
   };
 }
 
-function emberBurstFX(targetEl) {
+function emberBurstFX(targetEl, mode = emberMissileMode()) {
   if (!fireballSegmentAllowed()) return;
   const svg = $('projectileFxSvg');
   const center = fireballPoint(targetEl, svg, .5, .5);
@@ -234,12 +256,14 @@ function emberBurstFX(targetEl) {
   const impactSize = height * 1.05 * emberMissileTile / 325;
   const impactAnchorX = 264.5 / emberMissileTile, impactAnchorY = 242.5 / emberMissileTile;
   const impactPosition = `translate(${center.x} ${center.y})`;
-  const impact = emberMissileSprite(svg, 'impact');
-  emberMissileSize(impact, impactSize, impactAnchorX, impactAnchorY);
+  const atlas = mode === 'atlas';
+  const impact = emberMissileSprite(svg, 'impact', mode);
+  if (atlas) emberMissileSize(impact, impactSize, impactAnchorX, impactAnchorY);
+  else emberMissileSize(impact, height * .5);
   impact.setAttribute('transform', impactPosition);
   impact.style.opacity = opacity;
   emberMissileFrame(impact, 0);
-  const glow = flashAllowed ? emberMissileSprite(svg, 'impact') : null;
+  const glow = flashAllowed && atlas ? emberMissileSprite(svg, 'impact', mode) : null;
   if (glow) {
     glow.classList.replace('ember-missile-impact', 'ember-missile-impact-glow');
     glow.style.mixBlendMode = 'screen';
@@ -248,19 +272,17 @@ function emberBurstFX(targetEl) {
     glow.setAttribute('transform', impactPosition);
     emberMissileFrame(glow, 0);
   }
-  if (emberMissileAtlases.impact.ready) {
-    visual.appendChild(impact);
-    if (glow) visual.appendChild(glow);
-  }
+  visual.appendChild(impact);
+  if (glow) visual.appendChild(glow);
   const contact = flashAllowed ? emberMissileImpactCanvas(svg, center, height) : null;
   if (contact) {
     visual.appendChild(contact.surface);
     contact.paint(0);
   }
 
-  const residual = emberMissileSprite(svg, 'residual');
+  const residual = emberMissileSprite(svg, 'residual', mode);
   // 原始 Alpha 的主体峰值高 191 px，底边位于 342 px。
-  emberMissileSize(residual, height * .60 * emberMissileTile / 191, .5, 342 / emberMissileTile);
+  if (atlas) emberMissileSize(residual, height * .60 * emberMissileTile / 191, .5, 342 / emberMissileTile);
   residual.setAttribute('transform', `translate(${foot.x} ${foot.y})`);
   emberMissileFrame(residual, 0);
   svg.appendChild(visual);
@@ -280,14 +302,20 @@ function emberBurstFX(targetEl) {
       const age = Math.max(0, elapsed - hitstopMs);
       const frame = Math.floor(age * emberMissileAtlases.impact.frames / (impactMs - hitstopMs));
       emberMissileFrame(impact, frame);
+      if (!atlas) {
+        const progress = elapsed / impactMs;
+        emberMissileSize(impact, height * (.5 + .62 * Math.min(progress * 3, 1)));
+        impact.style.opacity = opacity * (1 - progress);
+      }
       if (glow) emberMissileFrame(glow, frame);
       return;
     }
     impact.remove();
     glow?.remove();
-    if (!residual.isConnected && emberMissileAtlases.residual.ready) visual.appendChild(residual);
+    if (!residual.isConnected) visual.appendChild(residual);
     const residualAge = elapsed - impactMs;
+    if (!atlas) emberMissileSize(residual, height * (.52 + .04 * Math.sin(residualAge / 110)), .5, .94);
     emberMissileFrame(residual, Math.floor(residualAge * 24 / 1000) % 16);
-    residual.style.opacity = Math.max(0, 1 - Math.max(0, residualAge - residualMs) / fadeMs);
+    residual.style.opacity = opacity * Math.max(0, 1 - Math.max(0, residualAge - residualMs) / fadeMs);
   }, () => visual.remove());
 }

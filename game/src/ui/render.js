@@ -332,17 +332,17 @@
           { l: 87, s: 0.69, b: 0, h: 90, row: 'front' }
         ];
         if (n === 4) return [
-          { l: 49, s: 0.62, b: 25, h: 70, row: 'top' },
-          { l: 70, s: 0.62, b: 25, h: 70, row: 'top' },
-          { l: 55, s: 0.74, b: 0, h: 80, row: 'front' },
-          { l: 81, s: 0.74, b: 0, h: 80, row: 'front' }
+          { l: 58, s: 0.53, b: 43, h: 56, row: 'top' },
+          { l: 82, s: 0.53, b: 43, h: 56, row: 'top' },
+          { l: 64, s: 0.62, b: 0, h: 64, row: 'front' },
+          { l: 86, s: 0.62, b: 0, h: 64, row: 'front' }
         ];
         return [
-          { l: 44, s: 0.57, b: 26, h: 66, row: 'top' },
-          { l: 63, s: 0.57, b: 26, h: 66, row: 'top' },
-          { l: 82, s: 0.57, b: 26, h: 66, row: 'top' },
-          { l: 52, s: 0.68, b: 0, h: 76, row: 'front' },
-          { l: 78, s: 0.68, b: 0, h: 76, row: 'front' }
+          { l: 55, s: 0.52, b: 43, h: 54, row: 'top' },
+          { l: 72, s: 0.52, b: 43, h: 54, row: 'top' },
+          { l: 89, s: 0.52, b: 43, h: 54, row: 'top' },
+          { l: 63, s: 0.60, b: 0, h: 63, row: 'front' },
+          { l: 85, s: 0.60, b: 0, h: 63, row: 'front' }
         ];
       };
       const ensureArrow = (el) => {
@@ -621,9 +621,9 @@
 
     renderButton() {
       const S = this.ctx.getState();
-      const disabled = S.turn !== 'player' || S.over;
+      const disabled = S.turn !== 'player' || S.over || !!S.endTurnPending;
       this.el.endTurn.disabled = disabled;
-      this.el.endTurn.textContent = S.turn === 'enemy' ? '敌方回合' : '结束回合';
+      this.el.endTurn.textContent = S.turn === 'enemy' ? '敌方回合' : S.endTurnPending ? '等待出牌结算' : '结束回合';
     },
 
     /* ---------------- 卡面描述（v0.9：由字段组合生成，兼容旧 11 张逐字文案） ---------------- */

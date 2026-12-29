@@ -500,13 +500,10 @@ function useSlot(slot) {
   const n = ClockClampSlot(slot);
   const inf = CardSave.inspectSlot(n);
   if (inf.corrupt) return false;
-  CardSave.setActiveSlot(n);
   closeSlots();
-  if (inf.valid && inf.save) {
-    continueSavedRun(n);
-    return true;
-  }
+  if (inf.valid) return continueSavedRun(n);
   // 空槽：设为当前槽，回到标题；下一次开始征程写入该槽
+  CardSave.setActiveSlot(n);
   if (!titleOpen) showTitleScreen(); else syncTitleResume();
   renderSlotsIfOpen();
   return true;
@@ -682,17 +679,47 @@ function startCustomSeed(text) {
   var wantAsc = parsed.ascension == null ? titleSelectedAsc : parsed.ascension;
   var asc = Math.min(maxU, Math.max(0, wantAsc | 0));
   var clamped = wantAsc > maxU;
-  titleDailyMode = false;
-  titleSelectedChar = charId;
-  titleSelectedAsc = asc;
   $('seedMsg').textContent = '使用种子 ' + parsed.seed + ' · ' + RULES.getCharacter(charId).short + ' · ' + (asc ? '进阶 ' + asc : '标准') + (clamped ? '（分享码进阶 ' + wantAsc + ' 尚未解锁，已按当前上限 ' + maxU + ' 开局）' : '') + '…';
   $('seedMsg').classList.add('ok');
-  closeSeedDialog();
-  hideTitleScreen();
-  startRun(parsed.seed, asc, { charId: charId });
-  return true;
+  return startCampaignInSlot(() => {
+    titleDailyMode = false;
+    titleSelectedChar = charId;
+    titleSelectedAsc = asc;
+    closeSeedDialog();
+    startRun(parsed.seed, asc, { charId: charId });
+  });
 }
 
+let pendingCampaignStart = null;
+function startCampaignInSlot(start) {
+  if (pendingCampaignStart) return false;
+  const slots = CardSave.listSaveSlots();
+  const active = slots.find((slot) => slot.active);
+  const empty = active.exists ? slots.find((slot) => !slot.exists) : active;
+  if (empty) {
+    setActiveSlot(empty.slot);
+    start();
+    return true;
+  }
+  pendingCampaignStart = { start, slot: active.slot, raw: readSlotRaw(active.slot) };
+  const r = active.summary;
+  $('overwriteInfo').textContent = r
+    ? `存档槽 ${active.slot} · ${r.charName} · 进阶 ${r.ascension} · 第 ${r.chapter} 幕 · 第 ${r.floor + 1} 层`
+    : `存档槽 ${active.slot} · 存档损坏`;
+  $('overwriteView').classList.add('show');
+  return false;
+}
+function closeCampaignOverwrite(confirm) {
+  const pending = pendingCampaignStart;
+  if (!pending) return false;
+  pendingCampaignStart = null;
+  $('overwriteView').classList.remove('show');
+  if (!confirm) return false;
+  if (readSlotRaw(pending.slot) !== pending.raw) return startCampaignInSlot(pending.start);
+  setActiveSlot(pending.slot);
+  pending.start();
+  return true;
+}
 
 /* =========================================================
    2.5 v1.3：标题界面（P2-7）与设置面板（P4-3）
@@ -705,6 +732,11 @@ function showTitleScreen() {
   if (titleSelectedAsc < 0) titleSelectedAsc = 0;
   if (!RULES.CHARACTERS[titleSelectedChar]) titleSelectedChar = 'knight';
   UI.renderTitle(Records, titleSelectedAsc, maxU, RULES.ASCENSION_MAX, titleSelectedChar, titleDailyMode, Daily, currentDailyChallenge());
+  const dailyResume = !!readDailySave(currentDailyChallenge().date);
+  $('titleStart').querySelector('.ts-label').textContent = titleDailyMode
+    ? (dailyResume ? '继续每日挑战' : '开始每日挑战')
+    : '开 始 征 程';
+  if (dailyResume && !titleDailyMode) $('titleDaily').querySelector('.aux-label').textContent = '每日挑战 · 可续局';
   $('titleScreen').classList.add('show');
   $('titleScreen').classList.toggle('daily-on', !!titleDailyMode);
   const achBadge = $('titleAchCount');
@@ -772,21 +804,23 @@ function titleToggleDaily() {
   return true;
 }
 function startFromTitle() {
-  if (!titleOpen) return false;
+  if (!titleOpen || pendingCampaignStart) return false;
   if (titleDailyMode) {
     const dc = currentDailyChallenge();
-    hideTitleScreen();
     titleDailyMode = false;
-    startRun(dc.seed, dc.ascension, { charId: dc.charId, dailyDate: dc.date });
-    showDailyStartBanner(dc);
-    return true;
+    const save = readDailySave(dc.date);
+    if (save) return continueDailyRun(save);
+    return startDailyRun(dc);
   }
   const maxU = RULES.unlockedAscension(Records.wins || 0);
   if (titleSelectedAsc > maxU) titleSelectedAsc = maxU;
   const asc = titleSelectedAsc;
   const ch = titleSelectedChar;
-  hideTitleScreen();
-  startRun(null, asc, { charId: ch });
+  return startCampaignInSlot(() => startRun(null, asc, { charId: ch }));
+}
+function startDailyRun(dc) {
+  startRun(dc.seed, dc.ascension, { charId: dc.charId, dailyDate: dc.date });
+  showDailyStartBanner(dc);
   return true;
 }
 
@@ -801,6 +835,9 @@ function openExitConfirm() {
   closeSettings();                           // 从设置面板进入时收起设置（退出弹层 1070 仍盖在设置 1060 之上）
   exitOpen = true;
   const el = $('exitView');
+  $('exitSub').textContent = Run.daily
+    ? '每日挑战进度会自动保存，可从主界面「每日挑战」恢复本局。'
+    : '当前征程进度会自动保存，可随时从主界面「继续征程」恢复本局。';
   if (el) el.classList.add('show');
   if (animLevel !== 'off') Sound.tone(420, 0.06, 'triangle', 0.03);
   return true;
@@ -827,8 +864,8 @@ function exitRunToTitle(save) {
     // v3.2.1 BUG-04/08：仅地图快照需要落盘；战斗内 / 节点内退出不再覆写 —— 开战（startBattleFromRun）与
     // 进入非战斗节点（enterMapNode）时已写入快照，战斗内扣血与药水消耗、节点内未完成的改动统一回滚到快照。
     if (Run && mapOpen) saveRun();
-  } else {
-    clearSave();
+  } else if (Run && !Run.recorded) {
+    clearRunSave();
   }
   battleEpoch++;                              // 作废进行中的出牌 / 回合协程
   if (S && !S.over) { S.turn = 'exited'; S.over = true; }
@@ -841,9 +878,9 @@ function exitRunToTitle(save) {
   rewards = null; pendingRelic = null; pendingPotion = null; pendingBossRelics = null; pendingActAdvance = false;
   resolving = false;
   S = null;
+  persistSettings(!!Run && !Run.daily && !Run.trial && !Run.recorded);
   Run = null;
   if (isTrialRun && window.V25 && window.V25.onTrialExited) window.V25.onTrialExited();
-  persistSettings();
   showTitleScreen();
   if (animLevel !== 'off') Sound.tone(520, 0.08, 'triangle', 0.03);
   return true;
@@ -1062,5 +1099,5 @@ function reducedMotion() {
 }
 function isBusyOverlay() {
   return exitOpen || mapOpen || titleOpen || settingsOpen || tutorialOpen || achOpen || codexOpen || historyOpen || seedOpen || statsOpen || slotsOpen || saveIOOpen || !!shop || !!camp || !!eventState || !!picker || rewards || (typeof pileOpen !== 'undefined' && pileOpen) ||
-    $('reward').classList.contains('show') || $('savePrompt').classList.contains('show') || $('bossRelic').classList.contains('show');
+    $('reward').classList.contains('show') || $('savePrompt').classList.contains('show') || $('bossRelic').classList.contains('show') || !!pendingCampaignStart;
 }

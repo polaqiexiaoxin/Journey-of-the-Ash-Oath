@@ -11,6 +11,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" as="image" href="./assets/fx/ember-missile-charge-512.webp" fetchpriority="low">
+<link rel="preload" as="image" href="./assets/fx/ember-missile-projectile-512.webp" fetchpriority="low">
+<link rel="preload" as="image" href="./assets/fx/ember-missile-impact-512.webp" fetchpriority="low">
+<link rel="preload" as="image" href="./assets/fx/ember-missile-residual-512.webp" fetchpriority="low">
 <title>卡牌战斗 · 烬誓骑士的征程</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -601,10 +605,11 @@ color:#2a1a06;background:linear-gradient(180deg,#ffe9a8,#d9a441 65%,#a8791f);bor
 .save-info span{padding:.4vh 1.1vw;border-radius:2vh;background:rgba(14,11,30,.7);border:1px solid rgba(217,164,65,.35);white-space:nowrap}
 .save-info b{color:#ffe9a8}
 .save-opts{display:flex;justify-content:center;gap:1.4vw;flex-wrap:wrap}
-#saveContinue,#saveDiscard{font-family:inherit;font-size:max(12px,1.5vh);font-weight:700;letter-spacing:.14em;padding:.85vh 2.2vw;border-radius:8px;cursor:pointer;
+#overwriteView{z-index:1090}
+#saveContinue,#saveDiscard,#overwriteConfirm,#overwriteCancel{font-family:inherit;font-size:max(12px,1.5vh);font-weight:700;letter-spacing:.14em;padding:.85vh 2.2vw;border-radius:8px;cursor:pointer;
 color:#f3e6c8;background:linear-gradient(180deg,#3a3166,#221c46);border:1px solid rgba(217,164,65,.7);box-shadow:0 3px 0 #14102a}
-#saveContinue{color:#2a1a06;background:linear-gradient(180deg,#ffe9a8,#d9a441 65%,#a8791f);border-color:#ffeec2;box-shadow:0 3px 0 #6d4a10}
-#saveContinue:active,#saveDiscard:active{transform:translateY(2px);box-shadow:0 1px 0 #14102a}
+#saveContinue,#overwriteConfirm{color:#2a1a06;background:linear-gradient(180deg,#ffe9a8,#d9a441 65%,#a8791f);border-color:#ffeec2;box-shadow:0 3px 0 #6d4a10}
+#saveContinue:active,#saveDiscard:active,#overwriteConfirm:active,#overwriteCancel:active{transform:translateY(2px);box-shadow:0 1px 0 #14102a}
 
 body.portrait .topbar{flex:0 0 20%;flex-direction:column;padding:1vh 2.6vw;gap:.7vh}
 body.portrait .panel{width:100%;height:calc(50% - .35vh);padding:.5vh 1.6vw}
@@ -1369,6 +1374,17 @@ button:focus:not(:focus-visible){outline:none}
 </div>
 </div>
 </div>
+<div class="overlay" id="overwriteView" role="dialog" aria-modal="true" aria-labelledby="overwriteTitle" aria-describedby="overwriteSub overwriteInfo">
+<div class="overlay-box save-box">
+<h2 id="overwriteTitle">覆盖存档</h2>
+<p class="overlay-sub" id="overwriteSub">存档槽已满。确认后，新征程将覆盖下列存档。</p>
+<p class="overlay-sub" id="overwriteInfo"></p>
+<div class="save-opts">
+<button type="button" id="overwriteCancel">取消</button>
+<button type="button" id="overwriteConfirm">确认覆盖并开局</button>
+</div>
+</div>
+</div>
 <div class="intro" id="intro">
 <div class="intro-box">
 <div class="intro-line"></div>
@@ -1689,13 +1705,15 @@ if (!b || b.disabled) return;
 if (b.id === 'eventContinue') { eventContinue(); return; }
 if (b.classList.contains('event-opt')) eventChoose(b.dataset.opt);
 });
-$('saveContinue').addEventListener('click', continueSavedRun);
-$('saveDiscard').addEventListener('click', discardSaveAndStart);
+$('saveContinue').addEventListener('click', () => continueSavedRun(Number($('savePrompt').dataset.slot)));
+$('saveDiscard').addEventListener('click', () => discardSaveAndStart(Number($('savePrompt').dataset.slot)));
+$('overwriteCancel').addEventListener('click', () => closeCampaignOverwrite(false));
+$('overwriteConfirm').addEventListener('click', () => closeCampaignOverwrite(true));
 
 document.addEventListener('click', (e) => {
 if (deckOpen || pileOpen) return;
 if (routeOpen || mapOpen || titleOpen || settingsOpen || exitOpen || statsOpen || slotsOpen || saveIOOpen || shop || camp || eventState || picker || $('bossRelic').classList.contains('show')) return;
-if (e.target.closest && e.target.closest('#reward, #result, #deckView, #pileView, #mapView, #bossRelic, #titleScreen, #settings, #shop, #camp, #event, #pickView, #savePrompt, #exitView, #statsView, #slotView, #saveIOView, #emberBanner')) return;
+if (e.target.closest && e.target.closest('#reward, #result, #deckView, #pileView, #mapView, #bossRelic, #titleScreen, #settings, #shop, #camp, #event, #pickView, #savePrompt, #overwriteView, #exitView, #statsView, #slotView, #saveIOView, #emberBanner')) return;
 if (!S || S.over) { if (selectedUid) { clearSelect(); UI.renderHand(); } return; }
 const foeClick = e.target.closest && e.target.closest('.actor.enemy[data-uid], .enemy-panel-item[data-uid]');
 if (!selectedUid) {
@@ -1726,17 +1744,24 @@ $('restart').addEventListener('click', () => {
 const btn = $('restart');
 const card = $('resultCard');
 const startNew = !!(btn && btn.dataset && btn.dataset.newRun === '1' && card && card.classList.contains('lose'));
-$('result').classList.remove('show');
-fitLayout();
 if (startNew) {
   // v3.4.1 BUG-25：败北页「开启新征程」直接开始新局（沿用本局角色与进阶，清掉已结束的旧局状态）
   const ch = btn.dataset.newChar || 'knight';
   const asc = parseInt(btn.dataset.newAsc || '0', 10) || 0;
-  delete btn.dataset.newRun; delete btn.dataset.newChar; delete btn.dataset.newAsc;
-  exitRunToTitle(false);
-  startRun(null, asc, { charId: ch, skipStory: false });
+  const dailyDate = Run && Run.daily;
+  const restartRun = () => {
+    delete btn.dataset.newRun; delete btn.dataset.newChar; delete btn.dataset.newAsc;
+    exitRunToTitle(false);
+    fitLayout();
+    if (dailyDate) startDailyRun(RULES.dailyChallenge(dailyDate));
+    else startRun(null, asc, { charId: ch });
+  };
+  if (dailyDate) restartRun();
+  else startCampaignInSlot(restartRun);
   return;
 }
+$('result').classList.remove('show');
+fitLayout();
 showTitleScreen();   // v1.3：结算后回标题，重新选难度（新解锁的进阶立即可选）
 });
 $('resultHome').addEventListener('click', () => {
@@ -1747,6 +1772,10 @@ $('resultHome').addEventListener('click', () => {
 
 document.addEventListener('keydown', (e) => {
 if (e.ctrlKey || e.metaKey || e.altKey) return;
+if ($('overwriteView').classList.contains('show')) {
+if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) closeCampaignOverwrite(false); }
+return;
+}
 const tag = e.target && e.target.tagName;
 if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 if (document.body.classList.contains('v30-story-open')) return;   // v3.1：剧情浮层打开时屏蔽战斗快捷键（含 Tab 目标切换）

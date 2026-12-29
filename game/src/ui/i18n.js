@@ -533,6 +533,11 @@
   /* ---- v2.3：长线目标 / 统计 / 存档槽 / 每日词缀 / 评级 / 余烬横幅 词条 ---- */
   Object.assign(DICT, {
     /* 标题：每日词缀与存档槽 */
+    '覆盖存档': 'Overwrite Save', '存档槽已满。确认后，新征程将覆盖下列存档。': 'All save slots are full. Starting a new expedition will overwrite this save.',
+    '确认覆盖并开局': 'Overwrite and Start', '存档损坏': 'Corrupted Save',
+    '继续每日挑战': 'Resume Daily Challenge', '开始每日挑战': 'Start Daily Challenge', '每日挑战 · 可续局': 'Daily Challenge · Resume Available',
+    '每日挑战进度会自动保存，可从主界面「每日挑战」恢复本局。': 'Daily Challenge progress is saved automatically. Resume it from Daily Challenge on the title screen.',
+    '等待出牌结算': 'Finishing Card',
     '今日词缀': 'Today\'s Affixes', '今日': 'Today', '今日每日挑战词缀：点击展开完整说明': 'Today\'s daily challenge affixes: click to expand full details', '今日每日挑战词缀': 'Today\'s Daily Challenge Affixes', '查看全部存档槽': 'View All Save Slots', '3 槽': '3 Slots', '槽': ' Slots', '从': 'From ', '派生': 'derived ', '最多': 'up to ',
     '从历史对局派生（最多最近 20 局）': 'Derived from run history (latest 20 runs)',
     '悬停 / 点击查看说明': 'Hover / click for details', '存 档 槽': 'SAVE SLOTS', '存档槽': 'Save Slot', '主用': 'Active',

@@ -282,6 +282,7 @@ function chooseRoute(kind) {
  */
 function newBattle(opts) {
   battleEpoch++;
+  resolving = false;
   const o = (typeof opts === 'number') ? { seed: opts } : (opts || {});
   const seed = o.seed == null ? 12345 : (o.seed >>> 0);
   let enemyId = o.enemyId || 'molge';
@@ -713,6 +714,7 @@ async function playCard(inst) {
   const ep = battleEpoch, st = S;
   clearSelect();
   resolving = true;
+  let settled = false;
   try {
     const ghost = spawnGhost(inst);
     S.energy -= card.cost;
@@ -736,9 +738,17 @@ async function playCard(inst) {
     }
     UI.renderPiles();
     checkEnd();
+    settled = true;
     return true;
   } finally {
-    resolving = false;
+    if (ep === battleEpoch && st === S) {
+      resolving = false;
+      if (st.endTurnPending) {
+        st.endTurnPending = false;
+        if (settled && st.turn === 'player' && !st.over) void endTurn();
+        else UI.renderButton();
+      }
+    }
   }
 }
 
@@ -747,6 +757,8 @@ async function resolveCard(card, playAnimation) {
   const pEl = $('playerActor');
   const pStatus = S.player.status;
   const primary = pickTargetEnemy() || S.enemy;
+  const fireball = !card.aoe && card.vfx === 'fireball';
+  const missileMode = fireball ? emberMissileMode() : null;
   const nonAoeTargets = () => (primary ? [primary] : []);
   const statusTargets = () => card.aoe ? aliveEnemyList() : nonAoeTargets();
   // v3.1 #17②：出牌动画队列上限 3 并发（同回合前 3 张完整演出，第 4 张起合并压缩到 ≤35ms）；点击 / 空格可跳过余下等待
@@ -811,7 +823,6 @@ async function resolveCard(card, playAnimation) {
       if (card.aoe ? RULES.isBattleWon(S) : (!primary || primary.hp <= 0)) break;
       const targets = card.aoe ? aliveEnemyList() : nonAoeTargets();
       const aoeMulti = card.aoe && targets.length > 1;
-      const fireball = !card.aoe && card.vfx === 'fireball';
       const slashDef = !card.aoe && !fireball && typeof skillSlashOf === 'function' ? skillSlashOf(card) : null;
       const drainDef = !card.aoe && !fireball && !slashDef && typeof skillDrainOf === 'function' ? skillDrainOf(card) : null;
       const lanceDef = !card.aoe && !fireball && !slashDef && !drainDef && typeof skillLanceOf === 'function' ? skillLanceOf(card) : null;
@@ -833,7 +844,7 @@ async function resolveCard(card, playAnimation) {
         } else {
           const targetEl = actorElForEnemy(targets[0] || primary);
           if (fireball) {
-            await fireballFX(pEl, targetEl, () => ep === battleEpoch, playAnimation);
+            await fireballFX(pEl, targetEl, () => ep === battleEpoch, playAnimation, missileMode);
             if (exitOpen && ep === battleEpoch) await fast(0);
           } else if (slashDef) {
             await playSlashFX(card, pEl, targetEl, () => ep === battleEpoch);
@@ -874,7 +885,7 @@ async function resolveCard(card, playAnimation) {
         const aoeLive = !!aoeDef && segOk;
         const echoLive = !!((drainDef || aoeDef || slashDef || lanceDef) && i > 0) && segOk;
         const skillLive = slashLive || drainLive || lanceLive || aoeLive || echoLive;
-        if (showFireballImpact) emberBurstFX(eEl);
+        if (showFireballImpact) emberBurstFX(eEl, missileMode);
         else if (skillLive) {
           // v3.5 重制：命中余波独立于主时钟非阻塞播放；易伤粉环保留为状态提示
           if (typeof playSkillImpactFX === 'function') playSkillImpactFX(card, eEl, { tier, kind, index: i }, () => ep === battleEpoch);
@@ -1263,7 +1274,12 @@ async function resolveCard(card, playAnimation) {
    6. 回合流程
    ========================================================= */
 async function endTurn() {
-  if (!S || S.turn !== 'player' || S.over || resolving || deckOpen) return;
+  if (!S || S.turn !== 'player' || S.over || deckOpen || S.endTurnPending) return;
+  if (resolving) {
+    S.endTurnPending = true;
+    UI.renderButton();
+    return;
+  }
   const ep = battleEpoch;
   clearSelect();               // 收起选牌提示与伤害预览
   S.player.healDown = 0;       // v3.1 #18：泣血治疗减半只覆盖上一个敌方回合后的玩家回合
@@ -1698,6 +1714,7 @@ function checkEnd() {
    7. 结算与战后三选一奖励（v0.9 P2-1 / P2-3）
    ========================================================= */
 function endBattle(result) {
+  S.endTurnPending = false;
   S.over = true;
   S.turn = 'over';
   if (window.V24) window.V24.endBattle(Run, S, result);
@@ -2325,7 +2342,7 @@ function showResult(result) {
     const d = RULES.ACHIEVEMENTS[id];
     if (d) queueEmberBanner({ kind: 'ach', glyph: d.glyph, title: '成就解锁', text: d.name, desc: d.desc, duration: 3400 });
   });
-  clearSave();   // v1.2 P4-2：整局已结束，清除未完成存档（v2.3：仅清除当前主用槽）
+  clearRunSave();
 }
 
 /* =========================================================

@@ -12,6 +12,7 @@ const SAVE_SLOT_COUNT = 3;
 const SAVE_SLOT_MAX = 4;
 const ACTIVE_SLOT_KEY = 'cb.save.active.v1';
 const SAVE_BACKUP_KEY = 'cb.save.backup.v1';
+const DAILY_SAVE_PREFIX = 'cb.save.daily.v1.';
 const SETTINGS_KEY = 'cb.settings.v1';   // 无存档时（标题界面）的设置落地；有存档时与存档 settings 同步
 /** 当前可用槽位数：默认 3；在余烬残忆解锁额外槽后为 4 */
 function maxSaveSlots() {
@@ -58,15 +59,31 @@ function collectSettings() {
   if (v30) Object.assign(out, v30);
   return out;
 }
-/** 保存当前局到主用槽（或指定槽）；成功后该槽成为主用槽 */
+function dailySaveKey(date) {
+  return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? DAILY_SAVE_PREFIX + date : null;
+}
+function parseStoredSave(raw) {
+  try { return raw ? RULES.normalizeSave(JSON.parse(raw)) : null; }
+  catch (e) { return null; }
+}
+function readDailySave(date) {
+  const key = dailySaveKey(date);
+  if (!key) return null;
+  try {
+    const save = parseStoredSave(localStorage.getItem(key));
+    return save && save.run.daily === date ? save : null;
+  } catch (e) { return null; }
+}
+/** 主线保存到指定槽，每日挑战保存到对应日期。 */
 function saveRun(slot) {
-  if (!Run) return false;
+  if (!Run || Run.trial) return false;
+  const dailyKey = dailySaveKey(Run.daily);
   const target = (slot == null) ? getActiveSlot() : clampSlot(slot);
   const sv = RULES.makeSave(Run, { settings: collectSettings(), records: Records });
   if (!sv) return false;
   try {
-    localStorage.setItem(slotKey(target), JSON.stringify(sv));
-    setActiveSlot(target);
+    localStorage.setItem(dailyKey || slotKey(target), JSON.stringify(sv));
+    if (!dailyKey) setActiveSlot(target);
     return true;
   } catch (e) { return false; }
 }
@@ -75,25 +92,26 @@ function clearSave(slot) {
   const target = (slot == null) ? getActiveSlot() : clampSlot(slot);
   try { localStorage.removeItem(slotKey(target)); } catch (e) { /* 忽略 */ }
 }
+function clearRunSave() {
+  if (!Run || Run.trial) return;
+  const dailyKey = dailySaveKey(Run.daily);
+  if (dailyKey) {
+    try { localStorage.removeItem(dailyKey); } catch (e) { /* 忽略 */ }
+  } else {
+    clearSave();
+  }
+}
 /** 读取主用槽（或指定槽）并清洗；无档/损坏返回 null */
 function readSlot(slot) {
-  const target = (slot == null) ? getActiveSlot() : clampSlot(slot);
-  try {
-    const raw = readSlotRaw(target);
-    return raw ? RULES.normalizeSave(JSON.parse(raw)) : null;
-  } catch (e) { return null; }
+  return parseStoredSave(readSlotRaw(slot == null ? getActiveSlot() : slot));
 }
 function readSave(slot) { return readSlot(slot == null ? getActiveSlot() : slot); }
 /** 槽位元信息（供界面卡片 / 续局入口使用；不修改存储） */
 function inspectSlot(slot) {
   const n = clampSlot(slot);
   const raw = readSlotRaw(n);
-  let save = null, corrupt = false;
-  if (raw != null) {
-    try { save = RULES.normalizeSave(JSON.parse(raw)); } catch (e) { save = null; }
-    if (!save) corrupt = true;
-  }
-  return { slot: n, key: slotKey(n), exists: raw != null, corrupt: corrupt, valid: !!save, save: save, rawLength: raw ? raw.length : 0 };
+  const save = parseStoredSave(raw);
+  return { slot: n, key: slotKey(n), exists: raw != null, corrupt: raw != null && !save, valid: !!save, save: save, rawLength: raw ? raw.length : 0 };
 }
 function summarizeSave(sv) {
   if (!sv || !sv.run) return null;
@@ -170,9 +188,10 @@ function readStoredSettings() {
   } catch (e) { return null; }
 }
 /** 设置变更落地：写 cb.settings.v1；同步写入各有效存档槽的 settings（再次续局保持一致） */
-function persistSettings() {
+function persistSettings(syncSlots = !(Run && (Run.daily || Run.trial))) {
   const st = collectSettings();
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (e) { /* 忽略 */ }
+  if (!syncSlots) return st;
   for (let i = 1; i <= maxSaveSlots(); i++) {
     try {
       const raw = localStorage.getItem(slotKey(i));
@@ -207,7 +226,9 @@ function renderSavePrompt(save, slot) {
     `<span>遗物 <b>${r.relics.length}</b> 件</span>` +
     `<span>药水 <b>${(r.potions || []).length}</b> 瓶</span>` +
     (r.ascension ? `<span>进阶 <b>${r.ascension}</b></span>` : '');
-  $('savePrompt').classList.add('show');
+  const prompt = $('savePrompt');
+  prompt.dataset.slot = String(clampSlot(slot == null ? getActiveSlot() : slot));
+  prompt.classList.add('show');
 }
 function hideSavePrompt() {
   const el = $('savePrompt');
@@ -253,13 +274,32 @@ function resumeRunAtSavedState() {
 function continueSavedRun(slot) {
   const explicit = (typeof slot === 'number' && slot >= 1 && slot <= maxSaveSlots()) ? slot : null;
   const n = explicit || latestSaveSlot() || getActiveSlot();
-  const save = readSlot(n);
+  const raw = readSlotRaw(n);
+  const save = parseStoredSave(raw);
   hideSavePrompt();
   hideTitleScreen();
   if (!save) { showTitleScreen(); return false; }
+  if (save.run.daily) {
+    const daily = readDailySave(save.run.daily);
+    if (daily) return continueDailyRun(daily);
+    // 旧每日档只在独立存档写入成功后腾出原槽。
+    try {
+      localStorage.setItem(dailySaveKey(save.run.daily), raw);
+      if (readSlotRaw(n) === raw) clearSave(n);
+    } catch (e) { /* 保留原槽，仍可继续旧档 */ }
+    return continueDailyRun(save);
+  }
   setActiveSlot(n);
   Run = save.run;
   applySavedSettings(save.settings);
+  resumeRunAtSavedState();
+  return true;
+}
+function continueDailyRun(save) {
+  hideSavePrompt();
+  hideTitleScreen();
+  Run = save.run;
+  applySavedSettings(readStoredSettings() || save.settings);
   resumeRunAtSavedState();
   return true;
 }
@@ -274,9 +314,13 @@ function discardSaveAndStart(slot) {
 }
 /** 启动入口：有可清洗的存档 → 取最近使用的有效槽弹续局提示；否则应用设置并显示标题界面 */
 function bootWithSave() {
+  if (readDailySave(currentDailyChallenge().date)) {
+    applySavedSettings(readStoredSettings());
+    showTitleScreen();
+    return true;
+  }
   const n = latestSaveSlot();
   if (n) {
-    setActiveSlot(n);
     const save = readSlot(n);
     if (save) {
       applySavedSettings(save.settings);
@@ -292,7 +336,7 @@ function bootWithSave() {
 
 window.CardSave = {
   SAVE_KEY, SAVE_SLOT_KEYS, SAVE_SLOT_COUNT, SAVE_SLOT_MAX, ACTIVE_SLOT_KEY, SAVE_BACKUP_KEY, SETTINGS_KEY,
-  maxSaveSlots, slotKey, getActiveSlot, setActiveSlot, collectSettings, saveRun, clearSave, readSave, readSlot, readSlotRaw,
+  maxSaveSlots, slotKey, getActiveSlot, setActiveSlot, collectSettings, saveRun, clearSave, readSave, readSlot, readSlotRaw, readDailySave,
   inspectSlot, summarizeSave, listSaveSlots, latestSaveSlot, deleteSlot, exportSlotText, importSaveToSlot,
   readStoredSettings, persistSettings, renderSavePrompt, hideSavePrompt, openSavePrompt, applySavedSettings,
   continueSavedRun, discardSaveAndStart, bootWithSave
