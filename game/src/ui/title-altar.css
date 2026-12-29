@@ -880,27 +880,29 @@ body.v26-hc #titleScreen.title-altar .asc-opt.locked em { color: #e2c697; }
   #titleScreen.title-altar .asc-opt { transition: none; }
 }
 
-/* 兼容项目既有竖屏入口，横屏验收以 1280 × 720 至 2560 × 1440 为准。 */
-body.portrait #titleScreen.title-altar { overflow-y: auto; }
+/* 短屏时让标题页自身滚动，各区保持内容所需高度。 */
+body.portrait #titleScreen.title-altar { overflow: hidden auto; }
 body.portrait #titleScreen.title-altar .title-shell {
+  display: flex;
+  flex-direction: column;
   width: 94%;
   height: auto;
   min-height: 100%;
   max-height: none;
-  grid-template-rows: auto auto auto;
-  gap: 2cqh;
+  gap: max(12px, 2cqh);
   padding: 2cqh 0 6cqh;
 }
 body.portrait #titleScreen.title-altar .title-logo { font-size: 7cqh; }
 body.portrait #titleScreen.title-altar .title-sub { white-space: normal; }
-body.portrait #titleScreen.title-altar .title-main { grid-template-columns: 1fr; gap: 2cqh; }
+body.portrait #titleScreen.title-altar .title-main { display: flex; flex: none; flex-direction: column; gap: max(12px, 2cqh); }
 body.portrait #titleScreen.title-altar .title-divider { display: none; }
-body.portrait #titleScreen.title-altar .char-opts { flex: none; height: 44cqh; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5cqh; margin-bottom: 1cqh; }
+body.portrait #titleScreen.title-altar .char-opts { flex: none; height: clamp(220px, 35cqh, 340px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5cqh; margin-bottom: 1cqh; }
 body.portrait #titleScreen.title-altar .char-copy { min-height: 7cqh; padding: .5cqh; }
 body.portrait #titleScreen.title-altar .char-tags { display: none; }
+body.portrait #titleScreen.title-altar .asc-opts { flex: none; grid-template-rows: repeat(2, minmax(44px, auto)); }
 body.portrait #titleScreen.title-altar .title-save-panel { min-height: 12cqh; }
 body.portrait #titleScreen.title-altar .title-slots-btn { flex-basis: 30%; }
 body.portrait #titleScreen.title-altar .title-pick { display: flex; }
-body.portrait #titleScreen.title-altar #titleStart { min-height: 9cqh; font-size: 3cqh; }
-body.portrait #titleScreen.title-altar .title-aux-bar { width: 100%; }
-body.portrait #titleScreen.title-altar .title-aux-bar > .aux-btn { font-size: 12px; padding: .5cqh; }
+body.portrait #titleScreen.title-altar #titleStart { min-height: max(44px, 9cqh); font-size: max(18px, 3cqh); }
+body.portrait #titleScreen.title-altar .title-aux-bar { width: 100%; flex-wrap: wrap; }
+body.portrait #titleScreen.title-altar .title-aux-bar > .aux-btn { flex-basis: auto; font-size: max(12px, calc(12px * var(--v26-fs, 1))); padding: .5cqh; }

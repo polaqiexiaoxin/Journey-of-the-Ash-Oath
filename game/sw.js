@@ -1,10 +1,12 @@
 /**
  * 烬誓之旅 · Service Worker（v1.7 R6 PWA 离线缓存）
- * 策略：核心壳预缓存 + 同源 GET 请求 stale-while-revalidate（缓存优先，后台回源更新）。
+ * 每个发布修订独立预缓存。更新等待旧页面退出，避免单页加载两版资源。
  * 注意：file:// 下不注册；仅在 http/https 部署时生效。
  */
 'use strict';
-var CACHE_NAME = 'cb-shell-v3.5';
+var CACHE_NAME = 'cb-shell-v3.5-b1';
+var SCOPE_URL = new URL(self.registration.scope);
+var INDEX_URL = new URL('./index.html', SCOPE_URL);
 var PRECACHE = [
   // Offline navigation to the root uses the cached index.html.
   './index.html',
@@ -192,17 +194,19 @@ var PRECACHE = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return Promise.all(PRECACHE.map(function (url) {
-        return cache.add(url).catch(function () { /* 单个资源失败不阻塞安装 */ });
+      return cache.addAll(PRECACHE.map(function (url) {
+        return new Request(url, { cache: 'reload' });
       }));
-    }).then(function () { return self.skipWaiting(); })
+    })
   );
 });
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) { return k === CACHE_NAME ? null : caches.delete(k); }));
+      return Promise.all(keys.filter(function (key) {
+        return key.startsWith('cb-shell-') && key !== CACHE_NAME;
+      }).map(function (key) { return caches.delete(key); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -216,16 +220,9 @@ self.addEventListener('fetch', function (event) {
 
   event.respondWith(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.match(req).then(function (cached) {
-        var network = fetch(req).then(function (res) {
-          if (res && res.ok) cache.put(req, res.clone()).catch(function () {});
-          return res;
-        }).catch(function () {
-          if (cached) return cached;
-          if (req.mode === 'navigate') return cache.match('./index.html');
-          return Response.error();
-        });
-        return cached || network;
+      var key = url.pathname === INDEX_URL.pathname || url.pathname === SCOPE_URL.pathname ? INDEX_URL.href : req;
+      return cache.match(key).then(function (cached) {
+        return cached || fetch(req);
       });
     })
   );
