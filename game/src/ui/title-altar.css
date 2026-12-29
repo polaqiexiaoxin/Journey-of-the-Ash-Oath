@@ -880,23 +880,21 @@ body.v26-hc #titleScreen.title-altar .asc-opt.locked em { color: #e2c697; }
   #titleScreen.title-altar .asc-opt { transition: none; }
 }
 
-/* 短屏时让标题页自身滚动，各区保持内容所需高度。 */
-body.portrait #titleScreen.title-altar { overflow: hidden auto; }
+/* 竖屏滚动内容层，背景和「更多」抽屉留在固定标题层。 */
 body.portrait #titleScreen.title-altar .title-shell {
   display: flex;
   flex-direction: column;
-  width: 94%;
-  height: auto;
-  min-height: 100%;
-  max-height: none;
+  width: 100%;
+  overflow: hidden auto;
   gap: max(12px, 2cqh);
-  padding: 2cqh 0 6cqh;
+  padding: 2cqh 3% 6cqh;
 }
 body.portrait #titleScreen.title-altar .title-logo { font-size: 7cqh; }
 body.portrait #titleScreen.title-altar .title-sub { white-space: normal; }
 body.portrait #titleScreen.title-altar .title-main { display: flex; flex: none; flex-direction: column; gap: max(12px, 2cqh); }
 body.portrait #titleScreen.title-altar .title-divider { display: none; }
 body.portrait #titleScreen.title-altar .char-opts { flex: none; height: clamp(220px, 35cqh, 340px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5cqh; margin-bottom: 1cqh; }
+body.portrait #titleScreen.title-altar .char-art { align-self: stretch; }
 body.portrait #titleScreen.title-altar .char-copy { min-height: 7cqh; padding: .5cqh; }
 body.portrait #titleScreen.title-altar .char-tags { display: none; }
 body.portrait #titleScreen.title-altar .asc-opts { flex: none; grid-template-rows: repeat(2, minmax(44px, auto)); }

@@ -4,7 +4,8 @@
  * 注意：file:// 下不注册；仅在 http/https 部署时生效。
  */
 'use strict';
-var CACHE_NAME = 'cb-shell-v3.5-b1';
+// 发布壳资源改动时递增后缀，使新旧页面使用各自的缓存。
+var CACHE_NAME = 'cb-shell-v3.5-b2';
 var SCOPE_URL = new URL(self.registration.scope);
 var INDEX_URL = new URL('./index.html', SCOPE_URL);
 var PRECACHE = [
