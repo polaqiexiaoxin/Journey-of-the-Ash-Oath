@@ -16,10 +16,10 @@
 >
 > **v3.2.1 版本末期收口（2026-12-23，历史基线）**：`package.json` 3.2.1 / `cb-shell-v3.2.1` / `index.html` 122,949 B / `rules.js` 153,369 B；修复 QA 报告 BUG-01～11，Q4 将 A/B 数值组从正式 HUD 剥离（按钮隐藏、Tab 不再切组、旧档回落 A 组，仅 `__battle.setPreset` 调试钩子保留）；`tests/qa-regression.test.js` **10 条**（QA-R1～R10），`npm test` **283/283**；`release-check.ps1` 全量 **6/6**；全量 `e2e` **345/345**、`e2e-v21` 49/49、全部历史专项、`ui-v32-audit` 237/237、`visual-v21` 24/24 clean；预览 `v3.2预览图` 89 张全部重拍；exe / PWA zip 重建并两阶段冒烟 PASS。
 >
-> **2026-12-30 本地发布物**的运行文件基于源码 `72d4d04`。Windows `烬誓之旅/烬誓之旅.exe` 为 68,608 B，两阶段 WebView2 冒烟通过，桌面前端 178/178 项 SHA-256 一致。网页包 `发布物/烬誓之旅_PWA网页版_v3.5.zip` 已同步本轮说明与 QA 脚本，为 43,401,505 B，解包校验 264/264，PWA 离线冒烟 11/11。两份包保存在本地，GitHub 提供源码。
+> **2026-12-30 本地发布物**的运行文件基于源码 `72d4d04`。Windows `烬誓之旅/烬誓之旅.exe` 为 68,608 B，两阶段 WebView2 冒烟通过，桌面前端 178/178 项 SHA-256 一致。网页包 `发布物/烬誓之旅_PWA网页版_v3.5.zip` 已同步本轮说明与 QA 脚本，为 43,401,716 B，解包校验 264/264，PWA 离线冒烟 11/11。两份包保存在本地，GitHub 提供源码。
 >
 > - Windows EXE SHA-256 `a2a6ccf8efe2ba92fc271477e890b8d57b7a456c206ebdee44f3adbe69045209`
-> - PWA ZIP SHA-256 `2cc0a6c5e653b6be6899c2ec00e20f9aea9b98f94b5e5cbd67acd52d59998969`
+> - PWA ZIP SHA-256 `2cd374765e2e4c1757cf63836606a24cac02af70755f4362a545dfed7f690c6d`
 
 ![战斗界面](预览图/v3.4.1预览图/02_战斗界面_正常战斗_2048x1152.png)
 
