@@ -25,6 +25,7 @@ const code = id => 'TC-' + String(id).padStart(2, '0');
 const format = value => typeof value === 'string' ? value : JSON.stringify(value);
 const check = (pass, evidence) => ({ status: pass ? '通过' : 'BUG', evidence: format(evidence) });
 const skipped = evidence => ({ status: '无法验证', evidence: format(evidence) });
+const missileColdLoadTimeout = '余烬飞弹：等待测试页面及被延迟的图集请求超时';
 let browser, server, profile, socket, origin, eventHook;
 let nextCommand = 0;
 const pending = new Map();
@@ -644,13 +645,16 @@ entry(19, async () => {
       { name: 'one-slow-lite', stage: 'residual', anim: 'lite', delayed: 1 },
       { name: 'one-missing', stage: 'impact', anim: 'full', delayed: 1, missing: true }
     ]) {
-      const requests = [];
+      const requests = new Map();
+      eventHook = msg => {
+        if (msg.method === 'Fetch.requestPaused') requests.set(msg.params.requestId, msg.params.request.url);
+      };
       await cdp('Fetch.enable', { patterns: [{ urlPattern: '*ember-missile-' + stage + '-512.webp' }] });
-      eventHook = msg => { if (msg.method === 'Fetch.requestPaused') requests.push(msg.params.requestId); };
       const url = origin + '/index.html?qa=' + name;
       await cdp('Page.navigate', { url });
-      await until(() => requests.length >= delayed && js((href, count) => location.href === href &&
-        typeof __battle !== 'undefined' && Object.values(emberMissileAtlases).filter(a => !a.ready).length === count, url, delayed).catch(() => false));
+      await until(() => new Set(requests.values()).size >= delayed && js((href, count) => location.href === href &&
+        typeof __battle !== 'undefined' && Object.values(emberMissileAtlases).filter(a => !a.ready).length === count, url, delayed).catch(() => false),
+      20000, missileColdLoadTimeout);
       const before = await js(level => {
         QA.setup(['hound'], ['yujin', 'yujin'], level);
         QA.observeFx();
@@ -658,9 +662,10 @@ entry(19, async () => {
         window.qaCast = __battle.playCard(0);
         return ready;
       }, anim);
-      await until(() => js(() => !!QA.get('.ember-missile-charge[data-mode="fallback"]')));
-      await shot('TC-19-' + name);
-      for (const requestId of requests) {
+      // Brief stages can finish between CDP calls. The observer retains their frames and cleanup.
+      await until(() => js(() => QA.fx.length > 0 || !resolving));
+      if (await js(() => !!QA.get('.ember-missile-charge[data-mode="fallback"]'))) await shot('TC-19-' + name);
+      for (const requestId of requests.keys()) {
         if (missing) await cdp('Fetch.failRequest', { requestId, errorReason: 'Failed' });
         else await cdp('Fetch.continueRequest', { requestId });
       }
@@ -1679,7 +1684,8 @@ async function main() {
       const line = name + ' ' + result.status + ' — ' + result.evidence;
       console.log(line);
       if (process.env.GITHUB_ACTIONS === 'true' && result.status !== '通过') {
-        console.log('::error title=浏览器回归未通过::' + name + ' ' + result.status);
+        const stage = result.evidence.startsWith(missileColdLoadTimeout) ? '（等待图集请求）' : '';
+        console.log('::error title=浏览器回归未通过::' + name + ' ' + result.status + stage);
       }
       fs.appendFileSync(path.join(out, 'results.log'), line + '\n');
     }
