@@ -703,6 +703,7 @@ function flyGhostTo(g, targetEl, card) {
   ], { duration: dur, easing: 'cubic-bezier(.3,0,.7,1)', fill: 'forwards' });
   a.finished.catch(() => {}).then(() => g.remove());
   setTimeout(() => g.remove(), dur + 420);
+  return a;
 }
 
 async function playCard(inst) {
@@ -721,9 +722,9 @@ async function playCard(inst) {
     UI.renderPiles();
     if (window.V24) window.V24.cardPlayed(card, inst.id);
     Sound.play();
-    if (ghost) flyGhostTo(ghost, card.target === 'enemy' ? actorElForEnemy(pickTargetEnemy() || S.enemy) : $('stage'), card);
+    const playAnimation = ghost && flyGhostTo(ghost, card.target === 'enemy' ? actorElForEnemy(pickTargetEnemy() || S.enemy) : $('stage'), card);
 
-    await resolveCard(card);
+    await resolveCard(card, playAnimation);
     if (ep !== battleEpoch || st !== S || !S || S.over) return false;
 
     if (card.exhaust) {
@@ -741,7 +742,7 @@ async function playCard(inst) {
   }
 }
 
-async function resolveCard(card) {
+async function resolveCard(card, playAnimation) {
   const ep = battleEpoch;
   const pEl = $('playerActor');
   const pStatus = S.player.status;
@@ -832,7 +833,7 @@ async function resolveCard(card) {
         } else {
           const targetEl = actorElForEnemy(targets[0] || primary);
           if (fireball) {
-            await fireballFX(pEl, targetEl, () => ep === battleEpoch);
+            await fireballFX(pEl, targetEl, () => ep === battleEpoch, playAnimation);
             if (exitOpen && ep === battleEpoch) await fast(0);
           } else if (slashDef) {
             await playSlashFX(card, pEl, targetEl, () => ep === battleEpoch);
@@ -873,7 +874,7 @@ async function resolveCard(card) {
         const aoeLive = !!aoeDef && segOk;
         const echoLive = !!((drainDef || aoeDef || slashDef || lanceDef) && i > 0) && segOk;
         const skillLive = slashLive || drainLive || lanceLive || aoeLive || echoLive;
-        if (showFireballImpact) fireballImpactFX(eEl);
+        if (showFireballImpact) emberBurstFX(eEl);
         else if (skillLive) {
           // v3.5 重制：命中余波独立于主时钟非阻塞播放；易伤粉环保留为状态提示
           if (typeof playSkillImpactFX === 'function') playSkillImpactFX(card, eEl, { tier, kind, index: i }, () => ep === battleEpoch);
@@ -918,9 +919,7 @@ async function resolveCard(card) {
         if (r.hpLoss > S.stats.maxHit) S.stats.maxHit = r.hpLoss;
         UI.renderPanels();
         hitFeedback(eEl, foe, r, 1, tier, kind, fireball ? { customSparks: true, localFlash: true, skipMotion: !showFireballImpact } : skillLive ? { customSparks: true } : undefined);
-        if (fireball) {
-          if (showFireballImpact && animLevel === 'full' && r.hpLoss > 0) screenShake(2, 90);
-        } else if (!aoeMulti || ti === 0) screenShake(tier === 'heavy' ? 8 : 5, tier === 'heavy' ? 240 : 180);
+        if (!fireball && (!aoeMulti || ti === 0)) screenShake(tier === 'heavy' ? 8 : 5, tier === 'heavy' ? 240 : 180);
         if (foe.hp > 0) tryPhase2(foe);   // v1.0 P1-3：跨半血立即狂怒
         syncEnemyAliases();
         // 吸血：按实际生命伤害等量回复（不超上限）

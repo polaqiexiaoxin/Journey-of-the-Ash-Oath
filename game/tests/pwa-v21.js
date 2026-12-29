@@ -109,13 +109,13 @@ async function main() {
     const off = await evalJs(cdp, sid, `({battle:!!window.__battle, title:!!document.getElementById('titleScreen'), titleShow:!!(document.getElementById('titleScreen')&&document.getElementById('titleScreen').classList.contains('show')), v22:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v22.css')>=0;}), v23:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v23.css')>=0;}), v24:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v24.css')>=0;}) && !!window.V24, v25:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v25.css')>=0;}) && !!window.V25, v26:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v26.css')>=0;}) && !!window.V26, v27:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v27.css')>=0;}) && !!window.V27, v30:Array.prototype.some.call(document.styleSheets,function(s){return String(s.href||'').indexOf('theme-v30.css')>=0;}) && !!window.V30 && !!window.V30_DATA && !!window.V30Story, bodyAnim:document.body.dataset.anim||''})`);
     ok('离线刷新仍可启动完整游戏（缓存命中 index / flow / theme-v22 … theme-v27 / theme-v30 / V30）', off && off.battle && off.title && off.v22 && off.v23 && off.v24 && off.v25 && off.v26 && off.v27 && off.v30, JSON.stringify(off));
     const imgs = await evalJs(cdp, sid, `(async function(){
-      var srcs=['assets/bg_hall.jpg','assets/knight.png','assets/demon.png','assets/cards/huobi.webp','assets/cards/tiebi.webp','assets/enemies/hound.png','assets/fx/ember-missile-core.webp','assets/fx/ember-missile-impact.webp'];
+      var srcs=['assets/bg_hall.jpg','assets/knight.png','assets/demon.png','assets/cards/huobi.webp','assets/cards/tiebi.webp','assets/enemies/hound.png','assets/fx/ember-missile-impact.webp','assets/fx/ember-missile-impact-512.webp','assets/fx/ember-missile-charge-512.webp','assets/fx/ember-missile-projectile-512.webp','assets/fx/ember-missile-residual-512.webp'];
       var out=[];
       for (var i=0;i<srcs.length;i++){
         var s=srcs[i];
         out.push(await new Promise(function(res){
           var im=new Image();
-          im.onload=function(){res({src:s,ok:im.naturalWidth>0,w:im.naturalWidth});};
+        im.onload=function(){res({src:s,ok:im.naturalWidth>0,w:im.naturalWidth,h:im.naturalHeight});};
           im.onerror=function(){res({src:s,ok:false});};
           im.src=s;
         }));
@@ -123,8 +123,15 @@ async function main() {
       return out;
     })()`);
     const badImgs = (imgs || []).filter((x) => !x.ok);
-    ok('离线刷新后立绘 / 卡面 / 背景图 / 余烬飞弹序列帧全部命中缓存', imgs && imgs.length === 8 && badImgs.length === 0, JSON.stringify({ total: imgs && imgs.length, bad: badImgs }));
+    const sizes = { impact: [2560, 2560], charge: [2048, 1536], projectile: [2048, 2048], residual: [2048, 2048] };
+    const ember = Object.entries(sizes).every(([stage, [w, h]]) =>
+      (imgs || []).some(img => img.src === 'assets/fx/ember-missile-' + stage + '-512.webp' && img.w === w && img.h === h));
+    ok('离线刷新后立绘 / 卡面 / 背景图 / 余烬飞弹序列帧全部命中缓存', imgs && imgs.length === 11 && badImgs.length === 0 && ember, JSON.stringify({ total: imgs && imgs.length, bad: badImgs, ember }));
     const baseUrl = 'http://127.0.0.1:' + port + '/index.html';
+    await cdp.send('Page.navigate', { url: new URL('.',baseUrl).href }, sid);
+    await sleep(1500);
+    const rootOffline = await evalJs(cdp, sid, '!!window.__battle && !!document.getElementById("titleScreen")');
+    ok('离线访问根路径仍从预缓存 index.html 启动', rootOffline === true);
     await cdp.send('Page.navigate', { url: baseUrl + '?daily=1' }, sid);
     await sleep(1500);
     const daily = await evalJs(cdp, sid, `({title:!!document.getElementById('titleScreen'), dailyOn:!!(document.getElementById('titleScreen')&&document.getElementById('titleScreen').classList.contains('daily-on')), battle:!!window.__battle})`);

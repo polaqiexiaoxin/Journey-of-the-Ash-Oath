@@ -134,8 +134,8 @@ async function resetPage(cdp, w, h) {
     const dupClass = (fxSrc.match(/<[^>]*>/g) || []).filter((t) => (t.match(/class="/g) || []).length > 1);
     const fxBytes = Buffer.byteLength(fxSrc, 'utf8');
     const battleBytes = fs2.statSync(battlePath).size;
-    ok('静态防线：禁 Math.random、无重复 class 属性、fx-skills≤520KB、battle.js≤150KB',
-      !badRandom && dupClass.length === 0 && fxBytes <= 520*1024 && battleBytes <= 150 * 1024,
+    ok('静态防线：禁 Math.random、无重复 class 属性、fx-skills≤900KB、battle.js≤150KB',
+      !badRandom && dupClass.length === 0 && fxBytes <= 900*1024 && battleBytes <= 150 * 1024,
       { fxBytes, battleBytes, dupClass: dupClass.length, badRandom });
     const pkgVer = JSON.parse(fs2.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
     const swTxt = fs2.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

@@ -6,7 +6,7 @@
 'use strict';
 var CACHE_NAME = 'cb-shell-v3.5';
 var PRECACHE = [
-  './',
+  // Offline navigation to the root uses the cached index.html.
   './index.html',
   './manifest.webmanifest',
   './src/core/v30-data.js',
@@ -72,8 +72,11 @@ var PRECACHE = [
   './assets/bg_altar_ruins.webp',
   './assets/battle-ui/energy_stars.webp',
   './assets/battle-ui/endturn_frame.webp',
-  './assets/fx/ember-missile-core.webp',
+  './assets/fx/ember-missile-charge-512.webp',
+  './assets/fx/ember-missile-projectile-512.webp',
+  './assets/fx/ember-missile-residual-512.webp',
   './assets/fx/ember-missile-impact.webp',
+  './assets/fx/ember-missile-impact-512.webp',
   './assets/fx/skill-fx-blood.webp',
   './assets/fx/skill-fx-arcane.webp',
   './assets/knight.png',

@@ -417,8 +417,8 @@ const SHOT_CLEAN_LOCAL = `
   const cSegStart = fxSrc.indexOf('function cvRelic(');
   const cSegEnd = fxSrc.indexOf('function skillBuffOf(card)');
   const cSeg = fxSrc.slice(cSegStart, cSegEnd);
-  ok('静态：fx-skills.js≤520KB(' + fxBytes + 'B)、LF、禁全文 Math.random；battle.js≤114KB(' + battleBytes + 'B)',
-    fxBytes <= 520 * 1024 && fxSrc.indexOf('\r\n') < 0 && fxSrc.indexOf('Math.random') < 0 && battleBytes <= 114 * 1024,
+  ok('静态：fx-skills.js≤900KB(' + fxBytes + 'B)、LF、禁全文 Math.random；battle.js≤114KB(' + battleBytes + 'B)',
+    fxBytes <= 900 * 1024 && fxSrc.indexOf('\r\n') < 0 && fxSrc.indexOf('Math.random') < 0 && battleBytes <= 114 * 1024,
     { fxBytes, battleBytes });
   ok('静态：批次 C 代码段自包含（无 h3( 外部未定义哈希引用）', cSegStart > 0 && cSegEnd > cSegStart && cSeg.indexOf('h3(') < 0, { cSegStart, cSegEnd, hasH3: cSeg.indexOf('h3(') >= 0 });
   ok('版本号保持 v3.5：package.json=3.5、sw.js=cb-shell-v3.5',

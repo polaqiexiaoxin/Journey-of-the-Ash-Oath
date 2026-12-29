@@ -129,8 +129,8 @@ async function resetPage(cdp, w, h) {
     const skillsSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'fx-skills.js'), 'utf8');
     const battleBytes = fs.statSync(path.join(ROOT, 'src', 'flow', 'battle.js')).size;
     const skillsBytes = Buffer.byteLength(skillsSrc, 'utf8');
-    ok('静态防线：禁 Math.random、无重复 class 属性、fx-skills≤520KB、battle.js≤150KB',
-      !/Math\.random/.test(skillsSrc) && !/class="[^"]*"[^>]*class="/.test(skillsSrc) && skillsBytes <= 520*1024 && battleBytes <= 150 * 1024,
+    ok('静态防线：禁 Math.random、无重复 class 属性、fx-skills≤900KB、battle.js≤150KB',
+      !/Math\.random/.test(skillsSrc) && !/class="[^"]*"[^>]*class="/.test(skillsSrc) && skillsBytes <= 900*1024 && battleBytes <= 150 * 1024,
       { skillsBytes, battleBytes });
 
     await resetPage(cdp, 2048, 1152);

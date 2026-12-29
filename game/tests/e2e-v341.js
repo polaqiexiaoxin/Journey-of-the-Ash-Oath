@@ -114,81 +114,6 @@ async function key(cdp, k, code, vk) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, cdp.sid); await sleep(240);
 }
 
-// 检查真实浏览器像素，不只检查帧号/DOM，也不落盘截图。
-async function emberMissilePaintProbe(cdp) {
-  try {
-    await evalJS(cdp, `(function(){
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.id = 'emberMissilePaintProbe';
-      svg.style.cssText = 'position:fixed;inset:0 auto auto 0;width:544px;height:225px;z-index:2147483647;background:#191215';
-      svg.innerHTML = '<g class="fireball-fx" style="--ember-heat:1">' +
-        emberMissileSprite(EMBER_MISSILE_CORE,0,0,96,'fireball-core-hot') + '</g>' + '<g class="fireball-impact">' +
-        emberMissileSprite(EMBER_MISSILE_IMPACT,112,0,96,'fireball-burst-sprite') +
-        emberMissileSprite(EMBER_MISSILE_IMPACT,224,0,96,'fireball-burst-sprite') + '</g>';
-      document.body.appendChild(svg);
-      const [rock,flame,smoke] = svg.querySelectorAll('svg');
-      emberMissileFrame(rock, EMBER_MISSILE_CORE, 14);
-      emberMissileFrame(flame, EMBER_MISSILE_IMPACT, 8);
-      emberMissileFrame(smoke, EMBER_MISSILE_IMPACT, 19);
-      const track = emberMissilePath({x:350,y:72},{x:530,y:72},22), p = .94, head = track(p);
-      const heading = Math.atan2(head.uy, head.ux)*180/Math.PI;
-      const ribbon = document.createElementNS(svg.namespaceURI, 'g');
-      ribbon.setAttribute('class', 'fireball-ribbons');
-      ribbon.setAttribute('transform', 'translate('+head.x+' '+head.y+') rotate('+heading+')');
-      EMBER_TAILS.forEach(layer => {
-        const path = document.createElementNS(svg.namespaceURI, 'path');
-        path.setAttribute('d', emberMissileRibbon(track,head,p,21,180,120,layer));
-        path.setAttribute('fill', 'url(#emberTail'+layer.name+')');
-        ribbon.appendChild(path);
-      });
-      svg.appendChild(ribbon);
-      const sample = document.createElementNS(svg.namespaceURI, 'g');
-      sample.innerHTML = '<g transform="translate(102 165) scale(23)">' +
-        emberMissileMantlePaths(80).map((d,i) => '<path class="fireball-mantle-'+(i ? 'seam' : 'shell')+'" d="'+d+'"/>').join('') +
-        '</g><g class="fireball-fx" style="--ember-heat:1">'+emberMissileSprite(EMBER_MISSILE_CORE,64,127,76,'fireball-core-hot')+'</g>' +
-        '<g transform="translate(448 182)" class="probe-lobes"></g>';
-      emberMissileFrame(sample.querySelector('.fireball-core-hot'), EMBER_MISSILE_CORE, 19);
-      const dropTrack = emberMissilePath({x:185,y:144},{x:350,y:144},12);
-      const drops = emberMissileFallingFlames(dropTrack, () => 209, 22, 225, false);
-      const fall = document.createElementNS(svg.namespaceURI, 'g');
-      fall.innerHTML = drops.map(d => emberFlameUse('fireball-falling-ember',d.hot)).join('');
-      emberMissilePaintFalling(fall.children,drops,280,true);
-      const lobes = sample.querySelector('.probe-lobes'), pop = emberMissileBurstFlames(25,false);
-      lobes.innerHTML = pop.map(f => emberFlameUse('probe-flame',f.hot)).join('');
-      pop.forEach((f,i) => emberMissilePaintBurst(lobes.children[i],f,121,true));
-      sample.appendChild(fall);
-      svg.appendChild(sample);
-    })()`);
-    await sleep(80);
-    const pixels = await cdp.send('Page.captureScreenshot', { format: 'png', clip: {x:0, y:0, width:544, height:225, scale:1} }, cdp.sid);
-    return await evalJS(cdp, `(async function(){
-      const im = new Image(); im.src = 'data:image/png;base64,' + ${JSON.stringify(pixels.data)}; await im.decode();
-      const c = document.createElement('canvas'); c.width = 544; c.height = 225;
-      const ctx = c.getContext('2d'); ctx.drawImage(im,0,0);
-      const {data} = ctx.getImageData(0,0,c.width,c.height);
-      let rock = 0, flame = 0, smoke = 0, trail = 0, mantle = 0, falls = 0, lobes = 0, spill = 0;
-      for (let k=0; k<data.length; k+=4) {
-        const x = k/4%544, y = Math.floor(k/4/544), [r,g,b] = [data[k],data[k+1],data[k+2]];
-        const hot = r>140 && r-g>20 && g-b>11;
-        if (y >= 96) {
-          if (x<73 && hot) mantle++; // 位于岩芯实际边缘之外
-          if (x>=153 && x<369 && y>=152 && hot) falls++; // 粒子颜色必须出现在弹道下方
-          if (x>=372 && y<211 && hot) lobes++;
-          continue;
-        }
-        if (x<96 && hot) rock++;
-        if (x>=112 && x<208 && hot) flame++;
-        if (x>=224 && x<320 && r>=50 && r-g<30 && r-b<45) smoke++;
-        if (x>=336 && hot) trail++;
-        if ((x>=96 && x<112 || x>=208 && x<224) && (r!==25 || g!==18 || b!==21)) spill++;
-      }
-      return {rock,flame,smoke,trail,mantle,falls,lobes,spill};
-    })()`);
-  } finally {
-    await evalJS(cdp, "document.getElementById('emberMissilePaintProbe')?.remove()");
-  }
-}
-
 (async function main() {
   const browser = findBrowser();
   if (!browser) { console.error('未找到 Chrome / Edge，跳过 E2E'); process.exit(2); }
@@ -311,151 +236,165 @@ async function emberMissilePaintProbe(cdp) {
     const restarted = await evalJS(cdp, "(function(){var r=window.__battle.getRun&&window.__battle.getRun(); return {title:document.getElementById('titleScreen').classList.contains('show'),res:document.getElementById('result').classList.contains('show'),map:document.getElementById('mapView').classList.contains('show'),hp:r&&r.hp,maxHp:r&&r.maxHp,deck:r&&r.deck.length,won:r&&r.battlesWon};})()");
     ok('BUG-25 败北点“开启新征程”直接开始新局（满血 24 张牌，不回标题）', restarted && !restarted.title && !restarted.res && restarted.map && restarted.hp === restarted.maxHp && restarted.deck === 24 && restarted.won === 0, JSON.stringify(restarted));
 
-    /* ---------- 余烬飞弹：出牌、真实目标、命中和跳过 ---------- */
-    await resetPage(cdp, 2048, 1152);
+    /* ---------- 余烬飞弹：四段视觉、定位与结算 ---------- */
+    await resetPage(cdp, 1600, 900);
     const fireball = await evalJS(cdp, `(async function(){
       const b = window.__battle;
       const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-      const fx = sel => document.querySelector('#stage ' + sel);
-      const list = sel => Array.from(document.querySelectorAll('#stage ' + sel));
-      const visible = node => Number(node?.getAttribute('opacity')) > .1;
-      const position = el => {
-        const m = el.transform.baseVal.getItem(0).matrix;
-        return {x:m.e,y:m.f};
+      const svg = $('projectileFxSvg');
+      const stage = name => svg.querySelector('.ember-missile-' + name);
+      const frame = name => Number(stage(name)?.dataset.frame);
+      const crop = name => stage(name)?.firstElementChild.getAttribute('viewBox');
+      const chargeClass = '.ember-missile-charge';
+      const legacy = '.fireball-core-hot,.fireball-core-cold,.fireball-ribbon,.fireball-burst-sprite,.fireball-scorch';
+      const near = (node, point) => {
+        const matrix = node?.transform.baseVal.consolidate()?.matrix;
+        return matrix && Math.hypot(matrix.e-point.x,matrix.f-point.y) < 1;
       };
-      await Promise.all([EMBER_MISSILE_CORE.image.decode(), EMBER_MISSILE_IMPACT.image.decode()]);
+      const close = (a,b) => Math.abs(a-b) < .001;
+      const width = node => Number(node?.firstElementChild.getAttribute('width') ?? NaN);
+      const actorHeight = el => fireballPoint(el,svg,.5,1).y-fireballPoint(el,svg,.5,0).y;
+      const contactAlpha = canvas => {
+        const middle = Math.floor(canvas.width/2);
+        return canvas.getContext('2d').getImageData(middle,middle,1,1).data[3];
+      };
+      await Promise.all(Object.values(emberMissileAtlases).map(a => a.decoded));
+      const decoded = Object.values(emberMissileAtlases).every(a => a.ready);
       b.setAnim('off');
-      b.startBattleFormation(['hound', 'hound'], 12346);
+      b.startBattleFormation(['hound','hound'],12346);
       await wait(140);
       b.setAnim('full');
-      window.V26.setFxFlag('flash', true);
-      b.setState({ hand: ['yujin', 'yujin', 'yujin', 'zhanhun'].map((id, i) => ({uid:'fx'+i, id, upgraded:i===0})), energy:3 });
+      V26.setFxFlag('flash',true);
+      b.setState({hand:['yujin','yujin','yujin','yujin'].map((id,i) => ({id,uid:'ember-'+i})),energy:4});
       const before = b.getBattleEnemies();
       b.selectTarget(before[1].uid);
-      toggleSelect(S.hand[0]);
-      const previewOnly = !fx('.fireball-fx') && b.getBattleEnemies()[1].hp === before[1].hp;
-      const targetEl = actorElForEnemy(before[1].uid).querySelector('img');
-      const targetRect = targetEl.getBoundingClientRect();
-      // 步进首发效果的关键帧，避免无头浏览器低帧率漏采弧顶或烟帧；后续出牌仍用真实时钟。
-      let travel, shot;
-      const liveClock = emberMissileClock;
-      emberMissileClock = (duration, allowed, paint, done) => { travel = { duration, allowed, paint, done }; };
-      try { shot = b.playCard(0); }
-      finally { emberMissileClock = liveClock; }
-      const launched = !!fx('.fireball-fx') && !fx('.slash-path') && !fx('.skill-fx-slash') && b.getBattleEnemies()[1].hp === before[1].hp;
-      const cast = fx('.fireball-fx');
-      const start = cast && cast.getAttribute('transform');
-      const startMatrix = cast?.transform.baseVal.getItem(0).matrix;
-      const castStart = startMatrix && {x:startMatrix.e,y:startMatrix.f};
-      const castEnd = fireballPoint(targetEl, $('projectileFxSvg'), .5, .45);
-      const runeStart = fx('.fireball-runes')?.getAttribute('transform');
-      const coldStart = !!fx('.fireball-core-cold image') && Number(getComputedStyle(fx('.fireball-core-hot')).opacity) === 0;
-      const heat = () => Number(fx('.fireball-seed')?.style.getPropertyValue('--ember-heat'));
-      if (!travel?.allowed() || !cast || !castStart || !castEnd) throw new Error('完整档未启动余烬飞弹');
-      travel.paint(travel.duration*.27);
-      const gathering = cast.classList.contains('is-charging') && start === cast.getAttribute('transform') &&
-        fx('.fireball-tail')?.getAttribute('visibility') === 'hidden' && b.getBattleEnemies()[1].hp === before[1].hp;
-      const chargeNoFlame = fx('.fireball-mantle')?.getAttribute('visibility') === 'hidden' && !list('.fireball-falling-ember').some(visible);
-      const heatsUp = heat() > 0 && heat() < 1;
-      const runes = list('.fireball-runes');
-      const swirls = runes.length === 2 && runes.every(visible) && list('.fireball-inflow').some(visible) &&
-        runes[0].getAttribute('transform') !== runeStart;
-      travel.paint(travel.duration*.70);
-      const moves = !cast.classList.contains('is-charging') && start !== cast.getAttribute('transform');
-      const hot = fx('.fireball-core-hot'), hotFrame = Number(hot?.dataset.frame);
-      const pos = position(cast);
-      const progress = (pos.x-castStart.x)/(castEnd.x-castStart.x);
-      const arcFlight = progress > .2 && progress < .85 && pos.y < castStart.y+(castEnd.y-castStart.y)*progress-8;
-      const ribbons = list('.fireball-ribbon');
-      const drops = list('.fireball-falling-ember');
-      const layeredWake = ribbons.length === 3 && ribbons.every(layer => layer.getBBox().width > 30) &&
-        list('.fireball-tongue').some(visible) && drops.filter(visible).length > 3 && visible(fx('.fireball-flight-light'));
-      const mantle = fx('.fireball-mantle'), shell = fx('.fireball-mantle-shell'), profile = shell.getAttribute('d');
-      const drop = drops.find(visible), beforeFall = drop && position(drop);
-      travel.paint(travel.duration*.81);
-      const atFlame = new DOMPoint().matrixTransform(mantle.getScreenCTM());
-      const atRock = new DOMPoint().matrixTransform(cast.getScreenCTM());
-      const wrappedRock = mantle.getAttribute('visibility') === 'visible' && visible(mantle) && profile !== shell.getAttribute('d') &&
-        Math.hypot(atFlame.x-atRock.x, atFlame.y-atRock.y) < .5;
-      const fallingFlames = beforeFall && !drop.closest('.fireball-fx') && position(drop).y > beforeFall.y+4 &&
-        Math.abs(position(drop).x-beforeFall.x) < Math.abs(position(cast).x-pos.x)*.4;
-      const tumblingRock = !fx('.fireball-core-cold') && hotFrame >= 12 && hotFrame !== Number(hot?.dataset.frame) && heat() === 1;
-      let blast, wake;
-      emberMissileClock = (duration, allowed, paint, done) => {
-        if (duration > travel.duration) blast = { duration, allowed, paint, done };
-        else wake = { allowed, paint, done };
-      };
+      const right = actorElForEnemy(before[1].uid);
+      const left = actorElForEnemy(before[0].uid);
+      const still = !svg.querySelector(chargeClass) && !stage('impact');
+      const live = emberMissileClock;
+      const freeze = hitFreeze, shake = screenShake;
+      const stops = [], shakes = [];
+      hitFreeze = ms => { stops.push(ms); return freeze(ms); };
+      screenShake = (px,ms) => { shakes.push([px,ms]); return shake(px,ms); };
+      const clocks = [];
+      emberMissileClock = (duration,allowed,paint,done) => clocks.push({duration,allowed,paint,done});
+      let shot;
       try {
-        travel.done(travel.allowed());
+        shot = b.playCard(0);
+        const cast = clocks[0];
+        const speed = (V24.timeScale(100) ?? 100)/100;
+        const chargeMs = Math.round(240*speed), flightMs = Math.round(400*speed);
+        const playMs = V24.cardFxSpec('yujin').duration;
+        const ghost = document.querySelector('.card-ghost');
+        cast.paint(playMs-1);
+        const waitsForCard = ghost?.isConnected && !stage('charge') && !stage('projectile');
+        cast.paint(playMs);
+        const player = $('playerActor');
+        const start = fireballPoint(player,svg,1.02,.55);
+        const chargePosition = near(stage('charge'),start);
+        const initial = !ghost?.isConnected && frame('charge') === 0 && cast.duration === playMs + chargeMs + flightMs &&
+          crop('charge') === '0 0 512 512' && getComputedStyle(stage('charge')).mixBlendMode === 'normal' &&
+          close(width(stage('charge')) * 242 / 512, actorHeight(player) * .34);
+        cast.paint(playMs+chargeMs*.27);
+        const growth = frame('charge') === 3;
+        cast.paint(playMs+chargeMs*.74);
+        const loopRange = frame('charge') >= 6 && frame('charge') <= 11;
+        cast.paint(playMs+chargeMs*0.999);
+        const fullCharge = frame('charge') === 11 && crop('charge') === '1536 1024 512 512';
+        cast.paint(playMs+chargeMs+flightMs*.55);
+        const projectile = stage('projectile');
+        const target = fireballPoint(right,svg,.5,.5);
+        const distance = Math.hypot(target.x-start.x,target.y-start.y);
+        const arc = Math.min(svg.clientHeight*.092,distance*.128);
+        const expected = emberMissilePath(start,target,arc)(emberLaunchProgress(.55));
+        const pose = projectile?.transform.baseVal.consolidate()?.matrix;
+        const flight = !stage('charge') && frame('projectile') === 8 && near(projectile,expected) &&
+          Math.hypot(pose.a-expected.ux,pose.b-expected.uy)<.001 &&
+          close(width(projectile) * 108 / 512, actorHeight(right) * .38) && crop('projectile') === '0 1024 512 512' &&
+          getComputedStyle(projectile).filter === 'none' && getComputedStyle(projectile).mixBlendMode === 'normal';
+        const noLegacy = !svg.querySelector(legacy);
+        cast.done(cast.allowed());
+        await shot;
+        const impact = clocks[1];
+        const height = actorHeight(right);
+        const burst = stage('impact');
+        const glow = stage('impact-glow');
+        const contact = stage('impact-canvas');
+        const landed = !stage('projectile') && near(burst,target) && frame('impact') === 0 &&
+          getComputedStyle(burst).mixBlendMode === 'normal' && getComputedStyle(burst).filter === 'none' &&
+          close(width(burst) * 325 / 512, height * 1.05) && near(glow,target) &&
+          glow.style.mixBlendMode === 'screen' && glow.style.opacity === '0.35' && close(width(glow),width(burst)*1.15);
+        const initialFlash = contact && contactAlpha(contact) === 255 && close(Number(contact.parentNode.getAttribute('width')),height*1.6);
+        const damage = b.getBattleEnemies();
+        const firstDamage = damage[0].hp === before[0].hp && damage[1].hp === before[1].hp-5;
+        impact.paint(79);
+        const held = frame('impact') === 0 && stops[0] === 80 && shakes[0]?.join(',') === '4,140';
+        impact.paint(80);
+        const afterFlash = contact?.isConnected && contactAlpha(contact) === 0;
+        impact.paint(113);
+        const hitstop = held && frame('impact') === 1 && frame('impact-glow') === 1 && impact.duration === 2660;
+        impact.paint(120);
+        const canvasFeedback = initialFlash && afterFlash && !contact?.isConnected;
+        impact.paint(899);
+        const lastFrame = frame('impact') === 24 && frame('impact-glow') === 24 &&
+          crop('impact') === '2048 2048 512 512' && crop('impact-glow') === crop('impact');
+        impact.paint(960);
+        const residual = stage('residual');
+        const foot = fireballPoint(right,svg,.5,.97);
+        const atFoot = !stage('impact') && !stage('impact-glow') && near(residual,foot) && frame('residual') === 1 &&
+          getComputedStyle(residual).filter === 'none' && residual.style.opacity === '1' &&
+          close(width(residual)*191/512,height*.60);
+        impact.paint(900 + 340);
+        const residualGrid = frame('residual') === 8 && crop('residual') === '0 1024 512 512';
+        impact.paint(2530);
+        const fades = Number(residual.style.opacity) > 0 && Number(residual.style.opacity) < 1;
+        impact.done(impact.allowed());
+        const cleaned = !svg.querySelector('.ember-missile-stage');
+        await wait(85);
+
+        // 两个命中入口同一时刻触发，卡牌仍由现有单体规则处理。
+        emberBurstFX(left);
+        emberBurstFX(right);
+        const impacts = [...svg.querySelectorAll('.ember-missile-impact')];
+        const surfaces = [...svg.querySelectorAll('.ember-missile-impact-canvas')];
+        const multi = impacts.length === 2 && near(impacts[0],fireballPoint(left,svg,.5,.5)) &&
+          near(impacts[1],fireballPoint(right,svg,.5,.5)) && surfaces.length === 2 && surfaces.every(canvas => contactAlpha(canvas) === 255);
         await Promise.resolve();
-      } finally { emberMissileClock = liveClock; }
-      const impact = fx('.fireball-impact');
-      const fadingWake = !!fx('.fireball-tail-after') && !fx('.fireball-mantle') && !fx('.fireball-core-hot');
-      if (!wake?.allowed()) throw new Error('命中后未延续已脱落的火粒');
-      const wakeDrops = drops.filter(visible).map(bit => [bit, position(bit).y]);
-      wake.paint(72);
-      const detachedAfterHit = wakeDrops.some(([bit, y]) => visible(bit) && position(bit).y > y+5);
-      let atTarget = false;
-      if (impact) {
-        const point = new DOMPoint(0, 0).matrixTransform(impact.getScreenCTM());
-        atTarget = Math.abs(point.x - (targetRect.left + targetRect.width*.5)) < 16 &&
-          Math.abs(point.y - (targetRect.top + targetRect.height*.45)) < 16;
+        const sharedMotion = stops.length === 2 && shakes.length === 2;
+        clocks[2].paint(990);
+        const independent = stage('residual') && stage('impact') === impacts[1] && !surfaces[0].isConnected && surfaces[1].isConnected;
+        clocks[2].done(true);
+        clocks[3].done(true);
+
+        // 反向起飞使用左手边位置，且图集切向随站位反转。
+        const reversed = fireballFX(right,$('playerActor'),() => true);
+        const reverse = clocks[4];
+        const reverseStart = near(stage('charge'),fireballPoint(right,svg,-.02,.55));
+        reverse.paint(chargeMs+flightMs*.5);
+        const reverseAngle = stage('projectile')?.transform.baseVal.consolidate()?.matrix.a < 0;
+        reverse.done(true);
+        await reversed;
+
+        emberMissileClock = live;
+        const second = await b.playCard(0);
+        const nextDamage = b.getBattleEnemies();
+        const consecutive = second && !!stage('impact') && nextDamage[1].hp === before[1].hp-10 &&
+          nextDamage[0].hp === before[0].hp;
+        const skippedShot = b.playCard(0);
+        window.V24.skipResolve();
+        const skipped = await skippedShot && !stage('charge') && !stage('projectile') && !stage('impact');
+        b.setAnim('off');
+        const off = await b.playCard(0) && !svg.querySelector('.ember-missile-stage');
+        return {decoded,still,waitsForCard,chargePosition,initial,growth,loopRange,fullCharge,flight,noLegacy,landed,firstDamage,hitstop,canvasFeedback,lastFrame,atFoot,residualGrid,fades,cleaned,multi,sharedMotion,independent,reverseStart,reverseAngle,consecutive,skipped,off};
+      } finally {
+        emberMissileClock = live;
+        hitFreeze = freeze;
+        screenShake = shake;
       }
-      const after = b.getBattleEnemies();
-      const dealt = after[0].hp === before[0].hp && after[1].hp === before[1].hp-5;
-      const completed = await shot;
-      const burst = fx('.fireball-burst-sprite');
-      const lingering = !!burst && Number(burst.dataset.frame) === 0 && !!fx('.fireball-impact-glint') && !document.querySelector('.spark');
-      if (!blast?.allowed()) throw new Error('完整档未启动命中余波');
-      blast.paint(blast.duration*.15);
-      const shockwaves = list('.fireball-impact-ring').filter(visible).length === 2 && visible(fx('.fireball-floor-wave'));
-      const fireRain = list('.fireball-debris').filter(bit => visible(bit) && bit.getAttribute('d')).length >= 6;
-      const bloom = visible(fx('.fireball-impact-bloom'));
-      const lobe = fx('.fireball-impact-lobe'), plume = fx('.fireball-impact-plume');
-      const radialAt = position(lobe), risingAt = position(plume);
-      blast.paint(blast.duration*.21);
-      const shapedBlast = bloom && list('.fireball-impact-lobe').filter(visible).length >= 5 && list('.fireball-impact-plume').filter(visible).length >= 2 &&
-        position(lobe).x > radialAt.x+4 && position(plume).y < risingAt.y-4;
-      blast.paint(blast.duration*.47);
-      const cooled = burst?.isConnected && Number(burst.dataset.frame) >= 17;
-      blast.paint(blast.duration*.69);
-      const groundEmbers = !burst?.isConnected && visible(fx('.fireball-scorch-light'));
-      blast.done(blast.allowed());
-      wake.done(wake.allowed());
-      const cleaned = !fx('.fireball-flight-layer') && !fx('.fireball-impact');
-      const skippedShot = b.playCard(0);
-      window.V24.skipResolve();
-      const skipped = await skippedShot && !fx('.fireball-flight-layer') && !fx('.fireball-impact') && b.getBattleEnemies()[1].hp === before[1].hp-10;
-      b.setAnim('off');
-      const off = await b.playCard(0) && !fx('.fireball-flight-layer') && !fx('.fireball-impact') && b.getBattleEnemies()[1].hp === before[1].hp-15;
-      b.startBattleFormation(['hound'], 12346);
-      await wait(140);
-      b.setAnim('lite');
-      b.setState({ hand:[{uid:'fx-lite',id:'yujin'}], energy:3 });
-      const liteShot = b.playCard(0);
-      const liteCharge = !!fx('.fireball-fx.is-charging') && !fx('.fireball-gather') && list('.fireball-falling-ember').length === 6;
-      const lite = await liteShot && liteCharge && !!fx('.fireball-burst-sprite') && !fx('.fireball-impact-glint') &&
-        !fx('.fireball-scorch') && list('.fireball-impact-ring').length === 1 && list('.fireball-impact-plume').length === 1 &&
-        Number(fx('.fireball-burst-sprite').dataset.frame) % 2 === 0;
-      // 新战斗重置每回合演出预算，验证未标记的攻击仍走刀光。
-      b.startBattleFormation(['hound'], 12346);
-      await wait(140);
-      b.setAnim('full');
-      window.V26.setFxFlag('flash', false);
-      b.setState({ hand:[{uid:'fx-muted',id:'yujin'}, {uid:'fx-slash',id:'zhanhun'}], energy:3 });
-      const mutedShot = b.playCard(0);
-      const withoutCastFlash = !!fx('.fireball-fx') && !fx('.fireball-approach-light') && !fx('.fireball-leading-heat');
-      const muted = await mutedShot && withoutCastFlash && !!fx('.fireball-muted .fireball-burst-sprite') && !fx('.fireball-impact-glint');
-      const slash = b.playCard(0);
-      const slashFallback = (!!fx('.skill-fx-slash') || !!fx('.slash-path')) && !fx('.fireball-fx') && await slash;
-      return { previewOnly, launched, coldStart, gathering, chargeNoFlame, swirls, heatsUp, moves, tumblingRock, arcFlight, wrappedRock, fallingFlames, layeredWake, fadingWake, detachedAfterHit, atTarget, dealt, completed, lingering, cooled, shockwaves, shapedBlast, fireRain, groundEmbers, cleaned, skipped, off, lite, muted, slashFallback };
     })()`);
-    ok('余烬飞弹：裹焰跟随岩芯，火粒脱落后独立下坠；仅命中选定目标', fireball && ['previewOnly','launched','coldStart','chargeNoFlame','gathering','swirls','heatsUp','moves','tumblingRock','arcFlight','wrappedRock','fallingFlames','layeredWake','fadingWake','detachedAfterHit','atTarget','dealt'].every(key => fireball[key]), JSON.stringify(fireball));
-    ok('余烬飞弹：冲击环、放射火团、上冲焰柱、火雨与灰烟；不阻挡结算', fireball && ['completed','lingering','cooled','shockwaves','shapedBlast','fireRain','groundEmbers','cleaned'].every(key => fireball[key]), JSON.stringify(fireball));
-    ok('余烬飞弹：快速、无闪光、跳过和关闭设置生效；普通攻击仍走刀光', fireball && fireball.lite && fireball.muted && fireball.skipped && fireball.off && fireball.slashFallback);
-    const paint = await emberMissilePaintProbe(cdp);
-    ok('余烬飞弹：真实像素绘出亮裂纹、橙火、灰烟和新尾焰，图集邻帧不泄漏', paint && paint.rock > 35 && paint.flame > 250 && paint.smoke > 200 && paint.trail > 250 && paint.spill === 0, JSON.stringify(paint));
-    ok('余烬飞弹：真实像素绘出石边火焰、弹道下方碎火和外扩火团', paint && paint.mantle > 180 && paint.falls > 35 && paint.lobes > 170, JSON.stringify(paint));
+    ok('余烬飞弹：512 网格蓄力和飞行取帧正确，飞行尺寸和弧线切向正确', fireball && ['decoded','still','waitsForCard','chargePosition','initial','growth','loopRange','fullCharge','flight','noLegacy'].every(key => fireball[key]), JSON.stringify(fireball));
+    ok('余烬飞弹：单体伤害、双层网格爆炸、Canvas 白闪和冲击波、顿帧、残留淡出', fireball && ['landed','firstDamage','hitstop','canvasFeedback','lastFrame','atFoot','residualGrid','fades','cleaned'].every(key => fireball[key]), JSON.stringify(fireball));
+    ok('余烬飞弹：连续释放、双命中实例独立、反向站位、跳过和关闭', fireball && ['consecutive','multi','sharedMotion','independent','reverseStart','reverseAngle','skipped','off'].every(key => fireball[key]), JSON.stringify(fireball));
 
     ok('v3.4.1 定向 E2E 零运行期异常', cdp.errors.length === 0, cdp.errors.slice(0, 3).join(' | '));
   } catch (e) {

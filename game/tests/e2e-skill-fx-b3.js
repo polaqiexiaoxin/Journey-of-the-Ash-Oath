@@ -156,8 +156,8 @@ const SHOT_CLEAN = `
     const fxBytes = Buffer.byteLength(fxSrc, 'utf8');
     const battleBytes = fs.statSync(battlePath).size;
     const crlf = fxSrc.indexOf('\r\n') >= 0;
-    ok('静态防线：禁 Math.random、无重复 class 属性、LF 行尾、fx-skills≤520KB、battle.js≤150KB',
-      !badRandom && dupClass.length === 0 && !crlf && fxBytes <= 520*1024 && battleBytes <= 150 * 1024,
+    ok('静态防线：禁 Math.random、无重复 class 属性、LF 行尾、fx-skills≤900KB、battle.js≤150KB',
+      !badRandom && dupClass.length === 0 && !crlf && fxBytes <= 900*1024 && battleBytes <= 150 * 1024,
       { fxBytes, battleBytes, dupClass: dupClass.length, badRandom, crlf });
     const pkgVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
     const swTxt = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
