@@ -1678,6 +1678,9 @@ async function main() {
       }
       const line = name + ' ' + result.status + ' — ' + result.evidence;
       console.log(line);
+      if (process.env.GITHUB_ACTIONS === 'true' && result.status !== '通过') {
+        console.log('::error title=浏览器回归未通过::' + name + ' ' + result.status);
+      }
       fs.appendFileSync(path.join(out, 'results.log'), line + '\n');
     }
   } finally {
