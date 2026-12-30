@@ -886,25 +886,31 @@ entry(25, async () => {
 });
 
 entry(26, async () => {
-  const v34File = option('--v34-save', '');
-  const otherFile = option('--legacy-save', '');
-  const filename = v34File || otherFile;
-  if (!filename) return skipped('没有可核对来源的 v3.4 实际导出档。仓库中的 schemaVersion=2 只能用来验证结构，不能证明发行版迁移');
+  const filename = option('--v35-save', '');
+  if (!filename) return skipped('请用 --v35-save 提供早期 v3.5 的实际导出档');
   await cleanTitle(true);
-  const expected = JSON.parse(fs.readFileSync(filename, 'utf8'));
-  await js(raw => localStorage.setItem(CardSave.SAVE_KEY, JSON.stringify(raw)), expected);
+  const raw = fs.readFileSync(filename, 'utf8');
+  const expected = JSON.parse(raw).run;
+  const imported = await js(text => {
+    __battle.openSlots();
+    QA.get('.slot-card [data-act="import"][data-slot="1"]').click();
+    QA.get('#saveIOText').value = text;
+    QA.get('#saveIOImport').click();
+    return { message: QA.get('#saveIOMsg').textContent, saved: !!CardSave.readSlot(1) };
+  }, raw);
+  await shot('TC-26-v35-import');
+  if (!imported.saved) return check(false, imported);
   await navigate();
   const d = await js(() => {
     const prompt = QA.show('#savePrompt');
-    const saved = CardSave.readSlot(1);
     if (prompt) QA.get('#saveContinue').click();
-    else __battle.openSlots();
-    return { prompt, seed: Run?.seed, charId: Run?.charId, node: Run?.mapPos, saved: !!saved, error: QA.get('.slot-card.corrupt')?.innerText };
+    return { prompt, seed: Run?.seed, charId: Run?.charId, node: Run?.mapPos, ascension: Run?.ascension,
+      hp: Run?.hp, gold: Run?.gold, deck: Run?.deck, battleReady: !!S?.hand?.length && !S.over };
   });
-  await shot(v34File ? 'TC-26-v34-load' : 'TC-26-legacy-load');
-  const resumed = d.prompt && d.saved && d.seed === expected.run.seed && d.charId === expected.run.charId && d.node === expected.run.mapPos;
-  if (!v34File) return skipped({ legacySavePassed: resumed, ...d, reason: '已实测提供的旧版档，精确 v3.4 验收仍需该版本导出档' });
-  return check(resumed || !!d.error, d);
+  await shot('TC-26-v35-resume');
+  return check(d.prompt && d.battleReady && d.seed === expected.seed && d.charId === expected.charId && d.node === expected.mapPos &&
+    d.ascension === expected.ascension && d.hp === expected.hp && d.gold === expected.gold &&
+    JSON.stringify(d.deck) === JSON.stringify(expected.deck), { imported, ...d });
 });
 
 entry(27, async () => {
